@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="446" viewBox="0 0 900 446" role="img" aria-labelledby="titre description" font-family="system-ui, sans-serif">
+<title id="titre">Ancrages et liaison de la bâche à la fondation</title>
+<desc id="description">À gauche, douze ancrages illustrent une répartition régulière. À droite, la coupe distingue tige, chaise, virole, fond et fondation, et sépare le poids du toit de sa réaction reprise par la virole.</desc>
+<defs><marker id="ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#102027"/></marker><marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#164a54"/></marker><marker id="rust" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9f3a18"/></marker><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#deded0" stroke-width=".7"/></pattern><pattern id="concrete" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V10" stroke="#87948a" stroke-width="1"/></pattern></defs>
+<rect x="0" y="0" width="900" height="446" rx="0" fill="#fcf8ef" stroke="none" stroke-width="1"/><rect x="18" y="18" width="864" height="410" rx="7" fill="url(#grid)" stroke="#b5b9ab" stroke-width="1"/>
+<text x="40" y="52" fill="#164a54" font-size="17" font-weight="700" text-anchor="start">Plan · répartition des ancrages</text>
+<text x="446" y="52" fill="#164a54" font-size="17" font-weight="700" text-anchor="start">Coupe · liaison au pied</text>
+<path d="M414.00 66.00L414.00 393.00" fill="none" stroke="#b5b9ab" stroke-width="1.1"/>
+<circle cx="223.00" cy="219.00" r="106" fill="#e8f1ed" stroke="#164a54" stroke-width="3"/>
+<circle cx="223.00" cy="219.00" r="122" fill="none" stroke="#164a54" stroke-width="1"/>
+<path d="M115.00 219.00L331.00 219.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="4 4"/>
+<path d="M223.00 110.00L223.00 328.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="4 4"/>
+<path d="M220.00 219.00L226.00 219.00" fill="none" stroke="#102027" stroke-width="1.5"/>
+<path d="M223.00 216.00L223.00 222.00" fill="none" stroke="#102027" stroke-width="1.5"/>
+<circle cx="345.00" cy="219.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="328.66" cy="280.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="284.00" cy="324.66" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="223.00" cy="341.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="162.00" cy="324.66" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="117.34" cy="280.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="101.00" cy="219.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="117.34" cy="158.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="162.00" cy="113.34" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="223.00" cy="97.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="284.00" cy="113.34" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<circle cx="328.66" cy="158.00" r="6" fill="#9f3a18" stroke="#102027" stroke-width="1.1"/>
+<path d="M268 219A45 45 0 0 0 262 197" fill="none" stroke="#9f3a18" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M223.00 219.00L345.00 219.00" fill="none" stroke="#9f3a18" stroke-width="1" stroke-dasharray="4 4"/>
+<path d="M223.00 219.00L329.00 158.00" fill="none" stroke="#9f3a18" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="236" y="188" fill="#9f3a18" font-size="15" font-weight="700" text-anchor="start">360° / n</text>
+<text x="223" y="373" fill="#164a54" font-size="17" font-weight="700" text-anchor="middle">n ancrages régulièrement espacés</text>
+<rect x="461" y="296" width="386" height="73" rx="0" fill="#dcdfd5" stroke="#102027" stroke-width="1.5"/>
+<rect x="461" y="296" width="386" height="73" rx="0" fill="url(#concrete)" stroke="none" stroke-width="1"/>
+<rect x="475" y="280" width="346" height="15" rx="0" fill="#d0d5ca" stroke="#102027" stroke-width="2.5"/>
+<path d="M605 281V135H611V281" fill="#d1d9cd" stroke="#102027" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M605 135L491 98" fill="none" stroke="#102027" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M612 228H709V240H660L620 273H612" fill="#bdcfbf" stroke="#164a54" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M686.00 210.00L686.00 349.00" fill="none" stroke="#102027" stroke-width="5"/>
+<rect x="674" y="220" width="24" height="8" rx="0" fill="#9f3a18" stroke="#102027" stroke-width="1"/>
+<path d="M461.00 280.00L611.00 280.00" fill="none" stroke="#9f3a18" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="465" y="86" fill="#9f3a18" font-size="16" font-weight="700" text-anchor="start">Poids total du toit</text>
+<path d="M540.00 125.00L540.00 168.00" fill="none" stroke="#9f3a18" stroke-width="2" marker-end="url(#rust)"/>
+<path d="M606.00 143.00L606.00 191.00" fill="none" stroke="#164a54" stroke-width="2" marker-end="url(#blue)"/>
+<text x="639" y="143" fill="#164a54" font-size="16" font-weight="700" text-anchor="start">Réaction du toit</text>
+<text x="639" y="163" fill="#164a54" font-size="16" font-weight="400" text-anchor="start">sur la virole</text>
+<path d="M632.00 149.00L611.00 149.00" fill="none" stroke="#164a54" stroke-width="1"/>
+<text x="735" y="216" fill="#102027" font-size="16" font-weight="700" text-anchor="start">Tige</text>
+<path d="M727.00 216.00L696.00 216.00" fill="none" stroke="#102027" stroke-width="1"/>
+<text x="735" y="248" fill="#102027" font-size="16" font-weight="700" text-anchor="start">Chaise</text>
+<path d="M728.00 243.00L703.00 238.00" fill="none" stroke="#102027" stroke-width="1"/>
+<text x="480" y="268" fill="#9f3a18" font-size="15" font-weight="400" text-anchor="start">Dessus du fond</text>
+<text x="741" y="349" fill="#102027" font-size="16" font-weight="700" text-anchor="start">Fondation</text>
+<path d="M731.00 344.00L702.00 344.00" fill="none" stroke="#102027" stroke-width="1"/>
+<text x="42" y="415" fill="#4e5e5e" font-size="15" font-weight="400" text-anchor="start">Principe de repérage. Les détails et capacités se vérifient sur le dossier de l’équipement.</text>
+</svg>

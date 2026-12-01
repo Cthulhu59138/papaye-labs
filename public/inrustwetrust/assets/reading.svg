@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="446" viewBox="0 0 900 446" role="img" aria-labelledby="titre description" font-family="system-ui, sans-serif">
+<title id="titre">Parcours de calcul et interprétation</title>
+<desc id="description">Les données du réservoir alimentent les fréquences et coefficients spectraux, puis les efforts et les vérifications. Un contrôle favorable vaut pour le cas évalué. Un dépassement ou une donnée absente demande un traitement documenté.</desc>
+<defs><marker id="ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#102027"/></marker><marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#164a54"/></marker><marker id="rust" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9f3a18"/></marker><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#deded0" stroke-width=".7"/></pattern><pattern id="concrete" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V10" stroke="#87948a" stroke-width="1"/></pattern></defs>
+<rect x="0" y="0" width="900" height="446" rx="0" fill="#fcf8ef" stroke="none" stroke-width="1"/><rect x="18" y="18" width="864" height="410" rx="7" fill="url(#grid)" stroke="#b5b9ab" stroke-width="1"/>
+<text x="41" y="52" fill="#164a54" font-size="17" font-weight="700" text-anchor="start">Des entrées aux résultats</text>
+<rect x="42" y="105" width="175" height="112" rx="6" fill="#edf2e8" stroke="#164a54" stroke-width="1.4"/>
+<text x="56" y="135" fill="#164a54" font-size="18" font-weight="700" text-anchor="start">Géométrie</text>
+<text x="56" y="167" fill="#102027" font-size="15" font-weight="400" text-anchor="start">D, niveau d’eau H</text>
+<text x="56" y="192" fill="#102027" font-size="15" font-weight="400" text-anchor="start">Masses, épaisseurs</text>
+<rect x="256" y="105" width="175" height="112" rx="6" fill="#edf2e8" stroke="#164a54" stroke-width="1.4"/>
+<text x="270" y="135" fill="#164a54" font-size="18" font-weight="700" text-anchor="start">Spectres</text>
+<text x="270" y="167" fill="#102027" font-size="15" font-weight="400" text-anchor="start">Tᵢ, T꜀ → fᵢ, f꜀</text>
+<text x="270" y="192" fill="#102027" font-size="15" font-weight="400" text-anchor="start">Sa → Aᵢ, A꜀, Aᵥ</text>
+<rect x="470" y="105" width="175" height="112" rx="6" fill="#edf2e8" stroke="#164a54" stroke-width="1.4"/>
+<text x="484" y="135" fill="#164a54" font-size="18" font-weight="700" text-anchor="start">Efforts</text>
+<text x="484" y="167" fill="#102027" font-size="15" font-weight="400" text-anchor="start">V et moments M</text>
+<text x="484" y="192" fill="#102027" font-size="15" font-weight="400" text-anchor="start">Traction par ancrage</text>
+<rect x="684" y="105" width="175" height="112" rx="6" fill="#edf2e8" stroke="#164a54" stroke-width="1.4"/>
+<text x="698" y="135" fill="#164a54" font-size="18" font-weight="700" text-anchor="start">Comparaisons</text>
+<text x="698" y="167" fill="#102027" font-size="15" font-weight="400" text-anchor="start">Cerce, compression</text>
+<text x="698" y="192" fill="#102027" font-size="15" font-weight="400" text-anchor="start">Marges t₁ et t₂</text>
+<path d="M222.00 161.00L250.00 161.00" fill="none" stroke="#9f3a18" stroke-width="2" marker-end="url(#rust)"/>
+<path d="M436.00 161.00L464.00 161.00" fill="none" stroke="#9f3a18" stroke-width="2" marker-end="url(#rust)"/>
+<path d="M650.00 161.00L678.00 161.00" fill="none" stroke="#9f3a18" stroke-width="2" marker-end="url(#rust)"/>
+<rect x="42" y="270" width="391" height="104" rx="5" fill="#ecf2e9" stroke="#164a54" stroke-width="1.4"/>
+<text x="60" y="301" fill="#164a54" font-size="18" font-weight="700" text-anchor="start">Écart positif ou critère satisfait</text>
+<text x="60" y="328" fill="#102027" font-size="16" font-weight="400" text-anchor="start">Contrôle favorable pour le cas calculé.</text>
+<text x="60" y="350" fill="#4e5e5e" font-size="15" font-weight="400" text-anchor="start">Vérifier la portée et les conditions du dossier.</text>
+<rect x="465" y="270" width="394" height="104" rx="5" fill="#f5e3d2" stroke="#9f3a18" stroke-width="1.4"/>
+<text x="483" y="301" fill="#9f3a18" font-size="18" font-weight="700" text-anchor="start">Dépassement ou donnée absente</text>
+<text x="483" y="328" fill="#102027" font-size="16" font-weight="400" text-anchor="start">Identifier la donnée ou le contrôle concerné.</text>
+<text x="483" y="350" fill="#4e5e5e" font-size="15" font-weight="400" text-anchor="start">Documenter le traitement avant de conclure.</text>
+<text x="42" y="416" fill="#4e5e5e" font-size="15" font-weight="400" text-anchor="start">Les résultats se lisent par niveau d’eau et par zone. La décision appartient au dossier d’ingénierie.</text>
+</svg>
