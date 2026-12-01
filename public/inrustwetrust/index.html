@@ -30,10 +30,10 @@
           <p class="hero-subtitle">Séisme et corrosion des réservoirs aériens</p>
           <p class="hero-description">Un classeur de calcul pour une bâche à eau ancrée et une notice illustrée pour retrouver les bonnes données, lire les spectres et examiner les zones amincies.</p>
           <div class="actions">
-            <a class="button button-main" href="Formulaire_seisme_API_650_653_v2.xlsx" download>Télécharger le classeur</a>
+            <a class="button button-main" href="Formulaire_seisme_API_650_653_v3.xlsx" download>Télécharger le classeur</a>
             <a class="button button-outline" href="#notice">Suivre la notice</a>
           </div>
-          <p class="file-meta">Version 2 · Excel sans macro · Saisie locale</p>
+          <p class="file-meta">Version 3 · Excel sans macro · Saisie locale</p>
         </div>
         <img class="hero-art" src="assets/inrustwetrust.webp" width="1000" height="1000" alt="Mascotte Papaye équipée d’une sonde à ultrasons devant une virole rouillée." fetchpriority="high">
       </div>
@@ -78,12 +78,13 @@
             <li><a href="#donnees">Données de la bâche</a></li>
             <li><a href="#spectres">Spectres et amortissements</a></li>
             <li><a href="#resultats">Efforts et vérifications</a></li>
+            <li><a href="#viroles">Épaisseurs par rangée</a></li>
             <li><a href="#protocole-ut">Consignes UT-MEP</a></li>
             <li><a href="#zones">Zones amincies</a></li>
             <li><a href="#soudures">Soudures touchées</a></li>
             <li><a href="#exemple">Exemple complet</a></li>
           </ul>
-          <a class="sidebar-download" href="Formulaire_seisme_API_650_653_v2.xlsx" download>Classeur Excel · v2</a>
+          <a class="sidebar-download" href="Formulaire_seisme_API_650_653_v3.xlsx" download>Classeur Excel · v3</a>
         </nav>
       </aside>
       <article class="guide-content">
@@ -100,9 +101,9 @@
             <li><strong>Rassembler la géométrie.</strong> Prendre le plan d’ensemble, le développé des rangées de virole, le plan du fond, le plan de toiture et la disposition des tiges, des chaises et des attaches.</li>
             <li><strong>Rassembler les données sismiques.</strong> Relever le niveau de séisme, le point de référence, les unités, les directions horizontales et verticales, les amortissements et la règle de combinaison. Garder la référence de la note et les pages des courbes.</li>
             <li><strong>Rassembler l’état réel.</strong> Récupérer les relevés d’épaisseurs par ultrasons (UT), leurs coordonnées, les épaisseurs de calcul projetées, les matériaux et les données de corrosion future. Relever les caractéristiques nettes des tiges et la résistance justifiée de leurs attaches.</li>
-            <li><strong>Saisir dans l’ordre.</strong> Compléter <a href="#donnees">Donnees</a>, puis <a href="#spectres">Spectres</a>. Lire <a href="#resultats">Resultats</a> avant de traiter un secteur dans <a href="#zones">Zones</a>. Dupliquer et nommer le fichier pour chaque niveau ou secteur à archiver.</li>
+            <li><strong>Saisir dans l’ordre.</strong> Compléter <a href="#donnees">Donnees</a>, puis <a href="#spectres">Spectres</a>. Lire <a href="#resultats">Resultats</a> et préparer les seuils de la campagne UT dans <a href="#viroles">Viroles</a>. Utiliser ensuite <a href="#zones">Zones</a> pour évaluer un amincissement. Dupliquer et nommer le fichier pour chaque niveau ou secteur à archiver.</li>
           </ol>
-          <p>Renseigner les cellules bleues et lire les calculs en vert. Saisir les valeurs dans l’unité de la colonne C. Entrer un zéro uniquement si le terme est réellement nul et justifié. Une cellule de résultat vide indique en général qu’une donnée manque ou que le cas sort du domaine du calcul affiché.</p>
+          <p>Renseigner les cellules bleues et lire les calculs en vert. Saisir les valeurs dans l’unité indiquée sur la ligne ou dans l’en-tête du tableau. Entrer un zéro uniquement si le terme est réellement nul et justifié. Une cellule de résultat vide indique en général qu’une donnée manque ou que le cas sort du domaine du calcul affiché.</p>
           <p>Pour une décision de maintien en service, examiner aussi les situations applicables à l’équipement réel. Le classeur laisse à instruire, entre autres, la résistance du fond et de la liaison fond-virole, le glissement, le support, le flambement des rangées supérieures, les efforts sur les piquages, les déplacements de tuyauterie, la toiture et les défauts traversants ou assimilables à des fissures. Si la bâche doit être vérifiée vide, traiter ce cas avec une méthode adaptée.</p>
         </section>
 
@@ -235,9 +236,60 @@
           <p>Pour retrouver l’origine d’un effort, descendre au détail <code>B22:B50</code>. Vérifier <var>D</var>/<var>H</var>, les poids d’eau total, impulsif et convectif, les masses de la virole, du fond et du toit, les bras de levier et les contributions avant combinaison. Une valeur identifiée comme admissible est celle du contrôle affiché. Une comparaison favorable s’applique au critère de cette ligne.</p>
         </section>
 
+        <section class="chapter" id="viroles">
+          <h2>Déterminer les épaisseurs requises par rangée</h2>
+          <p>L’onglet <strong>Viroles</strong> prépare les seuils d’alerte pour les mesures d’épaisseur par ultrasons (UT). Il reprend les hauteurs de rangée de <code>Donnees!B31:B50</code> et les efforts de <strong>Resultats</strong>. Pour chaque rangée, il compare l’hydrostatique API 653, la traction circonférentielle sous eau et séisme, et la compression due au renversement. Les épaisseurs requises sont nettes, avant ajout de la perte future et de l’incertitude.</p>
+          <details open>
+            <summary>Choisir les niveaux et la méthode de renversement</summary>
+            <ol>
+              <li><strong><code>Viroles!B7</code></strong> reçoit le niveau maximal hydrostatique retenu au dossier, en mètres depuis le dessus du fond. <strong><code>Donnees!B8</code></strong> reçoit le niveau d’eau du cas sismique. Renseigner les deux à partir des cas prescrits par l’étude.</li>
+              <li><strong><code>Viroles!B6</code></strong> pilote les rangées hautes. En mode <strong>Majoration API 650</strong>, utiliser les épaisseurs hydrostatiques de dimensionnement API 650 hors réserve de corrosion, cohérentes entre elles, dans la colonne G des entrées. Le rapport affiché en <code>B8</code> compare le minimum de compression calculé au pied au minimum hydrostatique de dimensionnement API 650 de la rangée basse. Si le renversement impose une épaisseur supérieure, la règle du § E.6.2.2.3 majore les épaisseurs hydrostatiques de dimensionnement des rangées hautes dans cette proportion. Sinon, cette règle apporte une contribution nulle en colonne F des résultats.</li>
+              <li>En mode <strong>Analyse spécifique</strong>, reporter en colonne H des entrées l’épaisseur nette requise en compression pour chaque rangée haute, issue d’une analyse du moment et des contraintes au bas de la rangée selon l’API 650 § E.6.1.5. Indiquer sa référence en colonne L.</li>
+              <li><strong><code>Viroles!B9</code></strong> donne le minimum de compression calculé au pied, selon les §§ E.6.2.2.2 et E.6.2.2.3. Ce calcul utilise les efforts du cas et la limite d’élasticité de la tôle de pied en <code>Donnees!B25</code>. L’épaisseur retenue pour vérifier l’état réel du pied se renseigne séparément en <code>Donnees!B24</code>.</li>
+              <li><strong><code>Viroles!B10:B11</code></strong> indiquent l’état des seuils et le nombre de rangées reconnues. Si les rangées manquent, vérifier dans <strong>Donnees</strong> que leurs hauteurs sont saisies sans ligne vide et que leur somme correspond à la hauteur de virole.</li>
+            </ol>
+            <p class="callout"><strong>Exemple fictif de majoration.</strong> Pour un minimum de compression au pied de 6,0 mm et un minimum hydrostatique de dimensionnement API 650 au pied de 5,0 mm, le rapport vaut 1,20. Une rangée haute dont le minimum hydrostatique de dimensionnement API 650 vaut 4,0 mm reçoit donc une exigence de 4,8 mm dans la colonne de renversement, avant les marges de corrosion et de mesure.</p>
+          </details>
+          <details open>
+            <summary>Renseigner les entrées par rangée, lignes 39 à 58</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Entrées de Viroles">
+              <table>
+                <caption>Entrées de Viroles</caption>
+                <thead><tr><th scope="col">Colonnes</th><th scope="col">Donnée à renseigner</th><th scope="col">Référence</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">A</th><td>Rangée reprise du tableau de géométrie, de bas en haut.</td><td><code>Donnees!B31:C50</code></td></tr>
+                  <tr><th scope="row">B et C</th><td>Admissible de la tôle <var>S</var> en MPa et efficacité du joint <var>E</var> pour l’API 653.</td><td>API 653 § 4.3.3.1, tableaux 4.1a et 4.2.</td></tr>
+                  <tr><th scope="row">D à F</th><td>Admissible membranaire de base API 650, limite d’élasticité minimale entre tôle et soudure, et efficacité du joint pour la traction circonférentielle. Saisir les contraintes en MPa.</td><td>API 650 § E.6.2.4.</td></tr>
+                  <tr><th scope="row">G et H</th><td>G reçoit le minimum hydrostatique de dimensionnement API 650 hors réserve pour la voie de majoration. H reçoit le minimum net de compression des rangées hautes pour la voie d’analyse spécifique. Les valeurs sont en mm.</td><td>API 650 §§ E.6.1.5 et E.6.2.2.3.</td></tr>
+                  <tr><th scope="row">I et J</th><td>Perte future <var>C</var> et provision d’incertitude de mesure <var>U</var>, en mm, suivant la règle du dossier. Pour cette feuille, comparer le seuil à une lecture UT brute.</td><td>API 653 § 4.3.2.1 et règle d’incertitude du dossier.</td></tr>
+                  <tr><th scope="row">K et L</th><td>Autre épaisseur nette requise, en mm, si un calcul documenté la fournit. Indiquer les sources et hypothèses de la rangée en L.</td><td>Dossier de calcul et exigences applicables.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <details>
+            <summary>Lire les résultats et préparer les seuils UT, lignes 14 à 33</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Résultats de Viroles">
+              <table>
+                <caption>Résultats de Viroles</caption>
+                <thead><tr><th scope="col">Colonnes</th><th scope="col">Résultat</th><th scope="col">Utilisation</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">A à C</th><td>Repère, cote du bas et cote du haut de la rangée.</td><td>Retrouver la rangée sur le développé UT.</td></tr>
+                  <tr><th scope="row">D</th><td>Minimum hydrostatique API 653 pour la rangée entière.</td><td>Formule du § 4.3.3.1 a), avec plancher de 2,5 mm et domaine limité à 200 ft, soit 60,96 m.</td></tr>
+                  <tr><th scope="row">E</th><td>Épaisseur pour la traction circonférentielle sous eau et séisme.</td><td>Enveloppe prudente obtenue en combinant le maximum de chaque composante sur la partie mouillée. Ces maxima peuvent se situer à des cotes différentes. Affiner à une cote donnée dans <a href="#zones">Zones</a>.</td></tr>
+                  <tr><th scope="row">F et G</th><td>Compression ou renversement, puis enveloppe nette des exigences intégrées.</td><td>Comparer les contributions disponibles. Examiner séparément les vérifications du dossier relatives au vent, à l’étanchéité, aux ancrages, au fond et aux détails locaux.</td></tr>
+                  <tr><th scope="row">H et I</th><td>Seuil d’alerte sur lecture brute et critère gouvernant.</td><td>Le seuil ajoute la perte future <var>C</var> et l’incertitude <var>U</var> à l’enveloppe nette.</td></tr>
+                  <tr><th scope="row">J à L</th><td>Minimum UT brut facultatif, écart signé et état.</td><td>Un minimum qui atteint ou franchit à la baisse le seuil déclenche le relevé détaillé. Les indices d’attaque locale et les détails singuliers suivent aussi les <a href="#protocole-ut">consignes UT-MEP</a>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Pour plusieurs niveaux d’eau ou cas sismiques prescrits, conserver une copie par cas et retenir, pour chaque rangée, le plus haut seuil avant de transmettre les consignes UT. Rejouer les cas incomplets avant de figer les seuils. Pour la décision de maintien, appliquer les critères hydrostatiques locaux dans <a href="#zones">Zones</a>, puis les vérifications sismiques et celles des détails touchés. Le coefficient de 60 % s’applique au minimum hydrostatique du contrôle local API 653.</p>
+          </details>
+        </section>
+
         <section class="chapter" id="protocole-ut">
           <h2>Donner les consignes aux équipes UT-MEP</h2>
-          <p>Le relevé doit permettre de retrouver le point le plus mince, la moyenne verticale la plus faible et le contour de la perte de métal. Préparer un développé avec une origine sur le pourtour et des cotes depuis le dessus du fond. Identifier les rangées, tôles, joints, piquages, raidisseurs et attaches. Fournir la fiche des seuils par rangée et secteur avant le départ.</p>
+          <p>Le relevé doit permettre de retrouver le point le plus mince, la moyenne verticale la plus faible et le contour de la perte de métal. Préparer un développé avec une origine sur le pourtour et des cotes depuis le dessus du fond. Identifier les rangées, tôles, joints, piquages, raidisseurs et attaches. Fournir la fiche des seuils par rangée et secteur avant le départ, à partir de la colonne H de <a href="#viroles">Viroles</a>.</p>
           <details open>
             <summary>Quand passer du repérage aux profils verticaux</summary>
             <ol>
@@ -352,6 +404,21 @@
             </div>
           </details>
           <details open>
+            <summary>Saisies dans Viroles</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Seuils fictifs par rangée">
+              <table>
+                <caption>Entrées pour calculer les seuils de la bâche fictive</caption>
+                <thead><tr><th scope="col">Cellules</th><th scope="col">Valeurs à saisir</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B6:B7</code></th><td>Sélectionner « Majoration API 650 » et saisir 4 m comme niveau maximal hydrostatique.</td></tr>
+                  <tr><th scope="row"><code>B39:F41</code></th><td>Répéter 130 MPa, 0,85, 130 MPa, 235 MPa et 0,85 dans cet ordre sur chaque rangée.</td></tr>
+                  <tr><th scope="row"><code>G39:L41</code></th><td>En G, saisir les minima hydrostatiques de dimensionnement API 650 fictifs de 4,0 mm, 3,8 mm et 3,6 mm. Laisser H et K vides. En I, saisir les pertes 0,40 mm, 0,30 mm et 0,20 mm. En J, saisir 0,20 mm, 0,20 mm et 0 mm. Indiquer « Cas fictif » en L.</td></tr>
+                  <tr><th scope="row"><code>J14:J15</code></th><td>Entrer deux lectures UT brutes fictives de 3,10 mm et 6,00 mm pour constater le déclenchement au seuil sur la première rangée.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <details open>
             <summary>Saisies dans Zones</summary>
             <div class="table-wrap" role="region" tabindex="0" aria-label="Cas fictif d’amincissement et point mouillé">
               <table>
@@ -365,15 +432,16 @@
             </div>
             <p>Une moyenne de 5,20 mm peut correspondre, par exemple, à cinq relevés également espacés de 5,60, 6,00, 3,20, 5,70 et 5,50 mm dans la fenêtre critique de ce cas. Le repère de la fenêtre et le minimum doivent être vérifiés sur la cartographie du dossier réel.</p>
           </details>
-          <div class="table-wrap" role="region" tabindex="0" aria-label="Valeurs à retrouver dans le classeur v2 recalculé, arrondies">
+          <div class="table-wrap" role="region" tabindex="0" aria-label="Valeurs de l’exemple dans le classeur v3, arrondies">
             <table>
-              <caption>Valeurs à retrouver dans le classeur v2 recalculé, arrondies</caption>
+              <caption>Valeurs de l’exemple dans le classeur v3, arrondies</caption>
               <thead><tr><th scope="col">Cellules</th><th scope="col">Résultats attendus</th></tr></thead>
               <tbody>
                 <tr><th scope="row"><code>Spectres!B9:B11</code></th><td>3,468080 s, 5 Hz et 0,288344 Hz.</td></tr>
                 <tr><th scope="row"><code>Spectres!B28</code>, <code>B30</code></th><td><var>A<sub>i</sub></var> = 0,350000 et <var>A<sub>c</sub></var> ≈ 0,057669, en fraction de g.</td></tr>
                 <tr><th scope="row"><code>Resultats!B7:B10</code></th><td>561,583 kN, 1 034,348 kN·m, 2 222,587 kN·m et 22,024 kN par tige.</td></tr>
                 <tr><th scope="row"><code>Resultats!B12</code>, <code>B14:B18</code></th><td>Demande sur l’attache de 66,072 kN. Compression de pied de 3,053 MPa pour 34,920 MPa admissibles. Hauteur de vague de 0,500 m et marge géométrique de 0,700 m.</td></tr>
+                <tr><th scope="row"><code>Viroles!B8:B9</code>, <code>H14:H16</code></th><td>Rapport 1,000. Minimum net de compression au pied 1,487 mm. Seuils UT bruts 3,100 mm, 3,000 mm et 2,700 mm, de bas en haut. La lecture égale à 3,100 mm en première rangée affiche « Cartographier ».</td></tr>
                 <tr><th scope="row"><code>Zones!B20:B24</code></th><td>Fenêtre verticale de 192,333 mm, charge d’eau de 3,700 m, minimum local calculé de 2,500 mm, marges de 2,300 mm sur <var>t<sub>1</sub></var> et de 1,300 mm sur <var>t<sub>2</sub></var>.</td></tr>
                 <tr><th scope="row"><code>Zones!B31:B32</code></th><td>Cerce de 57,812 MPa pour 172,900 MPa admissibles.</td></tr>
               </tbody>
@@ -386,7 +454,7 @@
   <footer class="site-footer">
     <div class="frame footer-inner">
       <a class="brand-link" href="/">Papaye Labs</a>
-      <span>InRustWeTrust · Notice du classeur v2</span>
+      <span>InRustWeTrust · Notice du classeur v3</span>
       <a href="#contenu">Retour en haut</a>
     </div>
   </footer>
