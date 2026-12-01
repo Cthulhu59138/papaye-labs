@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="446" viewBox="0 0 900 446" role="img" aria-labelledby="titre description" font-family="system-ui, sans-serif">
+<title id="titre">Modes impulsif et convectif et accélération verticale</title>
+<desc id="description">Trois dessins distincts montrent le mouvement horizontal solidaire de la virole, le ballottement convectif à la surface et les deux sens de l’accélération verticale.</desc>
+<defs><marker id="ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#102027"/></marker><marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#164a54"/></marker><marker id="rust" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9f3a18"/></marker><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#deded0" stroke-width=".7"/></pattern><pattern id="concrete" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V10" stroke="#87948a" stroke-width="1"/></pattern></defs>
+<rect x="0" y="0" width="900" height="446" rx="0" fill="#fcf8ef" stroke="none" stroke-width="1"/><rect x="18" y="18" width="864" height="410" rx="7" fill="url(#grid)" stroke="#b5b9ab" stroke-width="1"/>
+<text x="40" y="52" fill="#164a54" font-size="17" font-weight="700" text-anchor="start">Réponses à distinguer</text>
+<path d="M309.00 77.00L309.00 385.00" fill="none" stroke="#b5b9ab" stroke-width="1.2"/>
+<path d="M590.00 77.00L590.00 385.00" fill="none" stroke="#b5b9ab" stroke-width="1.2"/>
+<text x="165" y="104" fill="#102027" font-size="21" font-weight="700" text-anchor="middle">Impulsive</text>
+<text x="165" y="130" fill="#164a54" font-size="15" font-weight="400" text-anchor="middle">Mouvement avec la virole</text>
+<path d="M83 185V306H247V185" fill="none" stroke="#102027" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66.00 315.00L264.00 315.00" fill="none" stroke="#102027" stroke-width="2.5"/>
+<text x="450" y="104" fill="#102027" font-size="21" font-weight="700" text-anchor="middle">Convective</text>
+<text x="450" y="130" fill="#164a54" font-size="15" font-weight="400" text-anchor="middle">Vague en surface</text>
+<path d="M368 185V306H532V185" fill="none" stroke="#102027" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M351.00 315.00L549.00 315.00" fill="none" stroke="#102027" stroke-width="2.5"/>
+<text x="735" y="104" fill="#102027" font-size="21" font-weight="700" text-anchor="middle">Verticale</text>
+<text x="735" y="130" fill="#164a54" font-size="15" font-weight="400" text-anchor="middle">Deux sens à considérer</text>
+<path d="M653 185V306H817V185" fill="none" stroke="#102027" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M636.00 315.00L834.00 315.00" fill="none" stroke="#102027" stroke-width="2.5"/>
+<rect x="86" y="222" width="158" height="80" rx="0" fill="#cfebea" stroke="none" stroke-width="1"/>
+<path d="M85.00 221.00L245.00 221.00" fill="none" stroke="#164a54" stroke-width="2"/>
+<rect x="117" y="239" width="94" height="44" rx="3" fill="#99c6bd" stroke="#164a54" stroke-width="1.1"/>
+<text x="164" y="265" fill="#164a54" font-size="13" font-weight="700" text-anchor="middle">Part impulsive</text>
+<path d="M119.00 176.00L213.00 176.00" fill="none" stroke="#9f3a18" stroke-width="3" marker-end="url(#rust)"/>
+<path d="M122.00 335.00L211.00 335.00" fill="none" stroke="#9f3a18" stroke-width="2.5" marker-end="url(#rust)"/>
+<text x="165" y="370" fill="#102027" font-size="16" font-weight="700" text-anchor="middle">Spectre horizontal · 5 %</text>
+<path d="M371 210Q413 185 452 221T529 210V302H371Z" fill="#cfebea" stroke="#164a54" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M372.00 215.00L529.00 215.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M403.00 166.00L497.00 166.00" fill="none" stroke="#9f3a18" stroke-width="3" marker-start="url(#rust)" marker-end="url(#rust)"/>
+<path d="M404.00 335.00L493.00 335.00" fill="none" stroke="#9f3a18" stroke-width="2.5" marker-end="url(#rust)"/>
+<text x="450" y="370" fill="#102027" font-size="16" font-weight="700" text-anchor="middle">Spectre horizontal · 0,5 %</text>
+<rect x="656" y="222" width="158" height="80" rx="0" fill="#cfebea" stroke="none" stroke-width="1"/>
+<path d="M655.00 221.00L815.00 221.00" fill="none" stroke="#164a54" stroke-width="2"/>
+<path d="M735.00 181.00L735.00 277.00" fill="none" stroke="#9f3a18" stroke-width="3" marker-start="url(#rust)" marker-end="url(#rust)"/>
+<path d="M626.00 222.00L626.00 301.00" fill="none" stroke="#9f3a18" stroke-width="2.5" marker-start="url(#rust)" marker-end="url(#rust)"/>
+<text x="735" y="370" fill="#102027" font-size="16" font-weight="700" text-anchor="middle">Coefficient Aᵥ du dossier</text>
+<text x="42" y="417" fill="#4e5e5e" font-size="15" font-weight="400" text-anchor="start">Schéma de principe. Les flèches indiquent la direction du mouvement.</text>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="446" viewBox="0 0 900 446" role="img" aria-labelledby="titre description" font-family="system-ui, sans-serif">
+<title id="titre">Lire un spectre horizontal en fréquence</title>
+<desc id="description">Exemple fictif avec trois courbes à 10 %, 1 % et 0,1 % sur un axe de fréquence logarithmique. Les traits verticaux repèrent la fréquence impulsive de 5 Hz et celle de ballottement d’environ 0,288 Hz. Les cercles creux indiquent des points encadrants.</desc>
+<defs><marker id="ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#102027"/></marker><marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#164a54"/></marker><marker id="rust" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9f3a18"/></marker><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#deded0" stroke-width=".7"/></pattern><pattern id="concrete" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V10" stroke="#87948a" stroke-width="1"/></pattern></defs>
+<rect x="0" y="0" width="900" height="446" rx="0" fill="#fcf8ef" stroke="none" stroke-width="1"/><rect x="18" y="18" width="864" height="410" rx="7" fill="url(#grid)" stroke="#b5b9ab" stroke-width="1"/>
+<text x="40" y="52" fill="#164a54" font-size="17" font-weight="700" text-anchor="start">Spectres horizontaux fictifs</text>
+<text x="40" y="77" fill="#4e5e5e" font-size="15" font-weight="400" text-anchor="start">Graphique illustratif · aucune donnée de calcul</text>
+<path d="M106.00 344.00L772.00 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="92" y="349.0" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="end">0</text>
+<path d="M106.00 300.18L772.00 300.18" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="92" y="305.1818181818182" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="end">0,2</text>
+<path d="M106.00 256.36L772.00 256.36" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="92" y="261.3636363636364" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="end">0,4</text>
+<path d="M106.00 212.55L772.00 212.55" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="92" y="217.54545454545456" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="end">0,6</text>
+<path d="M106.00 168.73L772.00 168.73" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="92" y="173.72727272727272" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="end">0,8</text>
+<path d="M106.00 124.91L772.00 124.91" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="92" y="129.9090909090909" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="end">1</text>
+<path d="M106.00 103.00L106.00 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="106.0" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">0,1</text>
+<path d="M189.61 103.00L189.61 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="189.60758667321258" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">0,2</text>
+<path d="M300.13 103.00L300.13 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="300.1308044422625" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">0,5</text>
+<path d="M383.74 103.00L383.74 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="383.73839111547505" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<path d="M467.35 103.00L467.35 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="467.3459777886876" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">2</text>
+<path d="M577.87 103.00L577.87 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="577.8691955577376" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">5</text>
+<path d="M661.48 103.00L661.48 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="661.4767822309501" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">10</text>
+<path d="M745.08 103.00L745.08 344.00" fill="none" stroke="#b5b9ab" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="745.0843689041627" y="366" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="middle">20</text>
+<path d="M106.00 103.00L106.00 344.00" fill="none" stroke="#102027" stroke-width="1.4"/>
+<path d="M106.00 344.00L772.00 344.00" fill="none" stroke="#102027" stroke-width="1.4"/>
+<text x="53" y="110" fill="#102027" font-size="16" font-weight="700" text-anchor="start">Sa (g)</text>
+<text x="666" y="398" fill="#102027" font-size="16" font-weight="700" text-anchor="start">Fréquence f (Hz)</text>
+<path d="M106.00 308.95 L189.61 293.61 L273.22 271.70 L356.82 254.17 L440.43 251.98 L516.25 271.70 L599.86 289.23 L661.48 300.18 L718.17 308.95 L772.00 315.52" fill="none" stroke="#4e5e5e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M774.00 315.52L786.00 320.00" fill="none" stroke="#4e5e5e" stroke-width="1.1"/>
+<text x="792" y="325" fill="#4e5e5e" font-size="16" font-weight="700" text-anchor="start">10 %</text>
+<path d="M106.00 293.61 L189.61 269.51 L273.22 241.03 L356.82 210.35 L440.43 199.40 L516.25 225.69 L599.86 251.98 L661.48 267.32 L718.17 284.85 L772.00 297.99" fill="none" stroke="#164a54" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M774.00 297.99L786.00 298.00" fill="none" stroke="#164a54" stroke-width="1.1"/>
+<text x="792" y="303" fill="#164a54" font-size="16" font-weight="700" text-anchor="start">1 %</text>
+<path d="M106.00 273.89 L189.61 245.41 L273.22 208.16 L356.82 168.73 L440.43 133.67 L516.25 173.11 L599.86 208.16 L661.48 238.84 L718.17 265.13 L772.00 289.23" fill="none" stroke="#9f3a18" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M774.00 289.23L786.00 274.00" fill="none" stroke="#9f3a18" stroke-width="1.1"/>
+<text x="792" y="279" fill="#9f3a18" font-size="16" font-weight="700" text-anchor="start">0,1 %</text>
+<path d="M233.59 103.00L233.59 344.00" fill="none" stroke="#9f3a18" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="233.59093044078435" y="98" fill="#9f3a18" font-size="15" font-weight="700" text-anchor="middle">f꜀ ≈ 0,288 Hz</text>
+<circle cx="189.61" cy="245.41" r="5" fill="#fcf8ef" stroke="#9f3a18" stroke-width="2"/>
+<circle cx="273.22" cy="208.16" r="5" fill="#fcf8ef" stroke="#9f3a18" stroke-width="2"/>
+<circle cx="233.59" cy="225.82" r="5" fill="#9f3a18" stroke="#fcf8ef" stroke-width="1"/>
+<path d="M577.87 103.00L577.87 344.00" fill="none" stroke="#164a54" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="577.8691955577376" y="98" fill="#164a54" font-size="15" font-weight="700" text-anchor="middle">fᵢ = 5 Hz</text>
+<circle cx="516.25" cy="225.69" r="5" fill="#fcf8ef" stroke="#164a54" stroke-width="2"/>
+<circle cx="599.86" cy="251.98" r="5" fill="#fcf8ef" stroke="#164a54" stroke-width="2"/>
+<circle cx="577.87" cy="245.07" r="5" fill="#164a54" stroke="#fcf8ef" stroke-width="1"/>
+<circle cx="118.00" cy="396.00" r="4" fill="#fcf8ef" stroke="#102027" stroke-width="1.5"/>
+<text x="130" y="401" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="start">points encadrants</text>
+<circle cx="303.00" cy="396.00" r="4" fill="#102027" stroke="#102027" stroke-width="1.5"/>
+<text x="315" y="401" fill="#4e5e5e" font-size="14" font-weight="400" text-anchor="start">lecture à la fréquence du mode</text>
+</svg>

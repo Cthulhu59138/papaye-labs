@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Télécharger le classeur InRustWeTrust et suivre la notice illustrée pour les vérifications sismiques API 650 et les pertes d’épaisseur API 653.">
+  <meta name="theme-color" content="#12272d">
+  <link rel="canonical" href="https://papaye-labs.fr/inrustwetrust/">
+  <link rel="icon" type="image/webp" href="assets/inrustwetrust.webp">
+  <link rel="stylesheet" href="style.css">
+  <title>InRustWeTrust — Séisme et viroles amincies | Papaye Labs</title>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand-link" href="/">Papaye Labs</a>
+      <nav aria-label="Navigation principale">
+        <a href="#notice">Notice</a>
+        <a href="#normes">Normes API</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenu">
+    <section class="hero">
+      <div class="frame hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">API 650 <span>·</span> API 653</p>
+          <h1>InRust<span>WeTrust</span></h1>
+          <p class="hero-subtitle">Séisme et corrosion des réservoirs aériens</p>
+          <p class="hero-description">Un classeur de calcul pour une bâche à eau ancrée et une notice illustrée pour retrouver les bonnes données, lire les spectres et examiner les zones amincies.</p>
+          <div class="actions">
+            <a class="button button-main" href="Formulaire_seisme_API_650_653_v2.xlsx" download>Télécharger le classeur</a>
+            <a class="button button-outline" href="#notice">Suivre la notice</a>
+          </div>
+          <p class="file-meta">Version 2 · Excel sans macro · Saisie locale</p>
+        </div>
+        <img class="hero-art" src="assets/inrustwetrust.webp" width="1000" height="1000" alt="Mascotte Papaye équipée d’une sonde à ultrasons devant une virole rouillée." fetchpriority="high">
+      </div>
+    </section>
+
+    <section class="norms" id="normes" aria-labelledby="titre-normes">
+      <div class="frame">
+        <div class="section-intro">
+          <h2 id="titre-normes">Normes de référence</h2>
+          <p>Identifie l’édition applicable à ton équipement et vérifie ses addenda avant d’utiliser les résultats.</p>
+        </div>
+        <div class="norm-grid">
+          <article class="norm-card">
+            <p class="norm-id">API 650</p>
+            <h3>Séisme des réservoirs soudés</h3>
+            <p>Classeur fondé sur la 11e édition de juin 2007, addenda 1–3. L’annexe E couvre les spectres et la réponse de la bâche.</p>
+            <div class="norm-links">
+              <a href="https://law.resource.org/pub/us/cfr/ibr/002/api.650.2007.pdf">Ouvrir le PDF historique 2007–2011</a>
+              <a href="https://www.apiwebstore.org/standards/650">Obtenir une édition auprès de l’API</a>
+            </div>
+          </article>
+          <article class="norm-card">
+            <p class="norm-id">API 653</p>
+            <h3>Évaluation des viroles en service</h3>
+            <p>Classeur fondé sur la 5e édition de novembre 2014, addenda 1–3. Le § 4.3 couvre l’évaluation de la virole. Le PDF historique ci-dessous relève de la 3e édition.</p>
+            <div class="norm-links">
+              <a href="https://www.apiwebstore.org/standards/653">Obtenir l’API 653 auprès de l’API</a>
+              <a href="https://law.resource.org/pub/us/cfr/ibr/002/api.653.2003.pdf">Ouvrir le PDF historique 2001–2003</a>
+            </div>
+          </article>
+        </div>
+        <p class="norm-note">La boutique API fournit les PDF sous licence. La <a href="https://www.api.org/products-and-services/standards/ibr-reading-room">salle de lecture officielle de l’API</a> propose des éditions incorporées par référence en consultation. Les archives sont hébergées par Public.Resource.Org.</p>
+      </div>
+    </section>
+
+    <div class="frame guide" id="notice">
+      <aside class="guide-sidebar">
+        <nav aria-label="Sommaire de la notice">
+          <h2>Dans la notice</h2>
+          <ul>
+            <li><a href="#preparer">Préparer le dossier</a></li>
+            <li><a href="#donnees">Données de la bâche</a></li>
+            <li><a href="#spectres">Spectres et amortissements</a></li>
+            <li><a href="#resultats">Efforts et vérifications</a></li>
+            <li><a href="#zones">Zones amincies</a></li>
+            <li><a href="#exemple">Exemple complet</a></li>
+          </ul>
+          <a class="sidebar-download" href="Formulaire_seisme_API_650_653_v2.xlsx" download>Classeur Excel · v2</a>
+        </nav>
+      </aside>
+      <article class="guide-content">
+        <div class="guide-intro">
+          <p class="eyebrow">Notice de saisie</p>
+          <h2>Du plan de la bâche aux résultats</h2>
+          <p>Ouvre le classeur à côté de la notice. Les repères de cellules permettent de retrouver chaque saisie et de vérifier d’où elle vient.</p>
+        </div>
+        <section class="chapter" id="preparer">
+          <h2>Préparer le dossier</h2>
+          <p>Le classeur traite une bâche cylindrique soudée à fond plat, posée au sol, contenant de l’eau et munie d’ancrages mécaniques équidistants. Il calcule les efforts sismiques et certaines vérifications de virole et d’ancrage. Il traite un niveau d’eau positif et une zone d’amincissement par copie.</p>
+          <ol>
+            <li><strong>Définir le cas.</strong> Identifier la bâche, son code de construction, l’édition imposée, les niveaux de liquide à vérifier et l’échéance retenue pour la corrosion. Le classeur se réfère à l’API 650, 11e édition de juin 2007, addenda 1 à 3, et à l’API 653, 5e édition de novembre 2014, addenda 1 à 3.</li>
+            <li><strong>Rassembler la géométrie.</strong> Prendre le plan d’ensemble, le développé des rangées de virole, le plan du fond, le plan de toiture et la disposition des tiges, des chaises et des attaches.</li>
+            <li><strong>Rassembler les données sismiques.</strong> Relever le niveau de séisme, le point de référence, les unités, les directions horizontales et verticales, les amortissements et la règle de combinaison. Garder la référence de la note et les pages des courbes.</li>
+            <li><strong>Rassembler l’état réel.</strong> Récupérer les relevés d’épaisseurs par ultrasons (UT), leurs coordonnées, les épaisseurs de calcul projetées, les matériaux et les données de corrosion future. Relever les caractéristiques nettes des tiges et la résistance justifiée de leurs attaches.</li>
+            <li><strong>Saisir dans l’ordre.</strong> Compléter <a href="#donnees">Donnees</a>, puis <a href="#spectres">Spectres</a>. Lire <a href="#resultats">Resultats</a> avant de traiter un secteur dans <a href="#zones">Zones</a>. Dupliquer et nommer le fichier pour chaque niveau ou secteur à archiver.</li>
+          </ol>
+          <p>Renseigner les cellules bleues et lire les calculs en vert. Saisir les valeurs dans l’unité de la colonne C. Entrer un zéro uniquement si le terme est réellement nul et justifié. Une cellule de résultat vide indique en général qu’une donnée manque ou que le cas sort du domaine du calcul affiché.</p>
+          <p>Pour une décision de maintien en service, examiner aussi les situations applicables à l’équipement réel. Le classeur laisse à instruire, entre autres, la résistance du fond et de la liaison fond-virole, le glissement, le support, le flambement des rangées supérieures, les efforts sur les piquages, les déplacements de tuyauterie, la toiture et les défauts traversants ou assimilables à des fissures. Si la bâche doit être vérifiée vide, traiter ce cas avec une méthode adaptée.</p>
+        </section>
+
+        <section class="chapter" id="donnees">
+          <h2>Renseigner l’onglet Donnees</h2>
+          <p>Adopter le dessus du fond comme origine commune des cotes verticales. Vérifier la concordance entre les plans, les masses et le repérage UT. Pour <code>B8</code>, partir du niveau maximal d’eau retenu au séisme dans la note de calcul, les conditions d’exploitation ou les consignes de remplissage. Si le document donne des cotes altimétriques, calculer <var>H</var> par différence entre la cote de la surface libre et celle du dessus du fond. Refaire le calcul pour chaque niveau prescrit.</p>
+          <figure><img src="assets/geometry.svg" width="900" height="446" loading="lazy" decoding="async" alt="Coupe de la bâche avec le diamètre, la hauteur d’eau, la virole et la garde libre."><figcaption>Prends le dessus du fond comme origine des cotes. La hauteur d’eau du cas et la hauteur totale de la virole sont deux saisies distinctes.</figcaption></figure>
+          <details open>
+            <summary>Géométrie, niveaux et masses</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Champs de géométrie et de masses de Donnees">
+              <table>
+                <caption>Champs de géométrie et de masses de Donnees</caption>
+                <thead><tr><th scope="col">Cellule</th><th scope="col">Donnée et unité</th><th scope="col">Où chercher et comment saisir</th><th scope="col">API 650</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B6</code></th><td>Diamètre de calcul <var>D</var>, m</td><td>Relever le diamètre de virole sur le plan. Vérifier qu’il est cohérent avec le modèle de masse et la disposition des ancrages.</td><td>§ E.2.2</td></tr>
+                  <tr><th scope="row"><code>B7</code></th><td>Hauteur de virole, m</td><td>Relever la hauteur du dessus du fond au haut de la virole. La somme des hauteurs saisies dans le tableau des rangées doit être identique.</td><td>§ E.6.1.2</td></tr>
+                  <tr><th scope="row"><code>B8</code></th><td>Hauteur d’eau <var>H</var>, m</td><td>Saisir une hauteur positive, inférieure ou égale à la hauteur de virole. Utiliser le niveau à vérifier pour le cas sismique, exprimé depuis le dessus du fond.</td><td>§ E.2.2, E.4.5</td></tr>
+                  <tr><th scope="row"><code>B9</code></th><td>Masse volumique de l’eau, kg/m³</td><td>1 000 prérempli. Vérifier la valeur retenue aux conditions de calcul. Ce champ détermine aussi la densité relative <var>G</var> affichée dans <code>Resultats!B23</code>.</td><td>§ E.2.2</td></tr>
+                  <tr><th scope="row"><code>B10</code></th><td>Masse volumique de l’acier, kg/m³</td><td>7 850 prérempli. Vérifier la nuance déclarée et la valeur retenue pour les estimations de masse d’acier.</td><td>§ E.2.2</td></tr>
+                  <tr><th scope="row"><code>B11</code></th><td>Épaisseur équivalente du fond, mm</td><td>Cette épaisseur sert à calculer le poids du fond complet. Pour un fond hétérogène, utiliser la masse totale justifiée divisée par la surface projetée et la masse volumique, puis convertir l’épaisseur obtenue en millimètres.</td><td>Éq. E.6.1-2</td></tr>
+                  <tr><th scope="row"><code>B12</code></th><td>Surface développée du toit, m²</td><td>À saisir si <code>B15</code> reste vide. Relever la surface réelle sur le plan. Pour un toit circulaire plat de diamètre <var>D</var>, la surface vaut π<var>D</var>²/4. Un toit conique ou bombé demande sa surface développée.</td><td>§ E.2.2</td></tr>
+                  <tr><th scope="row"><code>B13</code></th><td>Épaisseur moyenne du toit, mm</td><td>À saisir si <code>B15</code> reste vide. Si les tôles ont plusieurs épaisseurs, retenir la moyenne pondérée par leurs surfaces.</td><td>§ E.2.2</td></tr>
+                  <tr><th scope="row"><code>B14</code></th><td>Masse complémentaire du toit, kg</td><td>À saisir si <code>B15</code> reste vide. Inclure la charpente, les accessoires et, si elle s’applique, la fraction de neige retenue au dossier. Saisir 0 si aucun complément ne participe.</td><td>§ E.2.2</td></tr>
+                  <tr><th scope="row"><code>B15</code></th><td>Poids total de toiture <var>W<sub>r</sub></var>, kN</td><td>Prend la priorité sur <code>B12:B14</code>. Reporter le poids justifié du toit complet. Pour convertir une masse en kilogrammes en poids en kilonewtons, multiplier par 9,80665 puis diviser par 1 000.</td><td>§ E.2.2, éq. E.6.1-2</td></tr>
+                  <tr><th scope="row"><code>B16</code></th><td>Cote du centre de gravité du toit, m</td><td>Mesurer depuis le dessus du fond jusqu’au centre de gravité de l’ensemble compris dans <var>W<sub>r</sub></var>. Cette cote sert au calcul des moments.</td><td>§ E.6.1.2, E.6.1.5</td></tr>
+                  <tr><th scope="row"><code>B17</code></th><td>Réaction verticale du toit sur la virole, kN</td><td>Prendre la part de <var>W<sub>r</sub></var> effectivement portée par la virole. S’il existe des poteaux ou appuis indépendants, utiliser la réaction justifiée à la virole. La valeur doit être comprise entre 0 et <var>W<sub>r</sub></var>.</td><td>§ E.2.2, E.6.2.1.2</td></tr>
+                  <tr><th scope="row"><code>B18:B19</code></th><td>Masse et cote des accessoires de virole, kg et m</td><td>Inclure les éléments portés par la virole hors tôles, comme les piquages, escaliers et raidisseurs. Respecter le périmètre des masses déjà comptées. Saisir 0 en <code>B18</code> s’il n’y en a pas. En présence d’accessoires, saisir la cote de leur barycentre en <code>B19</code>.</td><td>§ E.2.2, E.6.1.2, E.6.1.5</td></tr>
+                  <tr><th scope="row"><code>B31:C50</code></th><td>Hauteur puis épaisseur de masse par rangée, m et mm</td><td>Saisir depuis la rangée de pied vers le haut, sans ligne vide entre deux rangées. Utiliser une épaisseur représentative de la masse de chaque rangée. Le poids et la cote de son centre sont calculés dans les colonnes D et E.</td><td>§ E.2.2, E.6.1.2</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <figure><img src="assets/anchorage.svg" width="900" height="446" loading="lazy" decoding="async" alt="Plan d’ancrages équidistants et détail de principe d’une chaise et de sa tige."><figcaption>Compte les tiges actives. Distingue la masse totale de la toiture de la part de son poids reportée sur la virole.</figcaption></figure>
+          <details>
+            <summary>Ancrages, épaisseur de pied et garde libre</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Champs de stabilité et de résistance de Donnees">
+              <table>
+                <caption>Champs de stabilité et de résistance de Donnees</caption>
+                <thead><tr><th scope="col">Cellule</th><th scope="col">Donnée et unité</th><th scope="col">Où chercher et comment saisir</th><th scope="col">API 650</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B20</code></th><td>Nombre de tiges actives, entier</td><td>Compter les tiges à partir du plan et du relevé de l’état réel. Vérifier l’espacement uniforme autour du périmètre. Une tige indisponible peut rompre l’hypothèse d’équidistance.</td><td>§ E.6.2.1.2, E.7.1.2</td></tr>
+                  <tr><th scope="row"><code>B21</code></th><td>Soulèvement dû à la pression interne, kN/m</td><td>Relever le terme linéique déjà combiné selon l’annexe R. Saisir 0 si le dossier justifie une ventilation à l’atmosphère et l’absence de soulèvement par pression.</td><td>§ E.6.2.1.2, annexe R</td></tr>
+                  <tr><th scope="row"><code>B22:B23</code></th><td>Section nette de tige, mm², et limite d’élasticité, MPa</td><td>Pour le contrôle de résistance de tige. Prendre la section nette en fond de filet ou la section résiduelle réellement justifiée et le minimum spécifié par la documentation matière. On peut les laisser vides pour calculer la demande seule.</td><td>§ E.6.2.1.2</td></tr>
+                  <tr><th scope="row"><code>B24:B25</code></th><td>Épaisseur nette de pied <var>t<sub>s</sub></var>, mm, et limite d’élasticité, MPa</td><td>Pour le contrôle de compression. Utiliser l’épaisseur de calcul justifiée à l’échéance pour la rangée basse et le minimum spécifié de sa tôle. Un défaut localisé au pied ou près d’une attache demande une justification propre.</td><td>§ E.6.2.2.2, E.6.2.2.3</td></tr>
+                  <tr><th scope="row"><code>B26</code></th><td>Garde géométrique disponible, m</td><td>Pour comparer à la hauteur de vague. Soustraire la cote de surface d’eau du premier niveau limitant le ballottement. Inspecter le toit et les équipements intérieurs susceptibles de limiter cette garde.</td><td>§ E.7.2, tableau E-7</td></tr>
+                  <tr><th scope="row"><code>B27</code></th><td>Capacité de l’attache complète, kN</td><td>Pour comparer à la demande sur l’attache. Reporter une capacité admissible documentée couvrant le béton, l’encastrement, la chaise, les soudures et le transfert de charge vers la virole. La capacité de la tige en traction se traite en <code>B22:B23</code>.</td><td>§ E.6.2.1.2</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="chapter" id="spectres">
+          <h2>Lire les courbes et renseigner Spectres</h2>
+          <p>Le mouvement horizontal produit une réponse impulsive de la virole et du liquide entraîné avec elle, et une réponse convective liée au ballottement. Leurs périodes diffèrent. Si le dossier impose plusieurs directions ou plusieurs spectres, conserver une copie par cas, puis appliquer la combinaison ou l’enveloppe exigée par la note.</p>
+          <figure><img src="assets/modes.svg" width="900" height="446" loading="lazy" decoding="async" alt="Schémas de la réponse impulsive, du ballottement et de la sollicitation verticale."><figcaption>Les modes impulsif et convectif se lisent sur les courbes horizontales. La note du site définit comment établir le coefficient vertical Aᵥ.</figcaption></figure>
+          <details open>
+            <summary>Étape 1 · Identifier le spectre et les fréquences de lecture</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Identifier le cas sismique et ses unités">
+              <table>
+                <caption>Identifier le cas sismique et ses unités</caption>
+                <thead><tr><th scope="col">Cellule</th><th scope="col">Indication</th><th scope="col">Référence</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B6</code></th><td>Indiquer la note sismique, sa révision, le niveau de séisme, l’emplacement ou le point de référence des courbes et les pages utilisées. Inclure la référence du traitement vertical si disponible.</td><td>§ E.4.3 et E.6.1.3</td></tr>
+                  <tr><th scope="row"><code>B7</code></th><td>Choisir <strong>Spectre imposé par le site</strong> si la note applique la voie E.4.3, prévue hors États-Unis lorsque les règles applicables diffèrent d’ASCE 7. Choisir <strong>Spectre MCE selon API</strong> si le dossier spécifie un séisme maximal considéré et prescrit la voie E.4.2 / E.4.6.2. Choisir <strong>Ai et Ac déjà fournis</strong> seulement si le dossier fournit les coefficients finaux à reporter en <code>B59:B60</code>. Le nom des courbes et leurs amortissements ne suffisent pas à identifier leur niveau réglementaire.</td><td>§ E.4.2 à E.4.3, p. E-6 et E-7, § E.4.6.2, p. E-12</td></tr>
+                  <tr><th scope="row"><code>B8</code></th><td>Période impulsive <var>T<sub>i</sub></var>, en secondes. Saisir la valeur justifiée ou 0,20 s lorsque l’approximation est permise par la méthode retenue. Sinon laisser la cellule vide et utiliser le calcul de <code>B35:B37</code> décrit ci-dessous.</td><td>§ E.4.3, E.4.5.1, E.4.6.2-2</td></tr>
+                  <tr><th scope="row"><code>B9:B11</code></th><td>Calculs automatiques. <code>B9</code> affiche la période de ballottement <var>T<sub>c</sub></var> en secondes. <code>B10</code> affiche 1/<var>T<sub>i</sub></var> et <code>B11</code> affiche 1/<var>T<sub>c</sub></var>, en hertz. Ainsi, 0,20 s correspond à 5 Hz et 4 s à 0,25 Hz.</td><td>§ E.4.5.1–2</td></tr>
+                  <tr><th scope="row"><code>B12</code></th><td>Choisir l’unité commune des accélérations lues pour les deux modes. Sur un graphe en <strong>g</strong>, saisir 0,35 pour 0,35 g. En <strong>%g</strong>, saisir 35. En <strong>m/s²</strong>, saisir environ 3,432 pour la même accélération. Si les deux courbes utilisent des unités différentes, les convertir vers une unité commune avant saisie.</td><td>§ E.2.2</td></tr>
+                  <tr><th scope="row"><code>B35:B37</code></th><td>Alternative à <code>B8</code>. Calculer <var>H</var>/<var>D</var>, repérer cette abscisse sur la <strong>figure E-1</strong>, monter jusqu’à la courbe puis lire <var>C<sub>i</sub></var> sur l’axe vertical pour <code>B35</code>. Saisir en <code>B36</code> l’épaisseur uniforme équivalente de virole justifiée (mm) et en <code>B37</code> le module d’Young (MPa). Si le rapport sort du domaine de l’abaque, utiliser une période déterminée et justifiée par une méthode admissible. <code>B38</code> affiche la période calculée et <code>B39</code> celle utilisée, avec priorité à <code>B8</code>.</td><td>Figure E-1, p. E-10, éq. E.4.5.1-1a</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <figure><img src="assets/spectra.svg" width="900" height="446" loading="lazy" decoding="async" alt="Courbes spectrales fictives à trois amortissements, avec les fréquences impulsive et de ballottement."><figcaption>Sur l’axe des fréquences, repère fᵢ et f꜀, puis lis l’accélération de la courbe retenue à chacun de ces deux points. Les courbes illustrent la lecture.</figcaption></figure>
+          <details open>
+            <summary>Étape 2 · Lever les ordonnées d’accélération</summary>
+            <ol>
+              <li><strong>Impulsif.</strong> Lire la courbe horizontale à la fréquence <code>B10</code>. La cible API est 5 % d’amortissement. Saisir les fréquences dans <code>B21:B22</code> et les accélérations correspondantes dans <code>C21:C22</code>.</li>
+              <li><strong>Ballottement.</strong> Lire la courbe horizontale à la fréquence <code>B11</code>. La cible API est 0,5 %. Saisir dans <code>B23:B24</code> les fréquences et dans <code>C23:C24</code> les accélérations correspondantes.</li>
+              <li><strong>Lecture directe.</strong> Reporter la fréquence cible et son accélération sur les deux lignes du mode concerné. Sur un axe logarithmique, privilégier la lecture directe de la courbe. Pour une table numérique dont la note autorise une interpolation linéaire en Hz, reporter deux points voisins d’une même courbe qui encadrent la fréquence cible, dans l’ordre croissant. Le classeur ne calcule pas d’extrapolation.</li>
+              <li><strong>Contrôle.</strong> <code>B26:B27</code> affichent les ordonnées lues ou interpolées, en fraction de <var>g</var>, avant correction. Si elles restent vides, contrôler d’abord l’unité en <code>B12</code> et l’encadrement des fréquences.</li>
+            </ol>
+            <p>Si les seules courbes disponibles sont à 10 %, 1 % et 0,1 %, examiner d’abord 1 % à la fréquence impulsive et 0,1 % à la fréquence de ballottement comme candidates à une enveloppe. Comparer les ordonnées à fréquence égale, pour le même séisme, le même point de référence et la même direction. Documenter le caractère majorant dans la plage utile. Un taux d’amortissement plus faible à lui seul, ou le maximum des trois courbes disponibles, ne prouve pas une borne du spectre manquant. Si les courbes se croisent ou que la borne n’est pas démontrée, demander une courbe au taux cible ou une conversion applicable et documentée. Une courbe à 10 % utilisée pour représenter 5 %, ou à 1 % pour représenter 0,5 %, peut sous-estimer la demande.</p>
+          </details>
+          <details>
+            <summary>Étape 3 · Justifier les amortissements et les facteurs</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Adapter la courbe au taux cible et établir les coefficients horizontaux">
+              <table>
+                <caption>Adapter la courbe au taux cible et établir les coefficients horizontaux</caption>
+                <thead><tr><th scope="col">Cellule</th><th scope="col">Donnée à saisir</th><th scope="col">Référence</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B43:B44</code></th><td>Entrer l’amortissement de chaque courbe effectivement lue, en pourcentage. Saisir 5 pour 5 % et 0,5 pour 0,5 %.</td><td>§ E.4.3, E.4.6.2</td></tr>
+                  <tr><th scope="row"><code>B45:B46</code></th><td>Choisir <strong>Courbe au taux cible</strong> si le taux exact est disponible, <strong>Enveloppe justifiée</strong> si la courbe d’amortissement inférieur est documentée comme majorante, ou <strong>Correction documentée</strong> si une conversion approuvée s’applique. <code>B46</code> propose aussi <strong>MCE avec courbe à 5 %</strong>. Cette option applique 1,5 à l’ordonnée horizontale lue à la fréquence de ballottement pour la voie MCE de l’API, sauf prescription différente. La règle 1,5 porte sur 5 % vers 0,5 %.</td><td>§ E.4.2.4, E.4.3 et E.4.6.2-3</td></tr>
+                  <tr><th scope="row"><code>B47:B49</code></th><td>Avec <strong>Correction documentée</strong>, saisir le multiplicateur applicable à la fréquence impulsive en <code>B47</code> ou à celle de ballottement en <code>B48</code>. Citer la règle, sa plage et sa référence en <code>B49</code>. Avec <strong>Enveloppe justifiée</strong>, renseigner <code>B49</code> et laisser le multiplicateur correspondant vide. <code>B50</code> et <code>B53</code> affichent les corrections effectivement appliquées.</td><td>§ E.4.3, E.4.6.2</td></tr>
+                  <tr><th scope="row"><code>B51:B52</code></th><td>Seulement avec <strong>Spectre imposé par le site</strong>. Saisir pour chaque mode le produit des facteurs restant à appliquer selon la note. Saisir 1 si la note confirme que la valeur lue, après traitement éventuel de l’amortissement, est déjà le coefficient final. Relire le rôle des effets de site, du niveau sismique, de l’importance et de la réduction avant de saisir un facteur.</td><td>§ E.4.3</td></tr>
+                  <tr><th scope="row"><code>B54:B57</code></th><td>Seulement avec <strong>Spectre MCE selon API</strong>. <code>B54</code> reçoit <var>Q</var>, passage au niveau de calcul, égal à 2/3 dans la méthode ASCE 7 citée par cette édition. <code>B55</code> reçoit le coefficient d’importance <var>I</var> issu du groupe d’usage. <code>B56:B57</code> reçoivent les facteurs de réduction admissibles <var>R<sub>wi</sub></var> et <var>R<sub>wc</sub></var> de la bâche. Pour une bâche mécaniquement ancrée répondant aux dispositions de cette annexe, les maxima du tableau E-4 sont 4 et 2. Le classeur applique <var>Q</var> × <var>I</var> / <var>R<sub>w</sub></var> aux ordonnées traitées et plafonne <var>A<sub>c</sub></var> à <var>A<sub>i</sub></var> dans cette voie.</td><td>§ E.2.2, E.4.6.2, E.5.1, tableaux E-4 et E-5</td></tr>
+                  <tr><th scope="row"><code>B59:B60</code></th><td>Seulement avec <strong>Ai et Ac déjà fournis</strong>. Saisir les deux coefficients finaux en fraction de <var>g</var>, avec leur source en <code>B6</code>. Les corrections déjà incluses restent intégrées aux valeurs fournies.</td><td>§ E.4.3</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Vérifier <code>B28</code> pour <var>A<sub>i</sub></var>, <code>B30</code> pour <var>A<sub>c</sub></var>, et l’état indiqué en <code>B31</code>. Un calcul peut rester incomplet si la source, la justification des amortissements ou les facteurs nécessaires sont absents.</p>
+          </details>
+          <details>
+            <summary>Étape 4 · Saisir le vertical, les combinaisons et le ballottement</summary>
+            <ul>
+              <li><strong><code>B13</code> · <var>A<sub>v</sub></var>, en fraction de g.</strong> Reporter le coefficient prescrit ou obtenu avec la règle du dossier. Le § E.6.1.3, p. E-15, n’indique aucune fréquence universelle de lecture du spectre vertical fourni. Il traite aussi les deux sens de l’accélération verticale et les règles de combinaison applicables. La valeur nulle demande une justification autorisant l’omission du vertical. Renseigner la référence en <code>B6</code>.</li>
+              <li><strong><code>B14</code> · combinaison horizontale globale.</strong> <em>SRSS API</em> correspond à la racine carrée de la somme des carrés des contributions impulsive et convective. <em>Somme directe</em> s’utilise si elle est prescrite par les exigences du dossier (§ E.6.1, E.6.1.5).</li>
+              <li><strong><code>B15</code> · combinaison de cerce.</strong> <em>Équation API</em> applique la formulation de l’annexe E. Pour une autre combinaison prescrite, sélectionner <em>Hors feuille</em> et vérifier la cerce dans une note séparée (§ E.6.1.3, E.6.1.4).</li>
+              <li><strong><code>B16</code> · <var>A<sub>f</sub></var>, facultatif.</strong> Saisir, en fraction de <var>g</var>, le coefficient de hauteur de vague établi par le § E.7.2 et le tableau E-7 pour le groupe d’usage. <var>A<sub>f</sub></var> et <var>A<sub>c</sub></var> répondent à deux calculs distincts. Avec la garde saisie en <code>Donnees!B26</code>, le classeur affiche une marge géométrique.</li>
+            </ul>
+          </details>
+        </section>
+
+        <section class="chapter" id="resultats">
+          <h2>Lire les efforts et les vérifications</h2>
+          <figure><img src="assets/reading.svg" width="900" height="446" loading="lazy" decoding="async" alt="Chemin du calcul des périodes aux contrôles de virole et d’ancrage."><figcaption>Suis les résultats dans l’ordre du calcul. Les efforts globaux, le contrôle des ancrages et les vérifications de la virole répondent à des critères distincts.</figcaption></figure>
+          <p>L’onglet <strong>Resultats</strong> se remplit à partir de <strong>Donnees</strong> et <strong>Spectres</strong>. « Efforts calculés » en <code>B6</code> signifie que le cisaillement global et les deux moments sont disponibles. Chaque contrôle de résistance dépend en plus de ses propres entrées.</p>
+          <div class="table-wrap" role="region" tabindex="0" aria-label="Résultats clés de Resultats">
+            <table>
+              <caption>Résultats clés de Resultats</caption>
+              <thead><tr><th scope="col">Cellule</th><th scope="col">Lecture</th><th scope="col">Suite à donner</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>B7:B9</code></th><td>Effort horizontal <var>V</var> (kN), moment en pied de virole <var>M<sub>rw</sub></var> et moment sur dalle <var>M<sub>s</sub></var> (kN·m).</td><td>Utiliser <var>M<sub>rw</sub></var> pour l’étude du pied et des ancrages. Transmettre <var>V</var> et <var>M<sub>s</sub></var> pour les vérifications du support. API 650, § E.6.1 et E.6.1.5.</td></tr>
+                <tr><th scope="row"><code>B10:B13</code></th><td>Demande par tige, contrôle de sa section, demande sur l’attache, contrôle de la capacité complète.</td><td>Vérifier séparément la tige et le chemin complet des efforts jusqu’au support. La capacité admissible de la tige apparaît en <code>B47</code>, et les détails de demande en <code>B44:B48</code>. API 650, § E.6.2.1.2.</td></tr>
+                <tr><th scope="row"><code>B14:B16</code></th><td>Compression membranaire au pied (MPa), admissible (MPa) et comparaison.</td><td>Examiner l’épaisseur retenue et vérifier les rangées supérieures suivant le cas, en particulier si le séisme dimensionne l’épaisseur de pied. API 650, § E.6.2.2.2 et E.6.2.2.3.</td></tr>
+                <tr><th scope="row"><code>B17:B18</code></th><td>Hauteur de vague et garde disponible moins cette hauteur, en m.</td><td>Comparer le résultat aux exigences de garde et aux dispositifs réels susceptibles d’interagir avec le liquide. API 650, § E.7.2, tableau E-7.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Pour retrouver l’origine d’un effort, descendre au détail <code>B22:B50</code>. Vérifier <var>D</var>/<var>H</var>, les poids d’eau total, impulsif et convectif, les masses de la virole, du fond et du toit, les bras de levier et les contributions avant combinaison. Une valeur identifiée comme admissible est celle du contrôle affiché. Une comparaison favorable s’applique au critère de cette ligne.</p>
+        </section>
+
+        <section class="chapter" id="zones">
+          <h2>Vérifier une zone amincie</h2>
+          <p>Choisir une zone de perte d’épaisseur de virole soudée et joindre le plan de repérage UT. Identifier la rangée, la cote verticale, l’étendue circonférentielle et la proximité des soudures, ancrages et piquages. Appliquer le § 4.3.2 de l’API 653 aux pertes d’épaisseur relevant de cette méthode. Un percement, une fissure ou un défaut complexe nécessite une évaluation adaptée.</p>
+          <figure><img src="assets/ut.svg" width="900" height="446" loading="lazy" decoding="async" alt="Développé de virole et profil d’épaisseur avec la fenêtre verticale L et le minimum t₂."><figcaption>Le relevé UT sert à localiser le minimum t₂ puis à rechercher la plus faible moyenne t₁ sur la fenêtre verticale L. La profondeur Y sert au calcul de cerce.</figcaption></figure>
+          <details open>
+            <summary>De la cartographie UT au contrôle sous charge liquide</summary>
+            <ol>
+              <li>Saisir en <code>B6</code> un repère unique. Reporter en <code>B8</code> l’épaisseur minimale locale <var>t<sub>2</sub></var> en mm. Traiter séparément les piqûres dispersées uniquement si leur exclusion est justifiée suivant le § 4.3.2.2.</li>
+              <li>Lire en <code>B20</code> la longueur verticale critique <var>L</var> en mm. Appliquer à chaque profil vertical une fenêtre de longueur <var>L</var> et constituer une moyenne à partir d’au moins cinq mesures également espacées dans chaque fenêtre étudiée. Déplacer la fenêtre et examiner les profils pertinents pour retenir la moyenne minimale réelle de la zone. La figure 4.1 de l’API 653 illustre ce principe.</li>
+              <li>Reporter en <code>B7</code> la cote du bas de cette fenêtre, en mètres depuis le dessus du fond, puis en <code>B9</code> la moyenne minimale <var>t<sub>1</sub></var>, en mm. Ne pas mélanger le bas de fenêtre d’une coupe et la moyenne d’une autre.</li>
+              <li>Entrer en <code>B10</code> la perte future <var>C</var> en mm à l’échéance. Justifier la prévision de corrosion à partir des données du dossier. Traiter l’incertitude de mesure dans les épaisseurs retenues suivant les règles de l’étude. Saisir en <code>B11</code> la contrainte admissible <var>S</var> (MPa) de la rangée et de la matière, et en <code>B12</code> le coefficient de joint <var>E</var> sans unité, avec leur justification. Se reporter au § 4.3.3.1 et aux tableaux 4.1a et 4.2. Une efficacité de 1 exige la justification des conditions applicables.</li>
+              <li>Lire <code>B21:B25</code> pour obtenir la hauteur de liquide au bas de la fenêtre, l’épaisseur minimale et les deux marges. La feuille applique un plancher local conservatif de 2,5 mm et la formulation locale pour un diamètre au plus égal à 200 ft, soit 60,96 m. Les comparaisons portent sur <var>t<sub>1</sub></var> face à <var>t<sub>min</sub></var> + <var>C</var> et <var>t<sub>2</sub></var> face à 0,60 <var>t<sub>min</sub></var> + <var>C</var>.</li>
+            </ol>
+            <p>Le minimum local <var>t<sub>2</sub></var> appartient à l’ensemble de la zone. Il peut apparaître à une autre cote que le point vérifié en cerce. Conserver la cartographie, les positions des fenêtres et les mesures qui établissent la moyenne minimale.</p>
+          </details>
+          <details>
+            <summary>Vérification de la membrane de cerce en situation sismique</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Champs de cerce de Zones">
+              <table>
+                <caption>Champs de cerce de Zones</caption>
+                <thead><tr><th scope="col">Cellule</th><th scope="col">Donnée et unité</th><th scope="col">Comment la déterminer</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B13</code></th><td>Cote du point, m</td><td>Mesurer depuis le dessus du fond. Pour la pression liquide, le classeur calcule la profondeur sous la surface libre en <code>B27</code>. Refaire la comparaison aux points déterminants sous la surface.</td></tr>
+                  <tr><th scope="row"><code>B14</code></th><td>Épaisseur nette au point, mm</td><td>Retenir une épaisseur locale justifiée et projetée à l’échéance. Pour un contrôle au minimum net, prendre le minimum de la cote considérée. La valeur saisie intègre déjà la déduction de perte future applicable.</td></tr>
+                  <tr><th scope="row"><code>B15</code></th><td>Admissible de base API 650, MPa</td><td>Relever la contrainte admissible membranaire de base de la tôle avant majoration sismique.</td></tr>
+                  <tr><th scope="row"><code>B16</code></th><td>Limite d’élasticité minimale, MPa</td><td>Retenir le minimum spécifié entre tôle et métal de soudure.</td></tr>
+                  <tr><th scope="row"><code>B17</code></th><td>Efficacité de joint en cerce, sans unité</td><td>Saisir l’efficacité applicable au contrôle API 650, justifiée au dossier.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Lorsque <code>Spectres!B15</code> retient l’équation API et que le point est dans la zone mouillée, <code>B28:B30</code> affichent les efforts de membrane hydrostatique, impulsif et convectif, puis <code>B31:B33</code> la contrainte de cerce, l’admissible et la comparaison. L’admissible suit le § E.6.2.4. Ce contrôle de membrane complète l’examen sous charge liquide et ne tranche pas seul la possibilité de maintenir la zone.</p>
+          </details>
+        </section>
+
+        <section class="chapter" id="exemple">
+          <h2>Rejouer un exemple fictif complet</h2>
+          <p>Les données suivantes sont fictives. Elles servent à vérifier la saisie et à repérer une confusion d’unité. Elles ne constituent pas une base sismique ou une capacité d’ancrage réutilisable.</p>
+          <details open>
+            <summary>Saisies dans Donnees</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Bâche fictive et hypothèses de calcul">
+              <table>
+                <caption>Bâche fictive et hypothèses de calcul</caption>
+                <thead><tr><th scope="col">Cellules</th><th scope="col">Valeurs à saisir</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B6:B11</code></th><td>Diamètre 10 m, virole 9 m, eau 4 m, eau 1 000 kg/m³, acier 7 850 kg/m³, fond 6 mm.</td></tr>
+                  <tr><th scope="row"><code>B12:B19</code></th><td>Laisser <code>B12:B14</code> vides. En <code>B15</code>, saisir 30 kN de toit, en <code>B16</code> la cote 9 m et en <code>B17</code> la réaction 25 kN, le reste étant repris sur des appuis indépendants. Saisir 0 kg en <code>B18</code> et laisser <code>B19</code> vide.</td></tr>
+                  <tr><th scope="row"><code>B20:B27</code></th><td>12 tiges, 0 kN/m de soulèvement par pression, section nette 353 mm², limite d’élasticité de tige 355 MPa, épaisseur de pied 6 mm, limite d’élasticité de virole 235 MPa, garde géométrique de 1,20 m jusqu’au premier obstacle fictif et capacité complète d’attache de 100 kN.</td></tr>
+                  <tr><th scope="row"><code>B31:C33</code></th><td>Trois rangées de 3 m, avec épaisseurs de masse de 7, 6 et 5 mm de bas en haut. Laisser les rangées suivantes vides.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <details open>
+            <summary>Saisies dans Spectres</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Spectres synthétiques et facteurs de l’exemple">
+              <table>
+                <caption>Spectres synthétiques et facteurs de l’exemple</caption>
+                <thead><tr><th scope="col">Cellules</th><th scope="col">Valeurs à saisir</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B6:B8</code></th><td>Écrire « Cas fictif, interpolation linéaire en Hz autorisée ». Sélectionner « Spectre imposé par le site ». Saisir une période impulsive fournie de 0,20 s. Laisser <code>B35:B37</code> vides.</td></tr>
+                  <tr><th scope="row"><code>B12:B16</code></th><td>Choisir <code>g</code>, saisir <var>A<sub>v</sub></var> = 0,10, sélectionner « SRSS API » et « Équation API », puis saisir <var>A<sub>f</sub></var> = 0,10.</td></tr>
+                  <tr><th scope="row"><code>B21:C24</code></th><td>Entrer successivement les couples fréquence et accélération suivants, en Hz et g. Impulsif à 5 % (4 ; 0,25) puis (6 ; 0,45). Ballottement à 0,5 % (0,20 ; 0,04) puis (0,50 ; 0,10).</td></tr>
+                  <tr><th scope="row"><code>B43:B60</code></th><td>Saisir 5 puis 0,5 en <code>B43:B44</code>, choisir « Courbe au taux cible » pour les deux modes en <code>B45:B46</code>. Saisir 1 en <code>B51:B52</code>, car les facteurs de chaque mode sont supposés intégrés dans les courbes fictives. Laisser vides les champs de correction, MCE et coefficients déjà fournis.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <details open>
+            <summary>Saisies dans Zones</summary>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="Cas fictif d’amincissement et point mouillé">
+              <table>
+                <caption>Cas fictif d’amincissement et point mouillé</caption>
+                <thead><tr><th scope="col">Cellules</th><th scope="col">Valeurs à saisir</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>B6:B12</code></th><td>« Secteur fictif » en <code>B6</code>. Puis bas de fenêtre 0,30 m, minimum UT 3,20 mm, moyenne minimale 5,20 mm, perte future 0,40 mm, admissible API 653 de 130 MPa et coefficient de joint de 0,85.</td></tr>
+                  <tr><th scope="row"><code>B13:B17</code></th><td>Point de cerce à 0,50 m, épaisseur nette de 4 mm à ce point, admissible de base de 130 MPa, limite minimale tôle/soudure de 235 MPa et efficacité de joint de 0,85. Le point de cerce peut être distinct du minimum UT.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Une moyenne de 5,20 mm peut correspondre, par exemple, à cinq relevés également espacés de 5,60, 6,00, 3,20, 5,70 et 5,50 mm dans la fenêtre critique de ce cas. Le repère de la fenêtre et le minimum doivent être vérifiés sur la cartographie du dossier réel.</p>
+          </details>
+          <div class="table-wrap" role="region" tabindex="0" aria-label="Valeurs à retrouver dans le classeur v2 recalculé, arrondies">
+            <table>
+              <caption>Valeurs à retrouver dans le classeur v2 recalculé, arrondies</caption>
+              <thead><tr><th scope="col">Cellules</th><th scope="col">Résultats attendus</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>Spectres!B9:B11</code></th><td>3,468080 s, 5 Hz et 0,288344 Hz.</td></tr>
+                <tr><th scope="row"><code>Spectres!B28</code>, <code>B30</code></th><td><var>A<sub>i</sub></var> = 0,350000 et <var>A<sub>c</sub></var> ≈ 0,057669, en fraction de g.</td></tr>
+                <tr><th scope="row"><code>Resultats!B7:B10</code></th><td>561,583 kN, 1 034,348 kN·m, 2 222,587 kN·m et 22,024 kN par tige.</td></tr>
+                <tr><th scope="row"><code>Resultats!B12</code>, <code>B14:B18</code></th><td>Demande sur l’attache de 66,072 kN. Compression de pied de 3,053 MPa pour 34,920 MPa admissibles. Hauteur de vague de 0,500 m et marge géométrique de 0,700 m.</td></tr>
+                <tr><th scope="row"><code>Zones!B20:B24</code></th><td>Fenêtre verticale de 192,333 mm, charge d’eau de 3,700 m, minimum local calculé de 2,500 mm, marges de 2,300 mm sur <var>t<sub>1</sub></var> et de 1,300 mm sur <var>t<sub>2</sub></var>.</td></tr>
+                <tr><th scope="row"><code>Zones!B31:B32</code></th><td>Cerce de 57,812 MPa pour 172,900 MPa admissibles.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="frame footer-inner">
+      <a class="brand-link" href="/">Papaye Labs</a>
+      <span>InRustWeTrust · Notice du classeur v2</span>
+      <a href="#contenu">Retour en haut</a>
+    </div>
+  </footer>
+</body>
+</html>
