@@ -78,7 +78,9 @@
             <li><a href="#donnees">Données de la bâche</a></li>
             <li><a href="#spectres">Spectres et amortissements</a></li>
             <li><a href="#resultats">Efforts et vérifications</a></li>
+            <li><a href="#protocole-ut">Consignes UT-MEP</a></li>
             <li><a href="#zones">Zones amincies</a></li>
+            <li><a href="#soudures">Soudures touchées</a></li>
             <li><a href="#exemple">Exemple complet</a></li>
           </ul>
           <a class="sidebar-download" href="Formulaire_seisme_API_650_653_v2.xlsx" download>Classeur Excel · v2</a>
@@ -233,6 +235,37 @@
           <p>Pour retrouver l’origine d’un effort, descendre au détail <code>B22:B50</code>. Vérifier <var>D</var>/<var>H</var>, les poids d’eau total, impulsif et convectif, les masses de la virole, du fond et du toit, les bras de levier et les contributions avant combinaison. Une valeur identifiée comme admissible est celle du contrôle affiché. Une comparaison favorable s’applique au critère de cette ligne.</p>
         </section>
 
+        <section class="chapter" id="protocole-ut">
+          <h2>Donner les consignes aux équipes UT-MEP</h2>
+          <p>Le relevé doit permettre de retrouver le point le plus mince, la moyenne verticale la plus faible et le contour de la perte de métal. Préparer un développé avec une origine sur le pourtour et des cotes depuis le dessus du fond. Identifier les rangées, tôles, joints, piquages, raidisseurs et attaches. Fournir la fiche des seuils par rangée et secteur avant le départ.</p>
+          <details open>
+            <summary>Quand passer du repérage aux profils verticaux</summary>
+            <ol>
+              <li><strong>Repérer.</strong> Inspecter visuellement les surfaces accessibles et relever des témoins sur les tôles de la même rangée. Accorder une attention particulière au pied de la virole, aux zones de ruissellement, aux rétentions d’eau et aux abords des soudures, piquages et ancrages. Indiquer les zones non accessibles.</li>
+              <li><strong>Déclencher la cartographie fine.</strong> Déclencher si une mesure atteint ou passe sous le seuil d’alerte, mais aussi si l’aspect révèle une gorge, des piqûres, un gradient marqué, une atteinte de soudure ou un écho douteux. Une plage nettement dégradée mérite des profils verticaux même si les premiers points sont au-dessus du seuil. Signaler immédiatement à l’inspection et à l’exploitation une fuite, un percement ou une fissure suspectée.</li>
+              <li><strong>Délimiter la zone et rechercher <var>t<sub>2</sub></var>.</strong> Étendre le relevé en hauteur et sur le pourtour jusqu’au métal témoin, avec assez de longueur pour positionner les fenêtres verticales. Étendre ou densifier si le minimum est en bord, si l’épaisseur continue de diminuer ou si un défaut reste mal résolu. Documenter les pertes d’écho et les parties sans couverture exploitable.</li>
+              <li><strong>Réaliser les profils.</strong> L’inspecteur choisit les verticales les plus affectées à partir de la carte. Inclure la verticale du minimum si elle paraît pertinente et les verticales voisines amincies sur une plus grande longueur. Le pas de recherche du minimum dépend de la capacité de la sonde, alors que le pas des points de moyenne dépend de la longueur <var>L</var>.</li>
+            </ol>
+            <p>Pour préparer un pilote, on peut partir d’un débord de 100 à 150 mm autour des traces et d’un maillage de 25 mm pour une plage étendue. Un balayage resserré ou encodé est nécessaire pour les pertes localisées. Peut-on détecter et dimensionner la plus petite attaque qui changerait la décision ? C’est ce que le pilote doit confirmer avant de fixer le maillage. Ces valeurs sont des points de départ, à adapter au défaut et à l’empreinte utile de la sonde. Voir API 653 §§ 4.3.2.1 et 6.3.3.1 et <a href="https://www.iso.org/standard/87436.html">ISO 16809</a>.</p>
+          </details>
+          <details open>
+            <summary>Tracer, déplacer et mesurer la fenêtre verticale</summary>
+            <ol>
+              <li>Après avoir confirmé le minimum <var>t<sub>2</sub></var> de la zone, calculer <var>L</var> en mm. En unités SI, <strong><var>L</var> = min(34 × √(<var>D</var> × <var>t<sub>2</sub></var>), 1 000)</strong>, avec <var>D</var> en m et <var>t<sub>2</sub></var> en mm. Au besoin, prévoir dès la première carte jusqu’à 1 000 mm de longueur de profil là où la géométrie le permet.</li>
+              <li>Tracer une verticale sur la surface et placer une fenêtre de longueur <var>L</var> sur la partie amincie. Avec exactement cinq points, relever aux positions 0, <var>L</var>/4, <var>L</var>/2, 3<var>L</var>/4 et <var>L</var> à partir du bas. Avec davantage de points, garder un espacement constant. Pour une zone plus courte que <var>L</var>, prolonger dans le métal voisin relevant de la même évaluation.</li>
+              <li>Décaler la fenêtre vers le haut et vers le bas, puis répéter sur les autres verticales candidates. Retenir la plus faible moyenne pour <var>t<sub>1</sub></var>, avec la cote du bas de fenêtre. La fenêtre gouvernante peut se trouver à côté du point <var>t<sub>2</sub></var>. Près d’un changement de rangée, d’un joint ou du fond, faire valider le placement et le calcul par l’inspection et l’ingénierie.</li>
+              <li>Si le balayage trouve un <var>t<sub>2</sub></var> inférieur, recalculer <var>L</var> et reprendre les moyennes pertinentes. Conserver les points bruts, les profils et les limites de couverture. Quand plusieurs fenêtres ont des hauteurs d’eau ou contraintes différentes, garder aussi celles qui peuvent gouverner la marge de tenue.</li>
+            </ol>
+            <p class="callout"><strong>Exemple fictif.</strong> Pour <var>D</var> = 10 m et <var>t<sub>2</sub></var> = 3,20 mm, <var>L</var> ≈ 192,33 mm. Pour cinq mesures, l’intervalle est ≈ 48,08 mm. Faire glisser ce gabarit sur les profils intéressants selon la résolution retenue. Ces intervalles servent à calculer la moyenne. Le balayage de recherche du minimum suit le pas qualifié au pilote. Référence API 653 § 4.3.2.1 et figure 4.1.</p>
+          </details>
+          <details>
+            <summary>Calculer un seuil d’alerte utilisable sur le terrain</summary>
+            <p>Le classeur fournit le minimum API 653 sous charge liquide et vérifie notamment la cerce hydrostatique et hydrodynamique, ainsi que la compression de la rangée basse. Pour la cerce seule, à sollicitations fixées, une épaisseur requise se calcule en divisant l’effort de membrane maximal par la contrainte admissible. Le calcul de compression au pied dépend aussi de l’épaisseur par son admissible. Vérifier séparément le vent, les ancrages, les soudures et les autres modes accessibles dans le dossier. Références API 653 §§ 4.3.1.2 et 4.3.3.5, API 650 §§ E.6.1.4, E.6.2.2 et E.6.2.4.</p>
+            <p>Pour préparer une consigne simple, l’ingénierie peut prendre l’épaisseur la plus exigeante parmi les vérifications déjà ramenées à une épaisseur comparable dans le secteur, puis ajouter la perte future <var>C</var> et la provision de mesure <var>U</var> si elle est appliquée au seuil. Identifier les chargements et le niveau d’eau retenus. Pour les minima qui n’ont pas pu être établis avant campagne, convenir d’une règle de relevé systématique dans les zones dégradées ou singulières. Un franchissement déclenche un contrôle détaillé, puis une évaluation du défaut complet.</p>
+            <p>La perte future peut être projetée par <var>C</var> = vitesse × durée jusqu’au prochain contrôle si la cinétique et l’hypothèse linéaire sont justifiées pour le mécanisme et le secteur. Au stade de la décision, les critères API 653 sous charge liquide restent distincts. Il faut <var>t<sub>1</sub></var> ≥ <var>t<sub>min</sub></var> + <var>C</var> et <var>t<sub>2</sub></var> ≥ 0,60 <var>t<sub>min</sub></var> + <var>C</var>. Cette dernière fraction concerne le minimum hydrostatique API 653. Un minimum confirmé sous sa propre limite suffit à établir que la voie simplifiée échoue. La moyenne servira éventuellement à documenter une autre évaluation. Si l’incertitude <var>U</var> a déjà été déduite des mesures retenues, éviter de l’ajouter de nouveau au seuil. Les vérifications sismiques utilisent les épaisseurs nettes à l’échéance et les règles de leur propre calcul.</p>
+          </details>
+        </section>
+
         <section class="chapter" id="zones">
           <h2>Vérifier une zone amincie</h2>
           <p>Choisir une zone de perte d’épaisseur de virole soudée et joindre le plan de repérage UT. Identifier la rangée, la cote verticale, l’étendue circonférentielle et la proximité des soudures, ancrages et piquages. Appliquer le § 4.3.2 de l’API 653 aux pertes d’épaisseur relevant de cette méthode. Un percement, une fissure ou un défaut complexe nécessite une évaluation adaptée.</p>
@@ -265,6 +298,24 @@
             </div>
             <p>Lorsque <code>Spectres!B15</code> retient l’équation API et que le point est dans la zone mouillée, <code>B28:B30</code> affichent les efforts de membrane hydrostatique, impulsif et convectif, puis <code>B31:B33</code> la contrainte de cerce, l’admissible et la comparaison. L’admissible suit le § E.6.2.4. Ce contrôle de membrane complète l’examen sous charge liquide et ne tranche pas seul la possibilité de maintenir la zone.</p>
           </details>
+        </section>
+
+        <section class="chapter" id="soudures">
+          <h2>Que faire si une soudure est touchée ?</h2>
+          <p>Ouvrir une fiche de joint et conserver le relevé UT de la tôle sur les deux côtés accessibles. Identifier le type de joint, les coordonnées du tronçon atteint, le profil du cordon et de ses pieds, les indications de surface et la couverture réelle. Faire valider par le responsable des END la méthode et son aptitude pour la géométrie, l’épaisseur et les accès.</p>
+          <div class="table-wrap" role="region" tabindex="0" aria-label="Contrôles des soudures touchées">
+            <table>
+              <caption>Contrôles des soudures touchées</caption>
+              <thead><tr><th scope="col">Situation</th><th scope="col">Instruction de contrôle et décision</th><th scope="col">API 653</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Soudure de virole corrodée</th><td>Faire un visuel rapproché et relever le profil du cordon. Mesurer la position du fond de la cavité par rapport à la surface de la tôle adjacente. Le texte prescrit une réparation si le fond de la cavité de corrosion de la soudure est sous cette surface.</td><td>§ 4.3.8.4</td></tr>
+                <tr><th scope="row">Indication linéaire ou fissure suspectée</th><td>Signaler l’indication. Demander un examen de surface adapté, par exemple la magnétoscopie sur acier ferromagnétique, puis un examen volumique qualifié si nécessaire. Une fissure confirmée de soudure de virole doit être éliminée. Il en va de même pour une fissure du joint virole-fond.</td><td>§§ 4.3.6 et 4.3.8.1</td></tr>
+                <tr><th scope="row">Corrosion du joint virole-fond</th><td>Mesurer le cordon d’angle résiduel, le pied de virole et le fond ou l’anneau adjacent. Retrouver la dimension de cordon exigée dans le dossier. Une dimension résiduelle inférieure à la dimension requise impose une réparation.</td><td>§ 4.3.8.5</td></tr>
+                <tr><th scope="row">Piquage, raidisseur ou chaise d’ancrage</th><td>Relever les pertes dans le métal de base et dans le joint, puis vérifier le détail porteur et le transfert des efforts. Pour les cordons d’angle de piquages existants, se référer au code de construction d’origine.</td><td>§§ 4.3.7, 4.3.8.6 et 4.3.9 selon le détail</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Au stade de la réparation, prescrire les examens de la zone préparée et du joint réparé selon les §§ 9.7 et 12.1.3, avec les exceptions du § 9.7.6. La <a href="https://www.iso.org/standard/67261.html">norme ISO 17638</a> décrit la magnétoscopie des soudures et de leurs zones affectées thermiquement.</p>
         </section>
 
         <section class="chapter" id="exemple">
