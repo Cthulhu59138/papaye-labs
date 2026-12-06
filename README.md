@@ -56,3 +56,17 @@ Les essais sur émulateur Android ne remplacent pas les contrôles de cette vers
 Le code JavaScript web de ce dépôt est public ; le projet Android reste distinct.
 La publication APK initialement envisagée a été remplacée par le jeu en ligne
 à la demande d'Adrien le 9 novembre 2026. Les liens APK ne sont pas affichés.
+
+## CINEMep2
+
+`/cinemep2/` est un simulateur statique en français, pour un seul point de
+mesure : paramètres, historique, planning, comparaison au mm/cycle et
+sensibilité. Les relevés restent en mémoire de la page, sans compte,
+collecte ni appels réseau métier. Les hypothèses ne constituent pas une
+validation d’une durée d’exploitation ou d’une échéance de contrôle.
+
+Le moteur `public/cinemep2/engine.mjs` est indépendant de l’interface ;
+`test/cinemep2.test.mjs` couvre les cas chiffrés de référence et les limites.
+Pour une copie autonome à ouvrir hors ligne :
+`node scripts/cinemep2-offline.mjs /chemin/CINEMep2.html`. Ce fichier
+ne demande aucune dépendance au navigateur et ne contient aucune saisie.
