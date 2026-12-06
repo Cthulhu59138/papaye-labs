@@ -253,3 +253,30 @@ export function monthlySurveillance(q,visits,settings){
   return {...sim,longMonths,month,runs,endMonths:month(sim.end),basculeMonths:q.B>=first.c&&q.B<sim.end?month(q.B):null};
  });
 }
+
+// Sensibilité du planning sans recalage : l'hypothèse forme le planning,
+// puis la référence fictive est interrogée à la fin de ces mêmes cycles.
+export function durationSensitivity(q,visits,{historicalMonths=null}={}){
+ const durations=[16,18,20], n=visits.at(-1), trueRate=annualToShort(q.annual,q.hours);
+ const source=historicalMonths===null?visits:visits.map(v=>({...v,
+  e:n.e+trueRate*equivalentCycles(v.c,n.c,q.B,historicalMonths/12)
+ }));
+ if(!Number.isFinite(trueRate)||!source.every(v=>Number.isFinite(v.e)))throw Error('Référence fictive hors plage.');
+ const deadline=n.e<=q.min?0:trueRate>0?(n.e-q.min)/trueRate*12:null;
+ return {deadline:Number.isFinite(deadline)?deadline:null,rows:[false,true].flatMap(corrected=>durations.map(assumed=>{
+  const model=weightedModel(source,q,assumed/12,corrected), result=weightedLimit(model), cycles=result.last;
+  const planned=cycles===null?null:elapsedMonths(n.c,n.c+cycles,q.B,assumed);
+  return {corrected,assumed,model,result,cycles,planned,cells:durations.map(actual=>{
+   const actualMonths=cycles===null?null:elapsedMonths(n.c,n.c+cycles,q.B,actual);
+   const thickness=actualMonths===null?null:n.e-trueRate*(actualMonths/12);
+   const margin=thickness===null?null:thickness-q.min;
+   const reference=weightedLimit({...q,c0:n.c,e0:n.e,vc:trueRate,ratio:actual/12});
+   const missed=Number.isFinite(margin)&&margin< -8*Number.EPSILON*Math.max(n.e,q.min,Math.abs(thickness));
+   const spare=cycles!==null&&reference.state==='finite'?Math.max(0,reference.last-cycles):null;
+   const unbounded=cycles!==null&&reference.state==='flat';
+   const status=!Number.isFinite(margin)?'indetermine':missed?'non-conservatif':spare>0||unbounded?'penalisant':'dans-le-seuil';
+   return {actual,actualMonths,thickness,margin,delay:planned===null?null:actualMonths-planned,
+    vsThreshold:Number.isFinite(deadline)&&actualMonths!==null?actualMonths-deadline:null,spare,unbounded,status};
+  })};
+ }))};
+}

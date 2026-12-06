@@ -11,3 +11,10 @@ main{max-width:1092px;margin:auto;padding:1rem}aside,section,details{background:
 .month-card h3{margin:.25rem 0}
 .month-card .chart-caption{margin-bottom:0}
 .chart .phase-label{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+
+.duration-cross .duration-cell { min-width: 10rem; line-height: 1.55; }
+.duration-cross .non-conservatif { background:#fae3e1; color:#781e16; }
+.duration-cross .penalisant { background:#fff0d7; color:#614006; }
+.duration-cross .dans-le-seuil { background:#e5f3ed; color:#174f3e; }
+.duration-cross .indetermine { color:#465957; }
+#duration-history { display:block; max-width:100%; margin-top:.3rem; }

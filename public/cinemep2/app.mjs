@@ -1,4 +1,4 @@
-import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,simulation,weightedLimit,monthlySurveillance,wholeCycleTicks} from './engine.mjs';
+import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,simulation,weightedLimit,monthlySurveillance,wholeCycleTicks,durationSensitivity} from './engine.mjs';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n)<10**(-d)?n.toExponential(3).replace('.',','):n.toLocaleString('fr-FR',{maximumFractionDigits:d});
@@ -186,7 +186,30 @@ function renderMonthly(q,z,m){
  if(allRows.length)buttons($('month-events'),[headers,...allRows],'surveillance-mois');
 }
 const cycleCount=t=>({below:'0 · sous le seuil',flat:'Pas de durée finie',range:'Hors plage numérique',finite:t.last}[t.state]);
+function renderDurationSensitivity(work){
+ const out=$('duration-out'),{errors,q,m}=work;
+ if(Object.keys(errors).some(k=>!['ratio','initial','shortGap','longGap'].includes(k))){
+  out.innerHTML='<p>Renseigner les trois visites, le seuil et la cinétique vraie dans Paramètres.</p>';return;
+ }
+ const source=$('duration-history').value;
+ const {deadline,rows}=durationSensitivity(q,m,{historicalMonths:source==='measured'?null:Number(source)});
+ const signed=(n,d=2)=>n===null||!Number.isFinite(n)?'Non calculé':(n>0?'+':'')+fmt(n,d);
+ const labels={'non-conservatif':'Sous le seuil','penalisant':'Pénalisant','dans-le-seuil':'Dans le seuil','indetermine':'Non calculé'};
+ const summary=deadline===null?'Aucun franchissement fini avec la référence simulée.':
+  deadline===0?'Seuil atteint ou déjà franchi à N dans la référence simulée.':'Seuil de la référence simulée : '+fmt(deadline,2)+' mois après N.';
+ const legend='<p><strong>Sous le seuil</strong> : la référence est trop mince à la dernière fin de cycle retenue. <strong>Pénalisant</strong> : la référence aurait permis au moins un cycle entier de plus. <strong>Écart au plan</strong> et <strong>écart au seuil</strong> sont deux chiffres différents.</p>';
+ const head=['Hypothèse de calcul','Cycles entiers retenus','16 mois réalisés','18 mois réalisés','20 mois réalisés'];
+ const cell=c=>'<td class="duration-cell '+esc(c.status)+'"><strong>'+labels[c.status]+'</strong>'+(c.margin===null?'':'<br>Marge : '+esc(signed(c.margin,4))+' mm<br>Fin : '+fmt(c.actualMonths,2)+' mois<br>Écart au plan : '+esc(signed(c.delay))+' mois'+(c.vsThreshold===null?'':'<br>Écart au seuil : '+esc(signed(c.vsThreshold))+' mois')+(c.spare>0?'<br>Cycles entiers non retenus : '+fmt(c.spare,0):c.unbounded?'<br>La référence ne franchit pas le seuil':''))+'</td>';
+ out.innerHTML='<p><strong>'+esc(summary)+'</strong> La référence part du relevé brut N et suit la cinétique vraie paramétrée ; le calcul part de N minoré. '+(source==='measured'?'Les trois relevés ne changent pas.':'L’historique fictif est reconstruit avec cette durée, à partir de N et de la pente vraie, sans modifier la saisie.')+'</p>'+legend+
+ '<div class="scroll" tabindex="0" role="region" aria-label="Comparaison des durées supposées et réalisées"><table class="duration-cross"><thead><tr>'+head.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(r=>'<tr><th scope="row">'+r.assumed+' mois · '+(r.corrected?'majorée':'brute')+'</th><td>'+esc(cycleCount(r.result))+(r.planned===null?'':'<br>Plan : '+fmt(r.planned,2)+' mois')+'</td>'+r.cells.map(cell).join('')+'</tr>').join('')+'</tbody></table></div>'+
+ '<p class="muted">En l’absence de recalage, un mélange de cycles longs de 16 à 20 mois se lit à sa durée totale : par exemple, 16 + 20 = 36 mois, comme deux cycles de 18 mois.</p>';
+ const csvHead=['Cycle long supposé (mois)','Majoration','Cycles entiers','Mois prévus','Cycle long réalisé (mois)','Mois réalisés','Écart au plan (mois)','Écart au seuil fictif (mois)','Épaisseur fictive (mm)','Marge au seuil (mm)','Cycles entiers non retenus','Résultat'];
+ buttons(out,[csvHead,...rows.flatMap(r=>r.cells.map(c=>[r.assumed,r.corrected?'Oui':'Non',r.cycles,r.planned,c.actual,c.actualMonths,c.delay,c.vsThreshold,c.thickness,c.margin,c.unbounded?'Référence sans franchissement':c.spare,labels[c.status]]))],'sensibilite-durees');
+}
+
 function sensitivity(work){
+ renderDurationSensitivity(work);
  const out=$('sensitivity-out'), pane=$('heat'), {errors,q,m}=work,n=m.at(-1);
  if(compareReady(errors)){
   const current=n.u, scale=current||.05;
@@ -221,7 +244,7 @@ function update(){
  for(const [kind,defs] of [['study',studyDefs],['equip',equipmentDefs]])for(const [k] of defs){
   const node=$(kind+'-'+k),err=$('err-'+node.id);err.textContent=errs[k]||'';node.setAttribute('aria-invalid',Boolean(errs[k]));node.setAttribute('aria-describedby',err.id);
  }
- const slots={planning:['hypotheses-out'],compare:['compare-out'],months:['months-out'],sensitivity:['sensitivity-out','heat']};
+ const slots={planning:['hypotheses-out'],compare:['compare-out'],months:['months-out'],sensitivity:['duration-out','sensitivity-out','heat']};
  try{
   if(active==='planning')displayAssumptions(work);
   if(active==='compare'){
@@ -252,3 +275,5 @@ $('sample').onclick=()=>loadSample();
 $('sample-months').onclick=()=>loadSample(true);
 $('generate').onclick=autoFill;
 $('show-hypotheses').onclick=()=>{selectTab('planning');document.querySelector('[data-tab="planning"]').focus()};
+
+$('duration-history').onchange=update;

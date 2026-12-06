@@ -240,3 +240,29 @@ test('graduations entières sur l’axe des cycles, même lorsque le seuil est f
  assert.ok(wide.every(c=>Number.isSafeInteger(c)&&c>=12345678&&c<=12345701));
  assert.ok(wide.length>=2&&wide.length<=6);
 });
+
+import {durationSensitivity} from '../public/cinemep2/engine.mjs';
+test('un plan de 2 cycles de 16 mois finit 8 mois plus tard si les cycles font 20 mois',()=>{
+ const q={B:0,min:6,annual:.6,hours:8760};
+ const m=[{c:0,e:9.2,u:0},{c:1,e:8.4,u:0},{c:2,e:7.6,u:0}];
+ const sim=durationSensitivity(q,m,{historicalMonths:16});
+ const r=sim.rows.find(r=>r.assumed===16&&!r.corrected);
+ assert.ok(Math.abs(sim.deadline-32)<1e-10);
+ assert.equal(r.cycles,2);assert.equal(r.planned,32);
+ assert.deepEqual(r.cells.map(c=>c.actualMonths),[32,36,40]);
+ const c=r.cells.at(-1);
+ assert.equal(c.delay,8);assert.ok(Math.abs(c.vsThreshold-8)<1e-10);
+ assert.ok(Math.abs(c.margin-(-.4))<1e-10);assert.equal(c.status,'non-conservatif');
+ assert.equal(sim.rows[2].cells[0].status,'dans-le-seuil');
+ const longerPast=durationSensitivity(q,m,{historicalMonths:20});
+ assert.ok(longerPast.rows[0].model.vc>longerPast.rows[2].model.vc);
+});
+test('les cas pénalisants se mesurent en cycles entiers non retenus, pas par l’arrondi seul',()=>{
+ const q={B:0,min:6,annual:.3,hours:8760};
+ const m=[{c:0,e:9.2,u:.12},{c:1,e:8.4,u:.12},{c:2,e:7.6,u:.12}];
+ const sim=durationSensitivity(q,m);
+ assert.ok(sim.rows[0].cells[0].spare>0);
+ assert.equal(sim.rows[0].cells[0].status,'penalisant');
+ assert.equal(durationSensitivity({...q,annual:0},m).deadline,null);
+ assert.equal(m[0].e,9.2);
+});
