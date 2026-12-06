@@ -1,17 +1,22 @@
-import {methods,number,validate,model,project,limit,validateSimulation,trueThickness,surveillance,simulateCell} from './engine.mjs';
+import {methods,number,validate,model,project,limit,simulateCell,validateStudy,generateReadings,compareAssumptions,annualToShort,recalage,truthAt} from './engine.mjs';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n)<10**(-d)?n.toExponential(3).replace('.',','):n.toLocaleString('fr-FR',{maximumFractionDigits:d});
 const palette={truth:'#246a51',zero:'#2165a4',chosen:'#a84821'};
 const defs=[['B','Dernier cycle court B','5'],['u','Incertitude u (mm)','0,05'],['k','Correction d’incertitude k','2',{0:'0',1:'1',2:'2'}],['min','Seuil minimal (mm)','8,41'],['method','Estimation','span',methods]];
-const surveillanceDefs=[['v','Cinétique vraie (mm/cycle)','0,22'],['e','Épaisseur vraie au cycle initial (mm)','9,40'],['c','Cycle initial de la simulation','3'],['x','Écart entre les deux mesures initiales','3'],['gap','Intervalle des contrôles programmés (cycles)','4'],['horizon','Nombre de cycles à simuler','12'],['noise','Erreur des relevés fictifs','zero',{zero:'Aucune erreur simulée',alt:'±u : alternance par cycle pair/impair',high:'Toujours +u',low:'Toujours −u'}],['mode','Calendrier de simulation','auto',{auto:'Programmés + spéciaux simulés',fixed:'Programmés uniquement (mêmes dates)'}]];
+const studyDefs=[['annual','Cinétique vraie de dégradation (mm/an)','0,3'],['hours','Durée du cycle court (h)','8000'],['ratio','Ratio cycle long / cycle court','16/12'],['B','Bascule : dernier cycle court','5']];
+const equipmentDefs=[['initial','Épaisseur initiale (mm)','10'],['min','Épaisseur de calcul (mm)','8,41'],['shortGap','Périodicité en cycles courts','4'],['longGap','Périodicité en cycles longs','3']];
+const surveillanceDefs=[['horizon','Nombre de cycles à simuler après N','12'],['noise','Erreur des relevés fictifs','zero',{zero:'Aucune erreur simulée',alt:'±u : alternance par cycle pair/impair',high:'Toujours +u',low:'Toujours −u'}],['mode','Calendrier de simulation','auto',{auto:'Programmés + spéciaux simulés',fixed:'Programmés uniquement (mêmes dates)'}]];
 const sims=[['ulo','u minimal (mm)','0'],['uhi','u maximal (mm)','0,25'],['xlo','X minimal','1'],['xhi','X maximal','12']];
 const init=d=>Object.fromEntries(d.map(([k,,v])=>[k,v]));
 const p=init(defs),sim=init(sims),surv=init(surveillanceDefs);
+const study=init([...studyDefs,...equipmentDefs]);
+const baseVisits=()=>[{c:'0',u:'0,05',e:''},{c:'3',u:'0,05',e:''},{c:'6',u:'0,05',e:''}];
+let visitRows=baseVisits();
 let rows=[{c:'',e:'',note:''},{c:'',e:'',note:''}], active='params', bSet=false, dashed=true, tabRows=[], planColumns=[], exportScope='planning', planHorizon='', tablePage=0, parseError='';
 const parameterHelp={
  k:'Ajuste la vitesse de perte estimée à partir des relevés. Pour le bilan premier–dernier : 0 = aucune correction, 1 = +u sur la perte mesurée, 2 = +2u. Par exemple, si u = 0,05 mm, k = 2 ajoute 0,10 mm à la perte utilisée pour estimer la vitesse. Le départ reste le dernier relevé moins u, même avec k = 0.',
- v:'Perte réelle fictive pour chaque cycle, court ou long. Elle trace la courbe vraie ; les pentes estimées sont recalculées depuis les relevés simulés et ne remplacent pas cette valeur.'
+ annual:'Cette valeur pilote la génération et la courbe vraie simulée. Elle ne modifie pas les épaisseurs saisies et n’entre pas dans les quatre estimations calculées sur les mesures.'
 };
 const descriptions={span:'Correction appliquée une seule fois aux deux extrémités ; peut masquer une accélération récente.',recent:'La pente dépend du dernier intervalle observé, qui peut être court.',both:'Compare le bilan complet à la dernière pente observée, puis retient la plus élevée.',max:'Affiche l’intervalle dominant ; sensible aux visites rapprochées.',mean:'Chaque intervalle pèse autant, quelle que soit sa longueur.',median:'Atténue les valeurs isolées ; peut masquer un régime récent.',fit:'Pente sur tous les relevés ; correction selon les bornes par point.'};
 function inputs(defs,s,target,kind){
@@ -24,7 +29,7 @@ function inputs(defs,s,target,kind){
  }).join('');
  for(const [k] of defs){
  const e=$(kind+'-'+k);
- e.addEventListener('input',()=>{s[k]=e.value;if(k==='B')bSet=Boolean(String(e.value).trim());update()});
+ e.addEventListener('input',()=>{s[k]=e.value;if(k==='B'&&kind==='p')bSet=Boolean(String(e.value).trim());update()});
 
  }
 }
@@ -117,25 +122,59 @@ function planning(m,rowsValid){
  $('dashed').onchange=e=>{dashed=e.target.checked;update();$('dashed').focus()};
  $('apply-horizon').onclick=()=>{const v=number($('horizon').value);if(!Number.isSafeInteger(v)||v<1){$('notice').textContent='Entrer un horizon entier d’au moins un cycle.';$('horizon').focus();return}planHorizon=String(v);tablePage=0;update();$('apply-horizon').focus()};
 }
-function renderSurveillance(q,z){
- const out=$('compare-out'), zero=surveillance(q,z,0), chosen=q.k===0?null:surveillance(q,z,q.k);
- const lines=[{name:'Cinétique vraie',color:palette.truth,pts:Array.from({length:z.horizon+1},(_,n)=>{const c=z.c+n,y=trueThickness(z,c);return{x:c,y,label:'Vraie : cycle '+c+' · '+fmt(y)+' mm'}})}];
+function mainStudy(){
+ const parts=String(study.ratio).split('/');
+ const ratio=parts.length===2?number(parts[0])/number(parts[1]):number(study.ratio);
+ return validateStudy({...study,ratio:parts.length===2&&(number(parts[0])<=0||number(parts[1])<=0)?NaN:ratio},visitRows);
+}
+function visitInputs(){
+ const names=['Visite initiale','Visite N−1','Visite N'],labels={c:'Numéro de cycle',u:'Incertitude',e:'Épaisseur brute'};
+ $('visits').innerHTML=visitRows.map((r,i)=>'<tr><th scope="row">'+names[i]+'</th>'+['c','u','e'].map(k=>'<td><input id="visit-'+k+i+'" aria-label="'+labels[k]+' · '+names[i]+'" inputmode="'+(k==='c'?'numeric':'decimal')+'" value="'+esc(r[k])+'" aria-describedby="visit-error-'+k+i+'"><small class="error" id="visit-error-'+k+i+'"></small></td>').join('')+'</tr>').join('');
+ visitRows.forEach((r,i)=>['c','u','e'].forEach(k=>{$('visit-'+k+i).oninput=e=>{r[k]=e.target.value;update()}}));
+}
+function autoFill(){
+ const {errors,q,m}=mainStudy();
+ const blocking=['annual','hours','ratio','B','initial','order'];
+ if(blocking.some(k=>errors[k])){$('macro-note').textContent='Corriger les cycles, l’épaisseur initiale ou les paramètres de génération.';return}
+ try{
+ const generated=generateReadings(q,m);
+ visitRows.forEach((r,i)=>{r.e=generated[i].e;$('visit-e'+i).value=r.e});
+ $('macro-note').textContent='Trois épaisseurs brutes générées ; cycles et incertitudes inchangés.';update();
+ }catch(e){$('macro-note').textContent=e.message}
+}
+function displayAssumptions({errors,q,m}){
+ const out=$('hypotheses-out');
+ if(['B','min','order','c0','c1','c2','u0','u1','u2','e0','e1','e2'].some(k=>errors[k])){out.innerHTML='<p>Renseigner les trois visites et l’épaisseur de calcul dans Paramètres.</p>';return}
+ const scenarios=compareAssumptions(q,m), start=scenarios[0].e0;
+ const columns=['Majoration de la pente','Cycle long','Historique','Récente','Retenue','Dimensionnante','Cycles calculés depuis N'];
+ const values=scenarios.map(r=>[r.corrected?'Oui':'Non',r.months+' mois ('+r.months+'/12)',r.historical,r.recent,r.vc,r.governs,
+ {below:'0 · sous le seuil',flat:'Pas de durée finie calculable',range:'Hors plage numérique',finite:r.result.last}[r.result.state]]);
+ const render=(x)=>esc(typeof x==='number'?fmt(x):x);
+ out.innerHTML='<p>Trois vitesses en <strong>mm par cycle court équivalent</strong>. Départ commun : e<sub>N</sub> − u<sub>N</sub> = <strong>'+fmt(start)+' mm</strong>. Marge au seuil : '+fmt(start-q.min)+' mm.</p>'+
+ '<div class="scroll" tabindex="0" role="region" aria-label="Comparaison des quatre hypothèses"><table><thead><tr>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+
+ values.map((v,i)=>'<tr>'+v.map((x,j)=>'<td>'+((j===2&&scenarios[i].historical>=scenarios[i].recent)||(j===3&&scenarios[i].recent>=scenarios[i].historical)?'<strong class="governing">'+render(x)+'</strong>':render(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
+ '<p class="muted">Les cycles affichés sont réels et entiers, sans recalage intermédiaire. Une pente nulle ou négative ne permet pas de déduire une durée finie et doit être interprétée. Les périodicités n’interviennent que dans la surveillance simulée.</p>';
+ buttons(out,[columns,...values],'hypotheses');
+}
+function renderSurveillance(q,z,m){
+ const out=$('compare-out'), zero=recalage(q,m,z,false), chosen=recalage(q,m,z,true);
+ const lines=[{name:'Cinétique vraie',color:palette.truth,pts:Array.from({length:z.horizon+1},(_,n)=>{const c=z.c+n,y=truthAt(q,m[0],c);return{x:c,y,label:'Vraie : cycle '+c+' · '+fmt(y)+' mm'}})}];
  const visits=[], events=[];
  for(const [rep,color,dash] of [[zero,palette.zero,true],[chosen,palette.chosen,false]]){
   if(!rep)continue;
-  const name='k='+rep.k;
+  const name=rep.k?'Pente majorée':'Pente brute';
   // Deux points au même cycle matérialisent la différence avant/après contrôle.
   lines.push({name,color,dash,pts:rep.segments.flatMap((seg,i)=>seg.map((v,j)=>({x:v.c,y:v.e,label:name+' · cycle '+v.c+' · '+fmt(v.e)+' mm'+(j===0&&i!==0?' après contrôle':j===seg.length-1&&i<rep.segments.length-1?' avant contrôle':'')})))});
   rep.events.forEach(e=>{visits.push({...e,color});events.push([name,e.c,e.type,e.c<=q.B?'Court':'Long',e.trueE,e.e,e.beforeE,e.afterE,e.jump,e.before,e.after,e.last??'Non calculé'])});
  }
- const cols=['Scénario','Cycle','Contrôle','Type de cycle','Vraie mm','Relevé fictif mm','Avant mm','Après = relevé − u (mm)','Recalage mm','Pente avant mm/cycle','Pente après mm/cycle','Dernier cycle dans le seuil'];
+ const cols=['Scénario','Cycle','Contrôle','Type de cycle','Vraie mm','Relevé fictif mm','Avant mm','Après = relevé − u (mm)','Recalage mm','Pente avant (mm/cycle court équiv.)','Pente après (mm/cycle court équiv.)','Dernier cycle dans le seuil'];
  const stats=(r)=>r.events.filter(e=>e.type==='Programmé').length+' programmés, '+r.events.filter(e=>e.type==='Spécial').length+' spéciaux';
- const legend='<div class="legend"><b style="--color:'+palette.truth+'">Valeur vraie</b><b style="--color:'+palette.zero+'">Projection k=0 (pointillés)</b>'+(chosen?'<b style="--color:'+palette.chosen+'">Projection k='+q.k+'</b>':'')+'</div>';
- out.innerHTML='<p><strong>'+fmt(z.v)+' mm/cycle</strong> de perte vraie dans les deux scénarios. Comparaison à u identique : seuls k et ses effets diffèrent.</p>'+
- (z.mode==='auto'?'<p>Si le contrôle prévu est au-delà du dernier cycle dans le seuil, le modèle place un contrôle spécial à ce dernier cycle. La date programmée suivante ne bouge pas. Si aucun cycle supplémentaire n’est calculé, le scénario s’arrête. Cette règle est fictive, pas une échéance recommandée.</p>':'<p>Dates identiques pour les deux scénarios ; ce mode isole l’effet de k sur la pente et le recalage. Un contrôle simulé peut se situer après le franchissement.</p>')+
- '<div class="summary">'+info('k=0',stats(zero))+(chosen?info('k='+q.k,stats(chosen)):'')+'</div>'+legend+
+ const legend='<div class="legend"><b style="--color:'+palette.truth+'">Valeur vraie</b><b style="--color:'+palette.zero+'">Pente brute (pointillés)</b><b style="--color:'+palette.chosen+'">Pente majorée</b></div>';
+ out.innerHTML='<p><strong>'+fmt(z.v)+' mm/an</strong> de perte vraie. La simulation repart de N avec les trois visites saisies. Les relevés futurs utilisent l’incertitude de N et le ratio libre. La périodicité du prochain contrôle est celle des cycles courts si leur cadence place le contrôle au plus tard à la bascule ; sinon, celle des cycles longs, sans programmer avant le premier cycle long.</p>'+
+ (z.mode==='auto'?'<p>Si le contrôle prévu est au-delà du dernier cycle dans le seuil, le modèle place un contrôle spécial à ce dernier cycle. Le cycle programmé suivant ne bouge pas. Si aucun cycle supplémentaire n’est calculé, le scénario s’arrête. Cette règle est fictive, pas une échéance recommandée.</p>':'<p>Cycles de contrôle identiques pour les deux scénarios : ce mode isole l’effet de la majoration sur la pente et le recalage. Un contrôle simulé peut se situer après le franchissement.</p>')+
+ '<div class="summary">'+info('Pente brute',stats(zero))+info('Pente majorée',stats(chosen))+'</div>'+legend+
  graph(lines,'Numéro absolu de cycle','Épaisseur (mm)',{threshold:q.min,visits})+
- [zero,chosen].filter(r=>r?.stop).map(r=>'<p class="error">k='+r.k+' · cycle '+r.end+' : '+esc(r.stop)+'</p>').join('')+
+ [zero,chosen].filter(r=>r?.stop).map(r=>'<p class="error">'+(r.k?'Pente majorée':'Pente brute')+' · cycle '+r.end+' : '+esc(r.stop)+'</p>').join('')+
  (events.length?table(cols,events.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]))):'<p>Aucun contrôle simulé sur cet horizon.</p>');
  if(events.length)buttons(out,[cols,...events],'surveillance');footprint(out);
 }
@@ -161,7 +200,17 @@ function sensitivity(m,mrows,simulation){
  buttons(pane,[h,...values],'simulation');footprint(pane);
 }
 function update(){
- const {errors,m,q}=validate(rows,p), simulation=validateSimulation(p,surv);
+ const {errors,m,q}=validate(rows,p), work=mainStudy();
+ const h=number(surv.horizon), c=work.m.at(-1).c, errs=work.errors;
+ const checkErrors={...errs};
+ if(!Number.isSafeInteger(h)||h<1||h>200||!Number.isSafeInteger(c+h))checkErrors.horizon='Horizon entier compris entre 1 et 200 cycles.';
+ const simulation={errors:checkErrors,q,z:{...surv,horizon:h,c,e:truthAt(work.q,work.m[0],c),v:annualToShort(work.q.annual,work.q.hours)}};
+ for(const [k,msg] of Object.entries(errs)){const node=$('visit-error-'+k);if(node)node.textContent=msg}
+ visitRows.forEach((_,i)=>['c','u','e'].forEach(k=>{const key=k+i;$('visit-error-'+key).textContent=errs[key]||'';$('visit-'+key).setAttribute('aria-invalid',Boolean(errs[key]))}));
+ $('study-error').textContent=errs.order||'';
+ for(const [kind,defs] of [['study',studyDefs],['equip',equipmentDefs]])for(const [k] of defs){
+  const node=$(kind+'-'+k),err=$('err-'+node.id);err.textContent=errs[k]||'';node.setAttribute('aria-invalid',Boolean(errs[k]));node.setAttribute('aria-describedby',err.id);
+ }
  for(const [data,kind,errs] of [[p,'p',errors],[surv,'v',simulation.errors]])for(const k of Object.keys(data)){const el=$('err-'+kind+'-'+k);if(el){el.textContent=errs[k]||'';const input=$(kind+'-'+k),help=$('help-'+kind+'-'+k);input.setAttribute('aria-invalid',Boolean(errs[k]));input.setAttribute('aria-describedby',[help?.id,el.id].filter(Boolean).join(' '))}}
  rows.forEach((_,i)=>['c','e','note'].forEach(k=>{const el=$('err-'+k+i),input=$('row-'+k+i);if(el){el.textContent=errors[k+i]||'';input.setAttribute('aria-invalid',Boolean(errors[k+i]));input.setAttribute('aria-describedby',el.id)}}));
  $('rows-error').textContent=parseError||errors.rows||'';
@@ -171,8 +220,8 @@ function update(){
  try{
   const M=Object.keys(errors).length?null:model(m,q);
   if(active==='history'){if(M)history(M);else $('intervals').innerHTML='<p>Résultat indisponible : corriger les paramètres ou les relevés.</p>'}
-  if(active==='planning'){if(M)planning(M,m);else $('planning-out').innerHTML='<p>Résultat indisponible : corriger les paramètres ou les relevés.</p>'}
-  if(active==='compare'){if(!Object.keys(simulation.errors).length)renderSurveillance(simulation.q,simulation.z);else $('compare-out').innerHTML='<p>Vérifier les paramètres de simulation dans le premier onglet.</p>'}
+  if(active==='planning'){displayAssumptions(work);if(M)planning(M,m);else $('planning-out').innerHTML='<p>Résultat indisponible : corriger les paramètres ou les relevés.</p>'}
+  if(active==='compare'){if(!Object.keys(simulation.errors).length)renderSurveillance(work.q,{...simulation.z,v:work.q.annual},work.m);else $('compare-out').innerHTML='<p>Vérifier les paramètres de simulation dans le premier onglet.</p>'}
   if(active==='sensitivity')sensitivity(M,m,simulation);
  }catch(e){slots.forEach(id=>$(id).textContent=String(e.message));}
 }
@@ -181,10 +230,16 @@ function selectTab(tab){
  for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===tab;$(b.dataset.tab).hidden=!on;b.setAttribute('aria-current',on?'true':'false')}
  update();
 }
-inputs(defs,p,'fields','p');inputs(surveillanceDefs,surv,'survfields','v');inputs(sims,sim,'simfields','s');editRows();selectTab('params');
+inputs(studyDefs,study,'study-parameters','study');inputs(equipmentDefs,study,'equipment-fields','equip');visitInputs();inputs(defs,p,'fields','p');inputs(surveillanceDefs,surv,'survfields','v');inputs(sims,sim,'simfields','s');editRows();selectTab('params');
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>selectTab(b.dataset.tab);
 $('sparam').oninput=update;
-$('sample').onclick=sample;
+$('sample').onclick=()=>{
+ Object.assign(study,init([...studyDefs,...equipmentDefs]));visitRows=baseVisits();
+ inputs(studyDefs,study,'study-parameters','study');inputs(equipmentDefs,study,'equipment-fields','equip');visitInputs();
+ sample();autoFill();
+};
+$('generate').onclick=autoFill;
+$('show-hypotheses').onclick=()=>{selectTab('planning');document.querySelector('[data-tab="planning"]').focus()};
 $('add').onclick=()=>{rows.push({c:'',e:'',note:''});editRows();update();$('row-c'+(rows.length-1)).focus()};
 $('propose').onclick=()=>{propose(true);update()};
 $('paste-open').onclick=()=>{$('paste-area').hidden=false;$('paste-text').focus()};

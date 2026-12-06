@@ -115,3 +115,93 @@ export function simulateCell(p,s,u,x,k){
  const vc=s.v+k*u/x;
  return {...p,u,k,c0:s.c,e0:s.e-u,vc};
 }
+
+// Les relevés décrivent des fins de cycle : D(a,b) couvre a+1 à b.
+export function equivalentCycles(a,b,B,ratio){
+ const short=Math.max(0,Math.min(b,B)-a);
+ return short+(b-a-short)*ratio;
+}
+export function annualToShort(rate,hours){return rate*(hours/8760)}
+export function validateStudy(raw,visits){
+ const errors={},keys=['annual','hours','ratio','B','initial','min','shortGap','longGap'];
+ const q=Object.fromEntries(keys.map(k=>[k,number(raw[k])]));
+ for(const k of ['annual','hours','ratio','initial','min'])if(!Number.isFinite(q[k])||(k==='annual'?q[k]<0:q[k]<=0))errors[k]=k==='annual'?'Valeur positive ou nulle attendue.':'Valeur strictement positive attendue.';
+ for(const k of ['B','shortGap','longGap'])if(!validCycle(q[k])||(k!=='B'&&q[k]===0))errors[k]=k==='B'?'Entier positif ou nul attendu.':'Entier strictement positif attendu.';
+ const m=visits.map((row,i)=>{
+  const {c,u,e}=Object.fromEntries(['c','u','e'].map(k=>[k,number(row[k])]));
+  if(!validCycle(c))errors['c'+i]='Entier positif ou nul attendu.';
+  if(!Number.isFinite(u)||u<0)errors['u'+i]='Incertitude positive ou nulle attendue.';
+  if(!Number.isFinite(e)||e<=0)errors['e'+i]='Épaisseur brute strictement positive attendue.';
+  return {c,u,e};
+ });
+ if(m.length!==3||!m.every(r=>validCycle(r.c))||!(m[0].c<m[1].c&&m[1].c<m[2].c))errors.order='Respecter l’ordre strict : visite initiale < visite N−1 < visite N.';
+ return {errors,q,m};
+}
+export function generateReadings(q,visits){
+ const values=visits.map(r=>q.initial-annualToShort(q.annual,q.hours)*equivalentCycles(visits[0].c,r.c,q.B,q.ratio));
+ if(!values.every(e=>Number.isFinite(e)&&e>0))throw Error('Épaisseur théorique non positive ou hors plage : aucune saisie modifiée.');
+ return visits.map((r,i)=>({...r,e:String(values[i])}));
+}
+export function weightedModel(m,q,ratio,corrected){
+ const n=m.at(-1), c0=n.c, e0=n.e-n.u;
+ const rate=a=>(a.e-n.e+(corrected?a.u+n.u:0))/equivalentCycles(a.c,c0,q.B,ratio);
+ const historical=rate(m[0]),recent=rate(m.at(-2)),vc=Math.max(historical,recent);
+ return {...q,ratio,corrected,c0,e0,historical,recent,vc,governs:historical===recent?'Égalité':historical>recent?'Historique':'Récente'};
+}
+export function weightedLimit(m){
+ const margin=m.e0-m.min, cap=Number.MAX_SAFE_INTEGER-m.c0;
+ if(![margin,m.vc,m.ratio].every(Number.isFinite)||m.ratio<=0)return {state:'range',last:null};
+ const equal=(a,b)=>Math.abs(a-b)<=8*Number.EPSILON*Math.max(Math.abs(a),Math.abs(b),Math.abs(m.e0),Math.abs(m.min));
+ if(margin<0&&!equal(m.e0,m.min))return {state:'below',last:0};
+ if(m.vc<=0)return {state:'flat',last:null};
+ const precision=Math.min(8*Number.EPSILON*Math.max(Math.abs(m.e0),Math.abs(m.min)),m.vc*Math.min(1,m.ratio)/4);
+ const pass=n=>{const loss=m.vc*equivalentCycles(m.c0,m.c0+n,m.B,m.ratio);return Number.isFinite(loss)&&(loss<=margin||loss-margin<=precision)};
+ // At a zero margin, any strictly positive loss exhausts the margin.
+ if(margin<=0)return {state:'finite',last:0};
+ let lo=0,hi=Math.min(1,cap);
+ while(hi<cap&&pass(hi)){lo=hi;hi=Math.min(hi*2,cap)}
+ if(pass(hi))return {state:'range',last:null};
+ while(hi-lo>1){const mid=lo+Math.floor((hi-lo)/2);if(pass(mid))lo=mid;else hi=mid}
+ return {state:'finite',last:lo};
+}
+export function compareAssumptions(q,m){
+ return [16,20].flatMap(months=>[false,true].map(corrected=>{
+  const model=weightedModel(m,q,months/12,corrected);
+  return {...model,months,result:weightedLimit(model)};
+ }));
+}
+
+export const truthAt=(q,first,c)=>first.e-annualToShort(q.annual,q.hours)*equivalentCycles(first.c,c,q.B,q.ratio);
+export function programmedCycle(c,q){
+ const short=c+q.shortGap;
+ return c<q.B&&short<=q.B?short:Math.max(q.B+1,c+q.longGap);
+}
+export function recalage(q,initial,options,corrected){
+ const end=initial.at(-1).c+options.horizon, first=initial[0];
+ const readings=[...initial], events=[],segments=[];
+ let m=weightedModel(readings,q,q.ratio,corrected), scheduled=programmedCycle(m.c0,q);
+ const projectAt=c=>m.e0-Math.max(0,m.vc)*equivalentCycles(m.c0,c,q.B,q.ratio);
+ const close=(c,stop=null)=>({events,segments,end:c,stop,k:corrected?2:0});
+ for(let i=0;i<=options.horizon;i++){
+  if(![m.vc,m.e0,truthAt(q,first,end)].every(Number.isFinite))throw Error('Données de surveillance hors plage.');
+  const l=weightedLimit(m);
+  const target=Math.min(end,scheduled);
+  const special=options.mode==='auto'&&l.state==='finite'&&l.last<target-m.c0;
+  if(options.mode==='auto'&&(l.state==='below'||(special&&l.last===0))){
+   segments.push([{c:m.c0,e:m.e0}]);return close(m.c0,l.state==='below'?'Relevé minoré sous le seuil.':'Aucun cycle supplémentaire calculé pour ce scénario.');
+  }
+  const c=special?m.c0+l.last:target;
+  segments.push(Array.from({length:c-m.c0+1},(_,j)=>({c:m.c0+j,e:projectAt(m.c0+j)})));
+  if(!special&&scheduled>end)return close(c);
+  const trueE=truthAt(q,first,c),u=initial.at(-1).u;
+  const err=options.noise==='alt'?(c%2===0?u:-u):options.noise==='high'?u:options.noise==='low'?-u:0;
+  const e=trueE+err, beforeE=projectAt(c), before=m.vc;
+  if(e<=0)return close(c,'La simulation ne produit plus d’épaisseur positive.');
+  readings.push({c,e,u});m=weightedModel(readings,q,q.ratio,corrected);
+  const after=weightedLimit(m);
+  events.push({c,type:special?'Spécial':'Programmé',trueE,e,err,beforeE,afterE:m.e0,jump:m.e0-beforeE,before,after:m.vc,last:after.state==='finite'?c+after.last:null});
+  if(!special)scheduled=programmedCycle(c,q);
+  if(c===end){segments.push([{c,e:m.e0}]);return close(c)}
+ }
+ return close(end);
+}
