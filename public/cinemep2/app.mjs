@@ -4,22 +4,27 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n)<10**(-d)?n.toExponential(3).replace('.',','):n.toLocaleString('fr-FR',{maximumFractionDigits:d});
 const palette={temps:'#a84821',cycles:'#2165a4',mixte:'#246a51',env:'#602974'};
 const keys=Object.keys(series), selected=new Set(keys);
-const defs=[['B','Dernier cycle court B',''],['Lh','Cycle long historique (mois équiv.)','16'],['L','Cycle long projeté (mois équiv.)','16'],['u','Incertitude u (mm)','0,05'],['k','Correction k','2',{0:'0',1:'1',2:'2'}],['a','Part du temps α','0,50'],['min','Seuil minimal (mm)',''],['method','Estimation','span',methods]];
+const defs=[['B','Dernier cycle court B',''],['Lh','Cycle long historique (mois équiv.)','16'],['L','Cycle long projeté (mois équiv.)','16'],['u','Incertitude u (mm)','0,05'],['k','Correction d’incertitude k','2',{0:'0',1:'1',2:'2'}],['a','Poids du temps α (alpha)','0,50'],['min','Seuil minimal (mm)',''],['method','Estimation','span',methods]];
 const sims=[['v','Taux vrai (mm par 8 000 h)','0,20'],['ulo','u minimal (mm)','0'],['uhi','u maximal (mm)','0,25'],['xlo','X minimal','1'],['xhi','X maximal','12'],['scenario','Scénario','env',{env:'Enveloppe',mixte:'Mixte'}]];
 const p=Object.fromEntries(defs.map(([k,,v])=>[k,v])), sim=Object.fromEntries(sims.map(([k,,v])=>[k,v]));
 let rows=[{c:'',e:'',note:''},{c:'',e:'',note:''}], active='params', bSet=false, dashed=false, tabRows=[], planColumns=[], exportScope='planning', planHorizon='', tablePage=0, parseError='';
+const parameterHelp={
+ k:'Ajuste la vitesse de perte estimée à partir des relevés. Pour le bilan premier–dernier : 0 = aucune correction, 1 = +u sur la perte mesurée, 2 = +2u. Par exemple, si u = 0,05 mm, k = 2 ajoute 0,10 mm à la perte utilisée pour estimer la vitesse. Le départ reste le dernier relevé moins u, même avec k = 0.',
+ a:'Règle uniquement le scénario mixte : α = 0 donne 100 % Cycles, α = 0,5 moitié Temps / moitié Cycles, α = 1 donne 100 % Temps. Les taux historiques et l’enveloppe ne changent pas. α est une hypothèse, pas une valeur déduite des relevés.'
+};
 const descriptions={span:'Correction appliquée une seule fois aux deux extrémités ; peut masquer une accélération récente.',max:'Affiche l’intervalle dominant sur chaque axe ; sensible aux visites rapprochées.',mean:'Chaque intervalle pèse autant, quelle que soit sa longueur.',median:'Atténue les valeurs isolées ; peut masquer un régime récent.',fit:'Pente sur tous les relevés ; correction selon les bornes par point.'};
 function inputs(defs,s,target,kind){
  $(target).innerHTML=defs.map(([k,label,,opts])=>{
  const id=kind+'-'+k;
  const control=opts?'<select id="'+id+'">'+Object.entries(opts).map(([v,n])=>'<option value="'+esc(v)+'"'+(String(s[k])===v?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':'<input id="'+id+'" inputmode="decimal" value="'+esc(s[k])+'">';
  const range=kind==='p'&&['L','a'].includes(k)?'<input id="r-'+k+'" aria-label="'+esc(label)+' (curseur)" type="range" min="'+(k==='L'?16:0)+'" max="'+(k==='L'?20:1)+'" step="'+(k==='L'?.1:.01)+'" value="'+esc(number(s[k]))+'">':'';
- return '<label for="'+id+'">'+label+control+range+'<small class="error" id="err-'+id+'"></small></label>';
+ const help=kind==='p'&&Object.hasOwn(parameterHelp,k)?'<small class="param-help" id="help-'+id+'">'+esc(parameterHelp[k])+'</small>':'';
+ return '<label for="'+id+'">'+label+control+range+help+'<small class="error" id="err-'+id+'"></small></label>';
  }).join('');
  for(const [k] of defs){
  const e=$(kind+'-'+k),r=$('r-'+k);
  e.addEventListener('input',()=>{s[k]=e.value;if(k==='B')bSet=Boolean(String(e.value).trim());if(r&&Number.isFinite(number(e.value)))r.value=number(e.value);update()});
- if(r)r.addEventListener('input',()=>{s[k]=r.value;e.value=r.value;update()});
+ if(r){const help=$('help-'+kind+'-'+k);if(help)r.setAttribute('aria-describedby',help.id);r.addEventListener('input',()=>{s[k]=r.value;e.value=r.value;update()})}
  }
 }
 function propose(force=false){
@@ -145,7 +150,7 @@ function sensitivity(m,mrows){
 }
 function update(){
  const {errors,m,q}=validate(rows,p);
- for(const k of Object.keys(p)){const el=$('err-p-'+k);if(el){el.textContent=errors[k]||'';const input=$('p-'+k);input.setAttribute('aria-invalid',Boolean(errors[k]));input.setAttribute('aria-describedby',el.id)}}
+ for(const k of Object.keys(p)){const el=$('err-p-'+k);if(el){el.textContent=errors[k]||'';const input=$('p-'+k);input.setAttribute('aria-invalid',Boolean(errors[k]));const help=$('help-p-'+k);input.setAttribute('aria-describedby',[help?.id,el.id].filter(Boolean).join(' '))}}
  rows.forEach((_,i)=>['c','e','note'].forEach(k=>{const el=$('err-'+k+i),input=$('row-'+k+i);if(el){el.textContent=errors[k+i]||'';input.setAttribute('aria-invalid',Boolean(errors[k+i]));input.setAttribute('aria-describedby',el.id)}}));
  $('rows-error').textContent=parseError||errors.rows||'';
  $('method-note').textContent=descriptions[p.method]||'';
