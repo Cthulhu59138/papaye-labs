@@ -143,8 +143,40 @@ test('contrôle spécial simulé : ajoute une mesure sans repousser le prochain 
 import {makeCinemep2Html} from '../scripts/cinemep2-offline.mjs';
 test('page autonome : une seule saisie et aucune dépendance chargée via le cache',async()=>{
  const html=await makeCinemep2Html();
- assert.equal([...html.matchAll(/<button data-tab="([^"]+)"/g)].map(m=>m[1]).join(','),'params,planning,compare,sensitivity');
+ assert.equal([...html.matchAll(/<button data-tab="([^"]+)"/g)].map(m=>m[1]).join(','),'params,planning,compare,months,sensitivity');
  assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+rel="stylesheet"|id="row-|id="history"/);
  assert.match(html,/<script id="cinemep2-app" type="module">/);
  assert.match(html,/function compareAssumptions/);
+});
+
+import {elapsedMonths,monthlySurveillance} from '../public/cinemep2/engine.mjs';
+test('mois conventionnels : 12 avant la bascule puis 16, 18 ou 20 par cycle',()=>{
+ for(const long of [16,18,20]){
+  assert.equal(elapsedMonths(6,6,8,long),0);
+  assert.equal(elapsedMonths(6,8,8,long),24);
+  assert.equal(elapsedMonths(6,10,8,long),24+2*long);
+  assert.equal(elapsedMonths(8,10,8,long),2*long);
+  assert.equal(elapsedMonths(6,7,8,long),12);
+ }
+});
+test('les trois surveillances recalculent les relevés futurs et conservent les visites saisies',()=>{
+ const q={...studyFixture,B:9,shortGap:2,longGap:3,min:5,annual:.24}, m=structuredClone(measuredFixture);
+ const views=monthlySurveillance(q,m,{mode:'fixed',noise:'zero',horizon:6});
+ assert.deepEqual(views.map(v=>[v.longMonths,v.basculeMonths,v.endMonths]),[[16,24,88],[18,24,96],[20,24,104]]);
+ for(const [i,v] of views.entries()){
+  assert.deepEqual(v.runs[0].events.map(e=>[e.c,e.month]),[[9,24],[12,72+6*i]]);
+  assert.deepEqual(v.runs[0].events.map(e=>e.month),v.runs[1].events.map(e=>e.month));
+  assert.equal(v.runs[0].segments[0][0].e,m.at(-1).e-m.at(-1).u);
+ }
+ assert.equal(views[0].truth[2].e,views[2].truth[2].e);
+ assert.ok(views[0].truth[5].e>views[2].truth[5].e);
+ assert.deepEqual(m,measuredFixture);
+});
+test('bascule hors fenêtre : pas de jalon inventé, horizons tous courts ou tous longs',()=>{
+ const opts={mode:'fixed',noise:'zero',horizon:3};
+ const short=monthlySurveillance({...studyFixture,B:10},measuredFixture,opts);
+ const long=monthlySurveillance({...studyFixture,B:5},measuredFixture,opts);
+ assert.deepEqual(short.map(v=>[v.basculeMonths,v.endMonths]),[[null,36],[null,36],[null,36]]);
+ assert.deepEqual(long.map(v=>[v.basculeMonths,v.endMonths]),[[null,48],[null,54],[null,60]]);
+ assert.equal(monthlySurveillance({...studyFixture,B:7},measuredFixture,opts)[0].basculeMonths,0);
 });

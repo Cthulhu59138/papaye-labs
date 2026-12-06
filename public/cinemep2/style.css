@@ -7,3 +7,6 @@ main{max-width:1092px;margin:auto;padding:1rem}aside,section,details{background:
 #visits input{min-width:6.25rem}
 #visits th[scope="row"]{white-space:nowrap}
 #params h2:not(:first-child){margin-top:1.75rem}
+.month-card{border:1px solid var(--line);border-radius:.7rem;padding:.7rem;margin:1rem 0;background:#fff}
+.month-card h3{margin:.25rem 0}
+.month-card .chart-caption{margin-bottom:0}
