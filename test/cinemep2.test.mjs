@@ -129,7 +129,7 @@ test('recalage : deux cadences, courbe vraie pondérée, mêmes cycles en mode p
  const fixed={horizon:8,mode:'fixed',noise:'zero'},x=recalage(q,measuredFixture,fixed,false),y=recalage(q,measuredFixture,fixed,true);
  assert.deepEqual(x.events.map(e=>e.c),[9,13]);
  assert.deepEqual(x.events.map(e=>[e.c,e.afterE]),y.events.map(e=>[e.c,e.afterE]));
- assert.ok(Math.abs(y.events[1].e-(10-annualToShort(q.annual,q.hours)*14))<1e-12);
+ assert.ok(Math.abs(y.events[1].e-(measuredFixture.at(-1).e-annualToShort(q.annual,q.hours)*7))<1e-12);
 });
 test('contrôle spécial simulé : ajoute une mesure sans repousser le prochain programmé',()=>{
  const q={...studyFixture,annual:.04,B:0,shortGap:4,longGap:4,min:8.9,ratio:1};
@@ -172,11 +172,26 @@ test('les trois surveillances recalculent les relevés futurs et conservent les 
  assert.ok(views[0].truth[5].e>views[2].truth[5].e);
  assert.deepEqual(m,measuredFixture);
 });
-test('bascule hors fenêtre : pas de jalon inventé, horizons tous courts ou tous longs',()=>{
+test('bascule avant N : repère conservé si visible dans les relevés',()=>{
  const opts={mode:'fixed',noise:'zero',horizon:3};
  const short=monthlySurveillance({...studyFixture,B:10},measuredFixture,opts);
  const long=monthlySurveillance({...studyFixture,B:5},measuredFixture,opts);
  assert.deepEqual(short.map(v=>[v.basculeMonths,v.endMonths]),[[null,36],[null,36],[null,36]]);
- assert.deepEqual(long.map(v=>[v.basculeMonths,v.endMonths]),[[null,48],[null,54],[null,60]]);
+ assert.deepEqual(long.map(v=>[v.basculeMonths,v.endMonths]),[[-32,48],[-36,54],[-40,60]]);
  assert.equal(monthlySurveillance({...studyFixture,B:7},measuredFixture,opts)[0].basculeMonths,0);
+});
+
+test('un écart entre les mesures et la cinétique paramétrée ne décale plus le départ à N',()=>{
+ const q={...studyFixture,B:5,min:7.3,annual:.04}, m=[{c:0,e:10,u:.05},{c:3,e:9.2,u:.05},{c:6,e:8.2,u:.05}];
+ const fixed={horizon:6,mode:'fixed',noise:'zero'},n=m.at(-1);
+ const models=monthlySurveillance(q,m,fixed);
+ for(const v of models){
+  assert.equal(v.truth[0].e,n.e);
+  assert.equal(v.runs[1].segments[0][0].e,n.e-n.u);
+  assert.ok(v.runs[1].events[0].e<n.e);
+  assert.ok(v.runs[1].events[0].e>8);
+ }
+ assert.deepEqual(models.map(v=>v.month(0)),[-76,-78,-80]);
+ assert.deepEqual(models.map(v=>v.month(3)),[-40,-42,-44]);
+ assert.equal(elapsedMonths(6,5,5,18),-18);
 });

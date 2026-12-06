@@ -10,3 +10,4 @@ main{max-width:1092px;margin:auto;padding:1rem}aside,section,details{background:
 .month-card{border:1px solid var(--line);border-radius:.7rem;padding:.7rem;margin:1rem 0;background:#fff}
 .month-card h3{margin:.25rem 0}
 .month-card .chart-caption{margin-bottom:0}
+.chart .phase-label{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}

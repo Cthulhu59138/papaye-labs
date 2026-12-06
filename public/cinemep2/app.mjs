@@ -2,7 +2,7 @@ import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,r
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n)<10**(-d)?n.toExponential(3).replace('.',','):n.toLocaleString('fr-FR',{maximumFractionDigits:d});
-const palette={truth:'#246a51',zero:'#2165a4',chosen:'#a84821'};
+const palette={measured:'#70428e',truth:'#246a51',zero:'#2165a4',chosen:'#a84821'};
 const studyDefs=[['annual','Cinétique vraie de dégradation (mm/an)','0,3'],['hours','Durée du cycle court (h)','8000'],['ratio','Ratio cycle long / cycle court','16/12'],['B','Bascule : dernier cycle court','5']];
 const equipmentDefs=[['initial','Épaisseur initiale (mm)','10'],['min','Épaisseur de calcul (mm)','6'],['shortGap','Périodicité en cycles courts','4'],['longGap','Périodicité en cycles longs','3']];
 const surveillanceDefs=[['horizon','Nombre de cycles à simuler après N','12'],['noise','Erreur des relevés fictifs','zero',{zero:'Aucune erreur simulée',alt:'±u : alternance par cycle pair/impair',high:'Toujours +u',low:'Toujours −u'}],['mode','Calendrier de simulation','auto',{auto:'Programmés + spéciaux simulés',fixed:'Programmés uniquement (mêmes dates)'}]];
@@ -32,8 +32,8 @@ function inputs(defs,s,target,kind){
 }
 const table=(cols,values,cls='')=>'<div class="scroll" tabindex="0" role="region" aria-label="Tableau défilant"><table class="'+cls+'"><thead><tr>'+cols.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+values.map(r=>'<tr>'+r.map(x=>'<td>'+esc(typeof x==='number'?fmt(x):x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const info=(title,value)=>'<div>'+esc(title)+'<strong>'+esc(value)+'</strong></div>';
-function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[],axes=null,transition=null,end=null,maxPoints=false}={}){
- const D=data.filter(x=>x.pts.some(p=>Number.isFinite(p.y)));
+function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[],axes=null,transition=null,simulationStart=null,end=null,maxPoints=false}={}){
+ const D=data.filter(x=>x.pts.some(p=>Number.isFinite(p.y))).sort((a,b)=>Number(Boolean(a.measured))-Number(Boolean(b.measured)));
  if(!D.length)return '<p>Aucune valeur définie pour les séries affichées.</p>';
  const P=D.flatMap(x=>x.pts.filter(p=>Number.isFinite(p.y))), X=P.map(p=>p.x), Y=P.map(p=>p.y);
  let x0=axes?.x0??Math.min(...X), x1=axes?.x1??Math.max(...X), y0=axes?.y0??Math.min(...Y,threshold??Infinity), y1=axes?.y1??Math.max(...Y,threshold??-Infinity);
@@ -48,9 +48,10 @@ function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[
  inner+=Array.from({length:5},(_,i)=>{const y=y0+(y1-y0)*i/4,x=x0+(x1-x0)*i/4;return '<line x1="72" y1="'+yy(y)+'" x2="713" y2="'+yy(y)+'" stroke="#99b5ae" opacity=".34"/><text x="65" text-anchor="end" y="'+(yy(y)+4)+'">'+esc(fmt(y,3))+'</text><text x="'+xx(x)+'" text-anchor="middle" y="286">'+esc(fmt(x,2))+'</text>'}).join('');
  if(threshold!==null)inner+=tr(threshold,zones?'0':'Seuil','#754527');
  if(mark!==null&&mark>=x0&&mark<=x1)inner+='<line x1="'+xx(mark)+'" y1="37" x2="'+xx(mark)+'" y2="265" stroke="#602974" stroke-dasharray="4 4"/><text x="'+Math.min(626,Math.max(88,xx(mark)+5))+'" y="30">Dernier cycle : '+esc(fmt(mark,0))+'</text>';
- if(transition!==null)inner+='<line class="month-transition" data-month="'+transition+'" x1="'+xx(transition)+'" x2="'+xx(transition)+'" y1="37" y2="265" stroke="#602974" stroke-width="2" stroke-dasharray="4 4"/><text x="'+Math.min(615,xx(transition)+7)+'" y="52">Bascule · '+fmt(transition,0)+' mois</text>';
+ if(simulationStart!==null)inner+='<line class="simulation-start" data-start="'+simulationStart+'" x1="'+xx(simulationStart)+'" x2="'+xx(simulationStart)+'" y1="37" y2="265" stroke="#286763" stroke-width="1.5" stroke-dasharray="6 4"/><text x="'+Math.min(600,xx(simulationStart)+7)+'" y="35" class="phase-label">N · début de simulation</text>';
+ if(transition!==null)inner+='<line class="month-transition" data-month="'+transition+'" x1="'+xx(transition)+'" x2="'+xx(transition)+'" y1="37" y2="265" stroke="#602974" stroke-width="2" stroke-dasharray="4 4"/><text x="'+Math.min(615,xx(transition)+7)+'" y="53" class="phase-label">Bascule · '+fmt(transition,0)+' mois</text>';
  inner+=visits.map(v=>'<line x1="'+xx(v.x??v.c)+'" x2="'+xx(v.x??v.c)+'" y1="37" y2="265" stroke="'+v.color+'" opacity=".65" stroke-dasharray="'+(v.type==='Spécial'?'2 3':'8 5')+'"><title>'+esc(v.type+' · cycle '+v.c+(v.x===undefined?'':' · mois '+v.x))+'</title></line>').join('');
- inner+=D.map(d=>'<path d="'+path(d)+'" fill="none" stroke="'+d.color+'" stroke-width="'+(d.name.startsWith('Enveloppe')?3.5:2)+'" '+(d.dash?'stroke-dasharray="7 5"':'')+' />'+d.pts.filter(p=>Number.isFinite(p.y)).filter((pt,i)=>!maxPoints||i===0||i===d.pts.length-1||pt.control).map(pt=>'<circle class="plot-point" tabindex="0" role="img" aria-label="'+esc(pt.label)+'" data-tip="'+esc(pt.label)+'" cx="'+xx(pt.x)+'" cy="'+yy(pt.y)+'" r="3" fill="'+d.color+'"><title>'+esc(pt.label)+'</title></circle>').join('')).join('');
+ inner+=D.map(d=>'<path d="'+path(d)+'" fill="none" stroke="'+d.color+'" stroke-width="'+(d.measured?3.5:2)+'" '+(d.dash?'stroke-dasharray="7 5"':'')+' />'+d.pts.filter(p=>Number.isFinite(p.y)).filter((pt,i)=>!maxPoints||i===0||i===d.pts.length-1||pt.control).map(pt=>'<circle class="plot-point'+(d.measured?' measured-point':'')+'" tabindex="0" role="img" aria-label="'+esc(pt.label)+'" data-tip="'+esc(pt.label)+'" cx="'+xx(pt.x)+'" cy="'+yy(pt.y)+'" r="'+(d.measured?4.8:3)+'" fill="'+d.color+'"><title>'+esc(pt.label)+'</title></circle>').join('')).join('');
  return '<div class="scroll" tabindex="0" role="region" aria-label="Graphique défilant"><svg class="chart" viewBox="0 0 740 320" aria-label="'+esc(yLabel+' selon '+xLabel)+'"><text x="72" y="20">'+esc(yLabel)+'</text>'+inner+'<text x="395" y="311" text-anchor="middle">'+esc(xLabel)+'</text></svg></div><p class="chart-caption">Survoler ou sélectionner un point pour le détail.</p>';
 }
 function footprint(container){
@@ -106,9 +107,19 @@ function displayAssumptions({errors,q,m}){
  '<p class="muted">Les cycles affichés sont réels et entiers, sans recalage intermédiaire. Une pente nulle ou négative ne permet pas de déduire une durée finie et doit être interprétée. Les périodicités n’interviennent que dans la surveillance simulée.</p>';
  buttons(out,[columns,...values],'hypotheses');
 }
+const visitNames=['Visite initiale','Visite N−1','Visite N'];
+const graphLegend='<div class="legend"><b style="--color:'+palette.measured+'">Relevés bruts saisis</b><b style="--color:'+palette.truth+'">Référence simulée</b><b style="--color:'+palette.zero+'">Projection · pente brute</b><b style="--color:'+palette.chosen+'">Projection · pente majorée</b></div>';
+function measuredSeries(m,xAt,months=false){
+ return {name:'Relevés bruts saisis',measured:true,color:palette.measured,pts:m.map((v,i)=>({
+  x:xAt(v.c),y:v.e,control:true,label:visitNames[i]+' · relevé brut saisi · cycle '+v.c+(months?' · mois '+xAt(v.c):'')+' · '+fmt(v.e)+' mm (u = '+fmt(v.u)+' mm)'
+ }))};
+}
+function anchorSummary(n){
+ return '<p>À la visite N : <strong>'+fmt(n.e)+' mm</strong> mesurés (départ de la référence simulée) ; <strong>'+fmt(n.e-n.u)+' mm</strong> pour les projections, après retrait de l’incertitude.</p>';
+}
 function renderSurveillance(q,z,m){
  const out=$('compare-out'), zero=recalage(q,m,z,false), chosen=recalage(q,m,z,true);
- const lines=[{name:'Cinétique vraie',color:palette.truth,pts:Array.from({length:z.horizon+1},(_,n)=>{const c=z.c+n,y=truthAt(q,m[0],c);return{x:c,y,label:'Vraie : cycle '+c+' · '+fmt(y)+' mm'}})}];
+ const anchor=m.at(-1), lines=[measuredSeries(m,c=>c),{name:'Référence simulée',color:palette.truth,pts:Array.from({length:z.horizon+1},(_,n)=>{const c=z.c+n,y=truthAt(q,anchor,c);return{x:c,y,label:'Référence simulée · cycle '+c+' · '+fmt(y)+' mm'}})}];
  const visits=[], events=[];
  for(const [rep,color,dash] of [[zero,palette.zero,true],[chosen,palette.chosen,false]]){
   if(!rep)continue;
@@ -117,13 +128,12 @@ function renderSurveillance(q,z,m){
   lines.push({name,color,dash,pts:rep.segments.flatMap((seg,i)=>seg.map((v,j)=>({x:v.c,y:v.e,label:name+' · cycle '+v.c+' · '+fmt(v.e)+' mm'+(j===0&&i!==0?' après contrôle':j===seg.length-1&&i<rep.segments.length-1?' avant contrôle':'')})))});
   rep.events.forEach(e=>{visits.push({...e,color});events.push([name,e.c,e.type,e.c<=q.B?'Court':'Long',e.trueE,e.e,e.beforeE,e.afterE,e.jump,e.before,e.after,e.last??'Non calculé'])});
  }
- const cols=['Scénario','Cycle','Contrôle','Type de cycle','Vraie mm','Relevé fictif mm','Avant mm','Après = relevé − u (mm)','Recalage mm','Pente avant (mm/cycle court équiv.)','Pente après (mm/cycle court équiv.)','Dernier cycle dans le seuil'];
+ const cols=['Scénario','Cycle','Contrôle','Type de cycle','Référence simulée (mm)','Relevé fictif mm','Avant mm','Après = relevé − u (mm)','Recalage mm','Pente avant (mm/cycle court équiv.)','Pente après (mm/cycle court équiv.)','Dernier cycle dans le seuil'];
  const stats=(r)=>r.events.filter(e=>e.type==='Programmé').length+' programmés, '+r.events.filter(e=>e.type==='Spécial').length+' spéciaux';
- const legend='<div class="legend"><b style="--color:'+palette.truth+'">Valeur vraie</b><b style="--color:'+palette.zero+'">Pente brute (pointillés)</b><b style="--color:'+palette.chosen+'">Pente majorée</b></div>';
- out.innerHTML='<p><strong>'+fmt(z.v)+' mm/an</strong> de perte vraie. La simulation repart de N avec les trois visites saisies. Les relevés futurs utilisent l’incertitude de N et le ratio libre. La périodicité du prochain contrôle est celle des cycles courts si leur cadence place le contrôle au plus tard à la bascule ; sinon, celle des cycles longs, sans programmer avant le premier cycle long.</p>'+
+ out.innerHTML='<p><strong>'+fmt(z.v)+' mm/an</strong> de perte pour la référence simulée. Les trois visites alimentent l’estimation des pentes. Les relevés futurs utilisent l’incertitude de N et le ratio libre. La périodicité du prochain contrôle est celle des cycles courts si leur cadence place le contrôle au plus tard à la bascule ; sinon, celle des cycles longs, sans programmer avant le premier cycle long.</p>'+
  (z.mode==='auto'?'<p>Si le contrôle prévu est au-delà du dernier cycle dans le seuil, le modèle place un contrôle spécial à ce dernier cycle. Le cycle programmé suivant ne bouge pas. Si aucun cycle supplémentaire n’est calculé, le scénario s’arrête. Cette règle est fictive, pas une échéance recommandée.</p>':'<p>Cycles de contrôle identiques pour les deux scénarios : ce mode isole l’effet de la majoration sur la pente et le recalage. Un contrôle simulé peut se situer après le franchissement.</p>')+
- '<div class="summary">'+info('Pente brute',stats(zero))+info('Pente majorée',stats(chosen))+'</div>'+legend+
- graph(lines,'Numéro absolu de cycle','Épaisseur (mm)',{threshold:q.min,visits})+
+ '<div class="summary">'+info('Pente brute',stats(zero))+info('Pente majorée',stats(chosen))+'</div>'+anchorSummary(anchor)+graphLegend+
+ graph(lines,'Numéro absolu de cycle','Épaisseur (mm)',{threshold:q.min,visits,simulationStart:anchor.c})+
  [zero,chosen].filter(r=>r?.stop).map(r=>'<p class="error">'+(r.k?'Pente majorée':'Pente brute')+' · cycle '+r.end+' : '+esc(r.stop)+'</p>').join('')+
  (events.length?table(cols,events.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]))):'<p>Aucun contrôle simulé sur cet horizon.</p>');
  if(events.length)buttons(out,[cols,...events],'surveillance');footprint(out);
@@ -135,7 +145,7 @@ function renderMonthly(q,z,m){
   return {x,y:p.e,control,label:withControl+' · mois '+x+' · cycle '+p.c+' · '+fmt(p.e)+' mm'+(control?' · '+p.stage:'')};
  });
  const views=scenarios.map(sc=>{
-  const lines=[{name:'Valeur vraie',color:palette.truth,pts:trend(sc,sc.truth,'Valeur vraie')}];
+  const lines=[measuredSeries(m,sc.month,true),{name:'Référence simulée',color:palette.truth,pts:trend(sc,sc.truth,'Référence simulée')}];
   const visits=[],rows=[],stops=[];
   for(const [run,color,dash] of [[sc.runs[0],palette.zero,true],[sc.runs[1],palette.chosen,false]]){
    const name=run.corrected?'Pente majorée':'Pente brute';
@@ -148,15 +158,14 @@ function renderMonthly(q,z,m){
   return {...sc,lines,visits,rows,stops};
  });
  const points=views.flatMap(v=>v.lines.flatMap(l=>l.pts.map(p=>p.y))).filter(Number.isFinite);
- const axes={x0:0,x1:views.at(-1).endMonths,y0:Math.min(q.min,...points),y1:Math.max(q.min,...points)};
+ const axes={x0:Math.min(...views.map(v=>v.month(m[0].c))),x1:views.at(-1).endMonths,y0:Math.min(q.min,...points),y1:Math.max(q.min,...points)};
  const transition=views[0].basculeMonths;
- const location=m.at(-1).c>q.B?'Bascule déjà passée à la visite N : tous les cycles affichés sont longs.':transition===null?'Aucun cycle long dans l’horizon affiché.':transition===0?'Bascule à la visite N : tous les cycles suivants sont longs.':'La bascule est au mois '+transition+', à la fin du cycle '+q.B+'.';
- const legend='<div class="legend"><b style="--color:'+palette.truth+'">Valeur vraie</b><b style="--color:'+palette.zero+'">Pente brute (pointillés)</b><b style="--color:'+palette.chosen+'">Pente majorée</b></div>';
- const headers=['Cycle long (mois)','Estimation','Surveillance','Cycle','Mois après N','Valeur vraie (mm)','Avant (mm)','Après (mm)'];
+ const location=m.at(-1).c>q.B?(transition===null?'Bascule avant le premier relevé.':'Bascule déjà passée à la visite N : elle est visible dans l’historique, à la fin du cycle '+q.B+'.'):transition===null?'Aucun cycle long dans l’horizon affiché.':transition===0?'Bascule à la visite N : tous les cycles suivants sont longs.':'La bascule est au mois '+transition+', à la fin du cycle '+q.B+'.';
+ const headers=['Cycle long (mois)','Estimation','Surveillance','Cycle','Mois après N','Référence simulée (mm)','Avant (mm)','Après (mm)'];
  const allRows=views.flatMap(v=>v.rows.sort((a,b)=>a[4]-b[4]||a[1].localeCompare(b[1])));
- out.innerHTML='<p><strong>'+esc(location)+'</strong> Les axes sont identiques sur les trois graphiques. Les traits verticaux de couleur repèrent les contrôles : tirets pour les programmés, pointillés pour les spéciaux.</p>'+legend+
+ out.innerHTML='<p><strong>'+esc(location)+'</strong> Les axes sont identiques sur les trois graphiques. Les traits verticaux de couleur repèrent les contrôles : tirets pour les programmés, pointillés pour les spéciaux.</p>'+anchorSummary(m.at(-1))+graphLegend+
  views.map(v=>'<article class="month-card" data-long-months="'+v.longMonths+'"><h3>Cycle long de '+v.longMonths+' mois</h3><p class="muted">Horizon : '+z.horizon+' cycles, soit '+v.endMonths+' mois'+(v.endMonths<axes.x1?' (zone grisée au-delà)':'')+'.</p>'+
- graph(v.lines,'Mois après la visite N','Épaisseur (mm)',{threshold:q.min,visits:v.visits,axes,transition:v.basculeMonths,end:v.endMonths,maxPoints:true})+
+ graph(v.lines,'Mois par rapport à la visite N','Épaisseur (mm)',{threshold:q.min,visits:v.visits,axes,transition:v.basculeMonths,simulationStart:0,end:v.endMonths,maxPoints:true})+
  v.stops.map(x=>'<p class="muted">'+esc(x)+'</p>').join('')+'</article>').join('')+
  (allRows.length?'<details><summary>Voir les contrôles simulés et les recalages</summary><div id="month-events">'+table(headers,allRows)+'</div></details>':'<p>Aucun contrôle simulé sur cet horizon.</p>');
  out.querySelectorAll('.month-card').forEach(footprint);
@@ -171,8 +180,8 @@ function sensitivity(work){
   const cols=['Incertitude à N (mm)','Départ minoré (mm)','16 mois · brute','16 mois · majorée','20 mois · brute','20 mois · majorée'];
   out.innerHTML='<p>Seule l’incertitude de N varie. Les épaisseurs brutes et les deux autres incertitudes restent inchangées. Résultats en cycles réels depuis N.</p>'+table(cols,vals);buttons(out,[cols,...vals],'sensibilite');
  }else out.innerHTML='<p>Renseigner les trois visites dans Paramètres.</p>';
- if(['annual','hours','ratio','B','min','order'].some(k=>errors[k])||errors.e0){pane.innerHTML='<p>Renseigner la simulation et le relevé initial dans Paramètres.</p>';return}
- const z={c:n.c,e:truthAt(q,m[0],n.c),v:annualToShort(q.annual,q.hours)};
+ if(['annual','hours','ratio','B','min','order'].some(k=>errors[k])||errors.e2){pane.innerHTML='<p>Renseigner la simulation et la visite N dans Paramètres.</p>';return}
+ const z={c:n.c,e:n.e,v:annualToShort(q.annual,q.hours)};
  if(!Number.isFinite(z.e)||z.e<=0||!Number.isFinite(z.v)){pane.innerHTML='<p>Épaisseur vraie ou cinétique hors plage dans la simulation.</p>';return}
  const [ul,uh,xl,xh]=['ulo','uhi','xlo','xhi'].map(k=>number(sim[k]));
  if(![ul,uh,xl,xh].every(Number.isFinite)||ul<0||uh<ul||!Number.isSafeInteger(xl)||!Number.isSafeInteger(xh)||xl<1||xh<xl){pane.innerHTML='<p class="error">Vérifier les bornes : u est positif ou nul ; X est entier ≥ 1.</p>';return}

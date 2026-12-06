@@ -15,9 +15,9 @@
 <h3>Options de surveillance simulée</h3><div id="survfields" class="grid"></div>
 </section>
 <section id="planning" hidden><h2>Comparaison des hypothèses après la visite N</h2><div id="hypotheses-out"></div></section>
-<section id="compare" hidden><h2>Surveillance et recalages simulés</h2><p>Chaque contrôle injecte un nouveau relevé. Le saut du graphique est la différence entre la projection juste avant le contrôle et le nouveau départ (mesure − u).</p><div id="compare-out"></div></section>
+<section id="compare" hidden><h2>Surveillance et recalages simulés</h2><p>Les trois relevés bruts saisis précèdent la simulation. Après N, chaque contrôle injecte un relevé fictif. Le saut représente le recalage de la projection sur ce relevé, moins son incertitude.</p><div id="compare-out"></div></section>
 <section id="months" hidden><h2>Surveillance sur une échelle en mois</h2>
-<p>La visite N est le mois 0. Un cycle court vaut 12 mois. On recalcule la surveillance avec des cycles longs de 16, 18 ou 20 mois, sans changer les relevés ni les options de surveillance.</p>
+<p>La visite N est le mois 0 ; les relevés antérieurs sont à gauche, en mois négatifs. Un cycle court vaut 12 mois. On recalcule la surveillance avec des cycles longs de 16, 18 ou 20 mois, sans changer les relevés ni les options de surveillance.</p>
 <div class="bar"><button id="sample-months">Charger un exemple fictif avec bascule</button></div>
 <p class="muted">L’exemple remplace la saisie de l’étude. Les mois de l’axe sont conventionnels : ils ne modifient pas la durée en heures du cycle court utilisée pour la dégradation vraie.</p>
 <div id="months-out"></div>
