@@ -177,12 +177,13 @@ export function programmedCycle(c,q){
  return c<q.B&&short<=q.B?short:Math.max(q.B+1,c+q.longGap);
 }
 export function recalage(q,initial,options,corrected){
- const anchor=initial.at(-1), end=anchor.c+options.horizon;
+ const anchor=initial.at(-1), end=options.endCycle??anchor.c+options.horizon;
  const readings=[...initial], events=[],segments=[];
  let m=weightedModel(readings,q,q.ratio,corrected), scheduled=programmedCycle(m.c0,q);
  const projectAt=c=>m.e0-Math.max(0,m.vc)*equivalentCycles(m.c0,c,q.B,q.ratio);
- const close=(c,stop=null)=>({events,segments,end:c,stop,k:corrected?2:0});
- for(let i=0;i<=options.horizon;i++){
+ const startRate=m.vc;
+ const close=(c,stop=null)=>({events,segments,end:c,stop,k:corrected?2:0,startRate,longRate:startRate*q.ratio});
+ for(let i=0;i<= (options.sparse?400:options.horizon);i++){
   if(![m.vc,m.e0,truthAt(q,anchor,end)].every(Number.isFinite))throw Error('Données de surveillance hors plage.');
   const l=weightedLimit(m);
   const target=Math.min(end,scheduled);
@@ -191,7 +192,8 @@ export function recalage(q,initial,options,corrected){
    segments.push([{c:m.c0,e:m.e0}]);return close(m.c0,l.state==='below'?'Relevé minoré sous le seuil.':'Aucun cycle supplémentaire calculé pour ce scénario.');
   }
   const c=special?m.c0+l.last:target;
-  segments.push(Array.from({length:c-m.c0+1},(_,j)=>({c:m.c0+j,e:projectAt(m.c0+j)})));
+  const cycles=options.sparse?[m.c0,...(m.c0<q.B&&q.B<c?[q.B]:[]),...(c!==m.c0?[c]:[])]:Array.from({length:c-m.c0+1},(_,j)=>m.c0+j);
+  segments.push(cycles.map(j=>({c:j,e:projectAt(j)})));
   if(!special&&scheduled>end)return close(c);
   const trueE=truthAt(q,anchor,c),u=initial.at(-1).u;
   const err=options.noise==='alt'?(c%2===0?u:-u):options.noise==='high'?u:options.noise==='low'?-u:0;
@@ -199,11 +201,31 @@ export function recalage(q,initial,options,corrected){
   if(e<=0)return close(c,'La simulation ne produit plus d’épaisseur positive.');
   readings.push({c,e,u});m=weightedModel(readings,q,q.ratio,corrected);
   const after=weightedLimit(m);
-  events.push({c,type:special?'Spécial':'Programmé',trueE,e,err,beforeE,afterE:m.e0,jump:m.e0-beforeE,before,after:m.vc,last:after.state==='finite'?c+after.last:null});
+  events.push({c,type:special?'Spécial':'Programmé',trueE,e,err,beforeE,afterE:m.e0,jump:m.e0-beforeE,before,after:m.vc,beforeLong:before*q.ratio,afterLong:m.vc*q.ratio,last:after.state==='finite'?c+after.last:null});
   if(!special)scheduled=programmedCycle(c,q);
   if(c===end){segments.push([{c,e:m.e0}]);return close(c)}
  }
- return close(end);
+ if(options.sparse)segments.push([{c:m.c0,e:m.e0}]);
+ return close(m.c0,options.sparse?'Affichage des recalages limité à 401 contrôles. La référence reste tracée jusqu’à son seuil.':null);
+}
+
+// La cinétique vraie est fixée par unité d'exposition. L'intersection est calculée
+// sur chaque régime, sans arrondir en nombre entier de cycles.
+export function simulation(q,visits,settings){
+ const anchor=visits.at(-1),n=anchor.c,rate=annualToShort(q.annual,q.hours);
+ const shortLeft=Math.max(0,q.B-n), exposure=(anchor.e-q.min)/rate;
+ let end,state;
+ if(anchor.e<=q.min){end=n;state=anchor.e===q.min?'reached':'below'}
+ else if(rate===0){end=n+settings.horizon;state='flat'}
+ else {
+  const offset=exposure<=shortLeft?exposure:shortLeft+(exposure-shortLeft)/q.ratio;
+  end=n+offset;
+  if(!Number.isFinite(end)||end>=Number.MAX_SAFE_INTEGER||end===n){end=n+settings.horizon;state='range'}
+  else state='reached';
+ }
+ const truth=[{c:n,e:anchor.e,threshold:end===n&&state==='reached'},...(n<q.B&&q.B<end?[{c:q.B,e:truthAt(q,anchor,q.B)}]:[]),...(end!==n?[{c:end,e:state==='reached'?q.min:truthAt(q,anchor,end),threshold:state==='reached'}]:[])];
+ const runs=[false,true].map(corrected=>({...recalage(q,visits,{...settings,endCycle:end,sparse:true},corrected),corrected}));
+ return {end,state,truth,runs};
 }
 
 // Axe conventionnel : 12 mois par cycle court indépendamment des heures d'exposition.
@@ -213,15 +235,12 @@ export function elapsedMonths(from,to,bascule,longMonths){
  return short*12+(to-from-short)*longMonths;
 }
 export function monthlySurveillance(q,visits,settings){
- const first=visits[0], anchor=visits.at(-1), n=anchor.c, end=n+settings.horizon;
+ const first=visits[0], n=visits.at(-1).c;
  return [16,18,20].map(longMonths=>{
   const scenario={...q,ratio:longMonths/12};
   const month=c=>elapsedMonths(n,c,q.B,longMonths);
-  const runs=[false,true].map(corrected=>{
-   const run=recalage(scenario,visits,settings,corrected);
-   return {...run,corrected,events:run.events.map(e=>({...e,month:month(e.c)}))};
-  });
-  const truth=Array.from({length:settings.horizon+1},(_,i)=>({c:n+i,e:truthAt(scenario,anchor,n+i)}));
-  return {longMonths,month,truth,runs,endMonths:month(end),basculeMonths:q.B>=first.c&&q.B<end?month(q.B):null};
+  const sim=simulation(scenario,visits,settings);
+  const runs=sim.runs.map(run=>({...run,events:run.events.map(e=>({...e,month:month(e.c)}))}));
+  return {...sim,longMonths,month,runs,endMonths:month(sim.end),basculeMonths:q.B>=first.c&&q.B<sim.end?month(q.B):null};
  });
 }
