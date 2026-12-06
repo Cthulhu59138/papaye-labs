@@ -63,3 +63,79 @@ test('incertitude sans erreur fictive obligatoire, vraie indépendante',()=>{
  near(x.vc,.32);near(y.vc,.22+.1/3);near(x.e0,y.e0);
  near(trueThickness(sim,9),9.4-6*.22);
 });
+
+import {equivalentCycles,annualToShort,validateStudy,generateReadings,compareAssumptions,weightedLimit,programmedCycle,recalage} from '../public/cinemep2/engine.mjs';
+const studyFixture={annual:.3,hours:8000,ratio:16/12,B:5,initial:10,min:8.41,shortGap:4,longGap:3};
+const measuredFixture=[{c:0,e:10,u:.03},{c:3,e:9.55,u:.06},{c:7,e:8.60,u:.08}];
+test('bascule inclusive : cycles courts, longs et intervalle mixte',()=>{
+ assert.equal(equivalentCycles(2,5,5,1.5),3);
+ assert.equal(equivalentCycles(5,9,5,1.5),6);
+ assert.equal(equivalentCycles(4,8,5,1.5),5.5);
+ assert.equal(equivalentCycles(5,5,5,1.5),0);
+});
+test('macro : conversion 8 760 h, poids longs, seules les épaisseurs changent',()=>{
+ assert.ok(Math.abs(annualToShort(.876,8000)-.8)<1e-14);
+ const v=generateReadings(studyFixture,measuredFixture);
+ assert.deepEqual(v.map(({c,u})=>({c,u})),measuredFixture.map(({c,u})=>({c,u})));
+ assert.equal(Number(v[0].e),10);
+ assert.ok(Math.abs(Number(v[2].e)-(10-(.3*8000/8760)*(5+2*(16/12))))<1e-12);
+ assert.equal(measuredFixture[2].e,8.6);
+ assert.throws(()=>generateReadings({...studyFixture,annual:100},measuredFixture),/non positive/);
+});
+test('comparatif : mêmes bruts, somme des incertitudes propres aux extrémités, maximum',()=>{
+ const copy=structuredClone(measuredFixture);
+ const r=compareAssumptions(studyFixture,copy);
+ assert.deepEqual(r.map(x=>[x.months,x.corrected]),[[16,false],[16,true],[20,false],[20,true]]);
+ const d=2+2*(16/12);
+ assert.ok(Math.abs(r[1].recent-(9.55-8.60+.06+.08)/d)<1e-12);
+ assert.ok(Math.abs(r[1].historical-(10-8.60+.03+.08)/(5+2*(16/12)))<1e-12);
+ assert.equal(r[1].vc,Math.max(r[1].recent,r[1].historical));
+ assert.equal(r[1].governs,'Récente');
+ assert.equal(r[0].e0,r[1].e0);assert.equal(r[2].e0,r[0].e0);
+ assert.deepEqual(copy,measuredFixture);
+});
+test('incertitude nulle : résultats identiques ; majorer ne gagne pas de cycle',()=>{
+ const r=compareAssumptions({...studyFixture,min:6},measuredFixture.map(v=>({...v,u:0})));
+ for(const i of [0,2]){assert.equal(r[i].vc,r[i+1].vc);assert.deepEqual(r[i].result,r[i+1].result)}
+ const x=compareAssumptions({...studyFixture,min:6},measuredFixture);
+ for(const i of [0,2])assert.ok(x[i].result.last>=x[i+1].result.last);
+});
+test('relevés tous courts : la durée longue ne joue que sur la projection après bascule',()=>{
+ const x=compareAssumptions({...studyFixture,B:8,min:4},measuredFixture);
+ assert.equal(x[0].vc,x[2].vc);
+ assert.equal(x[1].vc,x[3].vc);
+ assert.ok(x[0].result.last>x[2].result.last);
+});
+test('projection mixte : seuil atteint exactement inclus, aucune extrapolation d’un gain',()=>{
+ const x={c0:3,B:5,ratio:1.5,vc:.2,e0:10,min:9};
+ assert.deepEqual(weightedLimit(x),{state:'finite',last:4});
+ assert.deepEqual(weightedLimit({...x,c0:5}),{state:'finite',last:3});
+ assert.deepEqual(weightedLimit({...x,min:10}),{state:'finite',last:0});
+ assert.deepEqual(weightedLimit({...x,min:10.1,vc:-.1}),{state:'below',last:0});
+ assert.deepEqual(weightedLimit({...x,vc:0}),{state:'flat',last:null});
+ assert.deepEqual(weightedLimit({...x,vc:-.1}),{state:'flat',last:null});
+ assert.deepEqual(weightedLimit({...x,vc:1e-22}),{state:'range',last:null});
+});
+test('saisie : ordre strict, unités valides et périodicités entières',()=>{
+ const f=validateStudy({...studyFixture,hours:0,ratio:-1,shortGap:1.5,longGap:0},[{c:3,e:10,u:-.1},{c:3,e:9,u:0},{c:2,e:8,u:0}]);
+ for(const k of ['hours','ratio','shortGap','longGap','u0','order'])assert.ok(f.errors[k],k);
+ assert.deepEqual(validateStudy(studyFixture,measuredFixture).errors,{});
+});
+test('recalage : deux cadences, courbe vraie pondérée, mêmes cycles en mode programmé',()=>{
+ const q={...studyFixture,B:10,min:4,shortGap:2,longGap:4};
+ assert.equal(programmedCycle(7,q),9);assert.equal(programmedCycle(9,q),13);
+ assert.equal(programmedCycle(10,q),14);
+ assert.equal(programmedCycle(8,{...q,shortGap:8,longGap:1}),11);
+ const fixed={horizon:8,mode:'fixed',noise:'zero'},x=recalage(q,measuredFixture,fixed,false),y=recalage(q,measuredFixture,fixed,true);
+ assert.deepEqual(x.events.map(e=>e.c),[9,13]);
+ assert.deepEqual(x.events.map(e=>[e.c,e.afterE]),y.events.map(e=>[e.c,e.afterE]));
+ assert.ok(Math.abs(y.events[1].e-(10-annualToShort(q.annual,q.hours)*14))<1e-12);
+});
+test('contrôle spécial simulé : ajoute une mesure sans repousser le prochain programmé',()=>{
+ const q={...studyFixture,annual:.04,B:0,shortGap:4,longGap:4,min:8.9,ratio:1};
+ const m=[{c:0,e:10,u:.06},{c:2,e:9.7,u:.06},{c:4,e:9.5,u:.06}];
+ const sim=recalage(q,m,{horizon:8,mode:'auto',noise:'zero'},true);
+ assert.equal(sim.events[0].type,'Spécial');
+ assert.ok(sim.events[0].c<8);
+ assert.ok(sim.events.some(e=>e.c===8&&e.type==='Programmé'));
+});
