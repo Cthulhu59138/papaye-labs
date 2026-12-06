@@ -171,19 +171,19 @@ export function compareAssumptions(q,m){
  }));
 }
 
-export const truthAt=(q,first,c)=>first.e-annualToShort(q.annual,q.hours)*equivalentCycles(first.c,c,q.B,q.ratio);
+export const truthAt=(q,anchor,c)=>anchor.e-annualToShort(q.annual,q.hours)*equivalentCycles(anchor.c,c,q.B,q.ratio);
 export function programmedCycle(c,q){
  const short=c+q.shortGap;
  return c<q.B&&short<=q.B?short:Math.max(q.B+1,c+q.longGap);
 }
 export function recalage(q,initial,options,corrected){
- const end=initial.at(-1).c+options.horizon, first=initial[0];
+ const anchor=initial.at(-1), end=anchor.c+options.horizon;
  const readings=[...initial], events=[],segments=[];
  let m=weightedModel(readings,q,q.ratio,corrected), scheduled=programmedCycle(m.c0,q);
  const projectAt=c=>m.e0-Math.max(0,m.vc)*equivalentCycles(m.c0,c,q.B,q.ratio);
  const close=(c,stop=null)=>({events,segments,end:c,stop,k:corrected?2:0});
  for(let i=0;i<=options.horizon;i++){
-  if(![m.vc,m.e0,truthAt(q,first,end)].every(Number.isFinite))throw Error('Données de surveillance hors plage.');
+  if(![m.vc,m.e0,truthAt(q,anchor,end)].every(Number.isFinite))throw Error('Données de surveillance hors plage.');
   const l=weightedLimit(m);
   const target=Math.min(end,scheduled);
   const special=options.mode==='auto'&&l.state==='finite'&&l.last<target-m.c0;
@@ -193,7 +193,7 @@ export function recalage(q,initial,options,corrected){
   const c=special?m.c0+l.last:target;
   segments.push(Array.from({length:c-m.c0+1},(_,j)=>({c:m.c0+j,e:projectAt(m.c0+j)})));
   if(!special&&scheduled>end)return close(c);
-  const trueE=truthAt(q,first,c),u=initial.at(-1).u;
+  const trueE=truthAt(q,anchor,c),u=initial.at(-1).u;
   const err=options.noise==='alt'?(c%2===0?u:-u):options.noise==='high'?u:options.noise==='low'?-u:0;
   const e=trueE+err, beforeE=projectAt(c), before=m.vc;
   if(e<=0)return close(c,'La simulation ne produit plus d’épaisseur positive.');
@@ -208,11 +208,12 @@ export function recalage(q,initial,options,corrected){
 
 // Axe conventionnel : 12 mois par cycle court indépendamment des heures d'exposition.
 export function elapsedMonths(from,to,bascule,longMonths){
+ if(to<from)return -elapsedMonths(to,from,bascule,longMonths);
  const short=Math.max(0,Math.min(to,bascule)-from);
  return short*12+(to-from-short)*longMonths;
 }
 export function monthlySurveillance(q,visits,settings){
- const first=visits[0], n=visits.at(-1).c, end=n+settings.horizon;
+ const first=visits[0], anchor=visits.at(-1), n=anchor.c, end=n+settings.horizon;
  return [16,18,20].map(longMonths=>{
   const scenario={...q,ratio:longMonths/12};
   const month=c=>elapsedMonths(n,c,q.B,longMonths);
@@ -220,7 +221,7 @@ export function monthlySurveillance(q,visits,settings){
    const run=recalage(scenario,visits,settings,corrected);
    return {...run,corrected,events:run.events.map(e=>({...e,month:month(e.c)}))};
   });
-  const truth=Array.from({length:settings.horizon+1},(_,i)=>({c:n+i,e:truthAt(scenario,first,n+i)}));
-  return {longMonths,month,truth,runs,endMonths:month(end),basculeMonths:q.B>=n&&q.B<end?month(q.B):null};
+  const truth=Array.from({length:settings.horizon+1},(_,i)=>({c:n+i,e:truthAt(scenario,anchor,n+i)}));
+  return {longMonths,month,truth,runs,endMonths:month(end),basculeMonths:q.B>=first.c&&q.B<end?month(q.B):null};
  });
 }
