@@ -1,4 +1,4 @@
-import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,recalage,truthAt,weightedLimit} from './engine.mjs';
+import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,recalage,truthAt,weightedLimit,monthlySurveillance} from './engine.mjs';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n)<10**(-d)?n.toExponential(3).replace('.',','):n.toLocaleString('fr-FR',{maximumFractionDigits:d});
@@ -32,23 +32,25 @@ function inputs(defs,s,target,kind){
 }
 const table=(cols,values,cls='')=>'<div class="scroll" tabindex="0" role="region" aria-label="Tableau défilant"><table class="'+cls+'"><thead><tr>'+cols.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+values.map(r=>'<tr>'+r.map(x=>'<td>'+esc(typeof x==='number'?fmt(x):x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const info=(title,value)=>'<div>'+esc(title)+'<strong>'+esc(value)+'</strong></div>';
-function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[]}={}){
+function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[],axes=null,transition=null,end=null,maxPoints=false}={}){
  const D=data.filter(x=>x.pts.some(p=>Number.isFinite(p.y)));
  if(!D.length)return '<p>Aucune valeur définie pour les séries affichées.</p>';
  const P=D.flatMap(x=>x.pts.filter(p=>Number.isFinite(p.y))), X=P.map(p=>p.x), Y=P.map(p=>p.y);
- let x0=Math.min(...X), x1=Math.max(...X), y0=Math.min(...Y,threshold??Infinity), y1=Math.max(...Y,threshold??-Infinity);
+ let x0=axes?.x0??Math.min(...X), x1=axes?.x1??Math.max(...X), y0=axes?.y0??Math.min(...Y,threshold??Infinity), y1=axes?.y1??Math.max(...Y,threshold??-Infinity);
  if(x0===x1)x1=x0+1;
  const pad=(y1-y0)*.1||Math.max(Math.abs(y0)*.08,.025);y0-=pad;y1+=pad;
  const xx=v=>72+((v-x0)/(x1-x0))*641, yy=v=>265-((v-y0)/(y1-y0))*228;
  const path=x=>x.pts.reduce((a,p,i)=>a+(Number.isFinite(p.y)?((i&&Number.isFinite(x.pts[i-1].y)?' L':' M')+xx(p.x)+' '+yy(p.y)):''),'');
  const tr=(y,label,color)=>'<line x1="72" y1="'+yy(y)+'" x2="713" y2="'+yy(y)+'" stroke="'+color+'" stroke-dasharray="6 4"/><text x="78" y="'+(yy(y)-7)+'">'+esc(label)+'</text>';
  let inner='';
+ if(end!==null&&end<x1)inner+='<rect x="'+xx(end)+'" y="37" width="'+(xx(x1)-xx(end))+'" height="228" fill="#f0f3f2"><title>Fin de l’horizon pour ce scénario</title></rect>';
  if(zones){const split=Math.min(265,Math.max(37,yy(0)));inner+='<rect x="72" y="37" width="641" height="'+(split-37)+'" fill="#fae8d8"/><rect x="72" y="'+split+'" width="641" height="'+(265-split)+'" fill="#e1eff8"/>'}
  inner+=Array.from({length:5},(_,i)=>{const y=y0+(y1-y0)*i/4,x=x0+(x1-x0)*i/4;return '<line x1="72" y1="'+yy(y)+'" x2="713" y2="'+yy(y)+'" stroke="#99b5ae" opacity=".34"/><text x="65" text-anchor="end" y="'+(yy(y)+4)+'">'+esc(fmt(y,3))+'</text><text x="'+xx(x)+'" text-anchor="middle" y="286">'+esc(fmt(x,2))+'</text>'}).join('');
  if(threshold!==null)inner+=tr(threshold,zones?'0':'Seuil','#754527');
  if(mark!==null&&mark>=x0&&mark<=x1)inner+='<line x1="'+xx(mark)+'" y1="37" x2="'+xx(mark)+'" y2="265" stroke="#602974" stroke-dasharray="4 4"/><text x="'+Math.min(626,Math.max(88,xx(mark)+5))+'" y="30">Dernier cycle : '+esc(fmt(mark,0))+'</text>';
- inner+=visits.map(v=>'<line x1="'+xx(v.c)+'" x2="'+xx(v.c)+'" y1="37" y2="265" stroke="'+v.color+'" opacity=".42" stroke-dasharray="'+(v.type==='Spécial'?'2 3':'8 5')+'"><title>'+esc(v.type+' · cycle '+v.c)+'</title></line>').join('');
- inner+=D.map(d=>'<path d="'+path(d)+'" fill="none" stroke="'+d.color+'" stroke-width="'+(d.name.startsWith('Enveloppe')?3.5:2)+'" '+(d.dash?'stroke-dasharray="7 5"':'')+' />'+d.pts.filter(p=>Number.isFinite(p.y)).map(pt=>'<circle class="plot-point" tabindex="0" role="img" aria-label="'+esc(pt.label)+'" data-tip="'+esc(pt.label)+'" cx="'+xx(pt.x)+'" cy="'+yy(pt.y)+'" r="3" fill="'+d.color+'"><title>'+esc(pt.label)+'</title></circle>').join('')).join('');
+ if(transition!==null)inner+='<line class="month-transition" data-month="'+transition+'" x1="'+xx(transition)+'" x2="'+xx(transition)+'" y1="37" y2="265" stroke="#602974" stroke-width="2" stroke-dasharray="4 4"/><text x="'+Math.min(615,xx(transition)+7)+'" y="52">Bascule · '+fmt(transition,0)+' mois</text>';
+ inner+=visits.map(v=>'<line x1="'+xx(v.x??v.c)+'" x2="'+xx(v.x??v.c)+'" y1="37" y2="265" stroke="'+v.color+'" opacity=".65" stroke-dasharray="'+(v.type==='Spécial'?'2 3':'8 5')+'"><title>'+esc(v.type+' · cycle '+v.c+(v.x===undefined?'':' · mois '+v.x))+'</title></line>').join('');
+ inner+=D.map(d=>'<path d="'+path(d)+'" fill="none" stroke="'+d.color+'" stroke-width="'+(d.name.startsWith('Enveloppe')?3.5:2)+'" '+(d.dash?'stroke-dasharray="7 5"':'')+' />'+d.pts.filter(p=>Number.isFinite(p.y)).filter((pt,i)=>!maxPoints||i===0||i===d.pts.length-1||pt.control).map(pt=>'<circle class="plot-point" tabindex="0" role="img" aria-label="'+esc(pt.label)+'" data-tip="'+esc(pt.label)+'" cx="'+xx(pt.x)+'" cy="'+yy(pt.y)+'" r="3" fill="'+d.color+'"><title>'+esc(pt.label)+'</title></circle>').join('')).join('');
  return '<div class="scroll" tabindex="0" role="region" aria-label="Graphique défilant"><svg class="chart" viewBox="0 0 740 320" aria-label="'+esc(yLabel+' selon '+xLabel)+'"><text x="72" y="20">'+esc(yLabel)+'</text>'+inner+'<text x="395" y="311" text-anchor="middle">'+esc(xLabel)+'</text></svg></div><p class="chart-caption">Survoler ou sélectionner un point pour le détail.</p>';
 }
 function footprint(container){
@@ -126,6 +128,40 @@ function renderSurveillance(q,z,m){
  (events.length?table(cols,events.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]))):'<p>Aucun contrôle simulé sur cet horizon.</p>');
  if(events.length)buttons(out,[cols,...events],'surveillance');footprint(out);
 }
+function renderMonthly(q,z,m){
+ const out=$('months-out'), scenarios=monthlySurveillance(q,m,z);
+ const trend=(scenario,points,withControl)=>points.map((p,i)=>{
+  const x=scenario.month(p.c), control=p.stage!==undefined;
+  return {x,y:p.e,control,label:withControl+' · mois '+x+' · cycle '+p.c+' · '+fmt(p.e)+' mm'+(control?' · '+p.stage:'')};
+ });
+ const views=scenarios.map(sc=>{
+  const lines=[{name:'Valeur vraie',color:palette.truth,pts:trend(sc,sc.truth,'Valeur vraie')}];
+  const visits=[],rows=[],stops=[];
+  for(const [run,color,dash] of [[sc.runs[0],palette.zero,true],[sc.runs[1],palette.chosen,false]]){
+   const name=run.corrected?'Pente majorée':'Pente brute';
+   const byCycle=new Set(run.events.map(e=>e.c));
+   const points=run.segments.flatMap((seg,i)=>seg.map((v,j)=>({...v,stage:byCycle.has(v.c)?(i>0&&j===0?'Après contrôle':'Avant contrôle'):undefined})));
+   lines.push({name,color,dash,pts:trend(sc,points,name)});
+   run.events.forEach(e=>{visits.push({...e,x:e.month,color});rows.push([sc.longMonths,name,e.type,e.c,e.month,e.trueE,e.beforeE,e.afterE]);});
+   if(run.stop)stops.push(name+' · mois '+sc.month(run.end)+' : '+run.stop);
+  }
+  return {...sc,lines,visits,rows,stops};
+ });
+ const points=views.flatMap(v=>v.lines.flatMap(l=>l.pts.map(p=>p.y))).filter(Number.isFinite);
+ const axes={x0:0,x1:views.at(-1).endMonths,y0:Math.min(q.min,...points),y1:Math.max(q.min,...points)};
+ const transition=views[0].basculeMonths;
+ const location=m.at(-1).c>q.B?'Bascule déjà passée à la visite N : tous les cycles affichés sont longs.':transition===null?'Aucun cycle long dans l’horizon affiché.':transition===0?'Bascule à la visite N : tous les cycles suivants sont longs.':'La bascule est au mois '+transition+', à la fin du cycle '+q.B+'.';
+ const legend='<div class="legend"><b style="--color:'+palette.truth+'">Valeur vraie</b><b style="--color:'+palette.zero+'">Pente brute (pointillés)</b><b style="--color:'+palette.chosen+'">Pente majorée</b></div>';
+ const headers=['Cycle long (mois)','Estimation','Surveillance','Cycle','Mois après N','Valeur vraie (mm)','Avant (mm)','Après (mm)'];
+ const allRows=views.flatMap(v=>v.rows.sort((a,b)=>a[4]-b[4]||a[1].localeCompare(b[1])));
+ out.innerHTML='<p><strong>'+esc(location)+'</strong> Les axes sont identiques sur les trois graphiques. Les traits verticaux de couleur repèrent les contrôles : tirets pour les programmés, pointillés pour les spéciaux.</p>'+legend+
+ views.map(v=>'<article class="month-card" data-long-months="'+v.longMonths+'"><h3>Cycle long de '+v.longMonths+' mois</h3><p class="muted">Horizon : '+z.horizon+' cycles, soit '+v.endMonths+' mois'+(v.endMonths<axes.x1?' (zone grisée au-delà)':'')+'.</p>'+
+ graph(v.lines,'Mois après la visite N','Épaisseur (mm)',{threshold:q.min,visits:v.visits,axes,transition:v.basculeMonths,end:v.endMonths,maxPoints:true})+
+ v.stops.map(x=>'<p class="muted">'+esc(x)+'</p>').join('')+'</article>').join('')+
+ (allRows.length?'<details><summary>Voir les contrôles simulés et les recalages</summary><div id="month-events">'+table(headers,allRows)+'</div></details>':'<p>Aucun contrôle simulé sur cet horizon.</p>');
+ out.querySelectorAll('.month-card').forEach(footprint);
+ if(allRows.length)buttons($('month-events'),[headers,...allRows],'surveillance-mois');
+}
 const cycleCount=t=>({below:'0 · sous le seuil',flat:'Pas de durée finie',range:'Hors plage numérique',finite:t.last}[t.state]);
 function sensitivity(work){
  const out=$('sensitivity-out'), pane=$('heat'), {errors,q,m}=work,n=m.at(-1);
@@ -162,12 +198,16 @@ function update(){
  for(const [kind,defs] of [['study',studyDefs],['equip',equipmentDefs]])for(const [k] of defs){
   const node=$(kind+'-'+k),err=$('err-'+node.id);err.textContent=errs[k]||'';node.setAttribute('aria-invalid',Boolean(errs[k]));node.setAttribute('aria-describedby',err.id);
  }
- const slots={planning:['hypotheses-out'],compare:['compare-out'],sensitivity:['sensitivity-out','heat']};
+ const slots={planning:['hypotheses-out'],compare:['compare-out'],months:['months-out'],sensitivity:['sensitivity-out','heat']};
  try{
   if(active==='planning')displayAssumptions(work);
   if(active==='compare'){
    if(!Object.keys(errs).length&&surveillanceReady)renderSurveillance(work.q,{...surv,horizon:h,c,v:work.q.annual},work.m);
    else $('compare-out').innerHTML='<p>Vérifier les trois visites et les paramètres de simulation dans le premier onglet.</p>';
+  }
+  if(active==='months'){
+   if(!Object.keys(errs).some(k=>k!=='ratio'&&k!=='initial')&&surveillanceReady)renderMonthly(work.q,{...surv,horizon:h},work.m);
+   else $('months-out').innerHTML='<p>Renseigner les trois visites et vérifier les paramètres de surveillance, ou charger l’exemple fictif.</p>';
   }
   if(active==='sensitivity')sensitivity(work);
  }catch(e){(slots[active]||[]).forEach(id=>$(id).textContent=String(e.message));}
@@ -179,10 +219,13 @@ function selectTab(tab){
 }
 inputs(studyDefs,study,'study-parameters','study');inputs(equipmentDefs,study,'equipment-fields','equip');visitInputs();inputs(surveillanceDefs,surv,'survfields','v');inputs(sims,sim,'simfields','s');selectTab('params');
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>selectTab(b.dataset.tab);
-$('sample').onclick=()=>{
- Object.assign(study,init([...studyDefs,...equipmentDefs]));visitRows=baseVisits();
+function loadSample(withTransition=false){
+ Object.assign(study,init([...studyDefs,...equipmentDefs]),withTransition?{B:'8'}:{});visitRows=baseVisits();
+ if(withTransition){Object.assign(surv,init(surveillanceDefs),{mode:'fixed'});inputs(surveillanceDefs,surv,'survfields','v')}
  inputs(studyDefs,study,'study-parameters','study');inputs(equipmentDefs,study,'equipment-fields','equip');visitInputs();
  autoFill();
-};
+}
+$('sample').onclick=()=>loadSample();
+$('sample-months').onclick=()=>loadSample(true);
 $('generate').onclick=autoFill;
 $('show-hypotheses').onclick=()=>{selectTab('planning');document.querySelector('[data-tab="planning"]').focus()};

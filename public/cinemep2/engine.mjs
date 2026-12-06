@@ -205,3 +205,22 @@ export function recalage(q,initial,options,corrected){
  }
  return close(end);
 }
+
+// Axe conventionnel : 12 mois par cycle court indépendamment des heures d'exposition.
+export function elapsedMonths(from,to,bascule,longMonths){
+ const short=Math.max(0,Math.min(to,bascule)-from);
+ return short*12+(to-from-short)*longMonths;
+}
+export function monthlySurveillance(q,visits,settings){
+ const first=visits[0], n=visits.at(-1).c, end=n+settings.horizon;
+ return [16,18,20].map(longMonths=>{
+  const scenario={...q,ratio:longMonths/12};
+  const month=c=>elapsedMonths(n,c,q.B,longMonths);
+  const runs=[false,true].map(corrected=>{
+   const run=recalage(scenario,visits,settings,corrected);
+   return {...run,corrected,events:run.events.map(e=>({...e,month:month(e.c)}))};
+  });
+  const truth=Array.from({length:settings.horizon+1},(_,i)=>({c:n+i,e:truthAt(scenario,first,n+i)}));
+  return {longMonths,month,truth,runs,endMonths:month(end),basculeMonths:q.B>=n&&q.B<end?month(q.B):null};
+ });
+}
