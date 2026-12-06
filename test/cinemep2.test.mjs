@@ -149,7 +149,7 @@ test('page autonome : une seule saisie et aucune dépendance chargée via le cac
  assert.match(html,/function compareAssumptions/);
 });
 
-import {elapsedMonths,monthlySurveillance} from '../public/cinemep2/engine.mjs';
+import {elapsedMonths,monthlySurveillance,simulation} from '../public/cinemep2/engine.mjs';
 test('mois conventionnels : 12 avant la bascule puis 16, 18 ou 20 par cycle',()=>{
  for(const long of [16,18,20]){
   assert.equal(elapsedMonths(6,6,8,long),0);
@@ -162,23 +162,23 @@ test('mois conventionnels : 12 avant la bascule puis 16, 18 ou 20 par cycle',()=
 test('les trois surveillances recalculent les relevés futurs et conservent les visites saisies',()=>{
  const q={...studyFixture,B:9,shortGap:2,longGap:3,min:5,annual:.24}, m=structuredClone(measuredFixture);
  const views=monthlySurveillance(q,m,{mode:'fixed',noise:'zero',horizon:6});
- assert.deepEqual(views.map(v=>[v.longMonths,v.basculeMonths,v.endMonths]),[[16,24,88],[18,24,96],[20,24,104]]);
+ assert.deepEqual(views.map(v=>[v.longMonths,v.basculeMonths]),[[16,24],[18,24],[20,24]]);
  for(const [i,v] of views.entries()){
-  assert.deepEqual(v.runs[0].events.map(e=>[e.c,e.month]),[[9,24],[12,72+6*i]]);
+  assert.deepEqual(v.runs[0].events.slice(0,2).map(e=>[e.c,e.month]),[[9,24],[12,72+6*i]]);
   assert.deepEqual(v.runs[0].events.map(e=>e.month),v.runs[1].events.map(e=>e.month));
   assert.equal(v.runs[0].segments[0][0].e,m.at(-1).e-m.at(-1).u);
  }
- assert.equal(views[0].truth[2].e,views[2].truth[2].e);
- assert.ok(views[0].truth[5].e>views[2].truth[5].e);
+ assert.equal(views[0].truth[1].e,views[2].truth[1].e);
+ assert.ok(views[0].runs[0].events[1].trueE>views[2].runs[0].events[1].trueE);
  assert.deepEqual(m,measuredFixture);
 });
 test('bascule avant N : repère conservé si visible dans les relevés',()=>{
  const opts={mode:'fixed',noise:'zero',horizon:3};
- const short=monthlySurveillance({...studyFixture,B:10},measuredFixture,opts);
- const long=monthlySurveillance({...studyFixture,B:5},measuredFixture,opts);
+ const short=monthlySurveillance({...studyFixture,B:10,annual:0},measuredFixture,opts);
+ const long=monthlySurveillance({...studyFixture,B:5,annual:0},measuredFixture,opts);
  assert.deepEqual(short.map(v=>[v.basculeMonths,v.endMonths]),[[null,36],[null,36],[null,36]]);
  assert.deepEqual(long.map(v=>[v.basculeMonths,v.endMonths]),[[-32,48],[-36,54],[-40,60]]);
- assert.equal(monthlySurveillance({...studyFixture,B:7},measuredFixture,opts)[0].basculeMonths,0);
+ assert.equal(monthlySurveillance({...studyFixture,B:7,annual:0},measuredFixture,opts)[0].basculeMonths,0);
 });
 
 test('un écart entre les mesures et la cinétique paramétrée ne décale plus le départ à N',()=>{
@@ -194,4 +194,40 @@ test('un écart entre les mesures et la cinétique paramétrée ne décale plus 
  assert.deepEqual(models.map(v=>v.month(0)),[-76,-78,-80]);
  assert.deepEqual(models.map(v=>v.month(3)),[-40,-42,-44]);
  assert.equal(elapsedMonths(6,5,5,18),-18);
+});
+
+test('chaque ratio garde ses vitesses et son cycle fractionnaire au seuil',()=>{
+ const q={...studyFixture,B:8,min:5,annual:.24},opts={mode:'fixed',noise:'zero',horizon:1};
+ const models=monthlySurveillance(q,measuredFixture,opts);
+ const n=measuredFixture.at(-1),delta=(n.e-q.min)/annualToShort(q.annual,q.hours);
+ for(const v of models){
+  assert.ok(Math.abs(v.end-(q.B+(delta-1)*12/v.longMonths))<1e-10);
+  assert.ok(Math.abs(v.endMonths-delta*12)<1e-10);
+  assert.equal(v.truth.at(-1).e,q.min);
+  assert.equal(v.truth.at(-1).threshold,true);
+  assert.ok(v.runs[0].events.length>1);
+  assert.equal(v.runs[0].segments.at(-1).at(-1).c,v.end);
+  assert.ok(v.runs[0].events.every(e=>Number.isSafeInteger(e.c)&&e.c<=v.end));
+ }
+ assert.equal(models[0].runs[0].startRate,models[2].runs[0].startRate);
+ assert.ok(models[0].runs[0].longRate<models[2].runs[0].longRate);
+ const after=monthlySurveillance({...q,B:5},measuredFixture,opts);
+ assert.ok(after[0].runs[0].startRate>after[2].runs[0].startRate);
+ assert.ok(after[0].runs[0].longRate<after[2].runs[0].longRate);
+ assert.deepEqual(monthlySurveillance({...q,B:5,ratio:2},measuredFixture,opts).map(v=>v.end),after.map(v=>v.end));
+});
+
+test('fin avant la bascule, seuil déjà atteint, pente nulle et horizon très long',()=>{
+ const q={...studyFixture,B:14,annual:.876,hours:8000,min:8.2},n=measuredFixture.at(-1);
+ const opts={mode:'fixed',noise:'zero',horizon:3};
+ assert.equal(simulation(q,measuredFixture,opts).end,7.5);
+ assert.equal(simulation(q,measuredFixture,opts).runs[0].events.length,0);
+ assert.equal(simulation({...q,min:n.e},measuredFixture,opts).truth[0].threshold,true);
+ assert.equal(simulation({...q,min:n.e+.01},measuredFixture,opts).state,'below');
+ assert.equal(simulation({...q,annual:0},measuredFixture,opts).end,n.c+3);
+ const long=simulation({...q,annual:.0001},measuredFixture,opts);
+ assert.equal(long.truth.at(-1).e,q.min);
+ assert.ok(long.end>1000);
+ assert.ok(long.runs[0].events.length<=401);
+ assert.match(long.runs[0].stop,/401 contrôles/);
 });
