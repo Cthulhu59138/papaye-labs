@@ -1,24 +1,21 @@
-import {methods,number,validate,model,project,limit,simulateCell,validateStudy,generateReadings,compareAssumptions,annualToShort,recalage,truthAt} from './engine.mjs';
+import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,recalage,truthAt,weightedLimit} from './engine.mjs';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n)<10**(-d)?n.toExponential(3).replace('.',','):n.toLocaleString('fr-FR',{maximumFractionDigits:d});
 const palette={truth:'#246a51',zero:'#2165a4',chosen:'#a84821'};
-const defs=[['B','Dernier cycle court B','5'],['u','Incertitude u (mm)','0,05'],['k','Correction d’incertitude k','2',{0:'0',1:'1',2:'2'}],['min','Seuil minimal (mm)','8,41'],['method','Estimation','span',methods]];
 const studyDefs=[['annual','Cinétique vraie de dégradation (mm/an)','0,3'],['hours','Durée du cycle court (h)','8000'],['ratio','Ratio cycle long / cycle court','16/12'],['B','Bascule : dernier cycle court','5']];
 const equipmentDefs=[['initial','Épaisseur initiale (mm)','10'],['min','Épaisseur de calcul (mm)','6'],['shortGap','Périodicité en cycles courts','4'],['longGap','Périodicité en cycles longs','3']];
 const surveillanceDefs=[['horizon','Nombre de cycles à simuler après N','12'],['noise','Erreur des relevés fictifs','zero',{zero:'Aucune erreur simulée',alt:'±u : alternance par cycle pair/impair',high:'Toujours +u',low:'Toujours −u'}],['mode','Calendrier de simulation','auto',{auto:'Programmés + spéciaux simulés',fixed:'Programmés uniquement (mêmes dates)'}]];
 const sims=[['ulo','u minimal (mm)','0'],['uhi','u maximal (mm)','0,25'],['xlo','X minimal','1'],['xhi','X maximal','12']];
 const init=d=>Object.fromEntries(d.map(([k,,v])=>[k,v]));
-const p=init(defs),sim=init(sims),surv=init(surveillanceDefs);
+const sim=init(sims),surv=init(surveillanceDefs);
 const study=init([...studyDefs,...equipmentDefs]);
 const baseVisits=()=>[{c:'0',u:'0,05',e:''},{c:'3',u:'0,05',e:''},{c:'6',u:'0,05',e:''}];
 let visitRows=baseVisits();
-let rows=[{c:'',e:'',note:''},{c:'',e:'',note:''}], active='params', bSet=false, dashed=true, tabRows=[], planColumns=[], exportScope='planning', planHorizon='', tablePage=0, parseError='';
+let active='params', exportScope='planning';
 const parameterHelp={
- k:'Ajuste la vitesse de perte estimée à partir des relevés. Pour le bilan premier–dernier : 0 = aucune correction, 1 = +u sur la perte mesurée, 2 = +2u. Par exemple, si u = 0,05 mm, k = 2 ajoute 0,10 mm à la perte utilisée pour estimer la vitesse. Le départ reste le dernier relevé moins u, même avec k = 0.',
  annual:'Cette valeur pilote la génération et la courbe vraie simulée. Elle ne modifie pas les épaisseurs saisies et n’entre pas dans les quatre estimations calculées sur les mesures.'
 };
-const descriptions={span:'Correction appliquée une seule fois aux deux extrémités ; peut masquer une accélération récente.',recent:'La pente dépend du dernier intervalle observé, qui peut être court.',both:'Compare le bilan complet à la dernière pente observée, puis retient la plus élevée.',max:'Affiche l’intervalle dominant ; sensible aux visites rapprochées.',mean:'Chaque intervalle pèse autant, quelle que soit sa longueur.',median:'Atténue les valeurs isolées ; peut masquer un régime récent.',fit:'Pente sur tous les relevés ; correction selon les bornes par point.'};
 function inputs(defs,s,target,kind){
  $(target).innerHTML=defs.map(([k,label,,opts])=>{
  const id=kind+'-'+k;
@@ -29,33 +26,12 @@ function inputs(defs,s,target,kind){
  }).join('');
  for(const [k] of defs){
  const e=$(kind+'-'+k);
- e.addEventListener('input',()=>{s[k]=e.value;if(k==='B'&&kind==='p')bSet=Boolean(String(e.value).trim());update()});
+ e.addEventListener('input',()=>{s[k]=e.value;update()});
 
  }
 }
-function propose(force=false){
- if(bSet&&!force)return;
- const xs=rows.filter(r=>Number.isSafeInteger(number(r.c))&&number(r.c)>=0&&number(r.e)>0).map(r=>number(r.c));
- if(xs.length){const val=Math.max(...xs)+2;if(Number.isSafeInteger(val)){p.B=String(val);$('p-B').value=p.B;bSet=xs.length>=2}}
-}
-function editRows(){
- $('rows').innerHTML=rows.map((r,i)=>'<tr>'+['c','e','note'].map((k,j)=>'<td><input class="'+k+'" aria-label="'+['Cycle','Épaisseur','Date ou note'][j]+' du relevé '+(i+1)+'" id="row-'+k+i+'" '+(k==='note'?'':'inputmode="decimal" ')+'value="'+esc(r[k])+'"><small class="error" id="err-'+k+i+'"></small></td>').join('')+'<td><button id="del'+i+'" aria-label="Supprimer le relevé '+(i+1)+'">Retirer</button></td></tr>').join('');
- rows.forEach((r,i)=>{
- for(const k of ['c','e','note'])$('row-'+k+i).addEventListener('input',e=>{r[k]=e.target.value;parseError='';propose();update()});
- $('del'+i).onclick=()=>{rows.splice(i,1);if(!rows.length)rows.push({c:'',e:'',note:''});editRows();update()};
- });
-}
-const sample=()=>{Object.assign(p,Object.fromEntries(defs.map(([k,,v])=>[k,v])),{B:'5',min:'8,41'});bSet=true;planHorizon='';parseError='';rows=[{c:'0',e:'10',note:'Fictif'},{c:'1',e:'9,85',note:''},{c:'3',e:'9,40',note:''}];inputs(defs,p,'fields','p');editRows();update();$('notice').textContent='Jeu fictif chargé.'};
-function paste(s){
- const lines=s.trimEnd().split(/\r?\n/);const delimiter=s.includes('\t')?'\t':';';
- if(lines.length>500){parseError='Collage limité à 500 relevés.';update();return}
- rows=lines.map(l=>{const [c='',e='',...n]=l.split(delimiter);return {c,e,note:n.join(delimiter)}});
- if(rows.length>1&&/^(fin de )?cycle(?:\s|$)/i.test(rows[0].c.trim())&&/^(épaisseur|epaisseur)/i.test(rows[0].e.trim()))rows.shift();
- parseError='';propose();editRows();update();$('paste-area').hidden=true;$('notice').textContent='Tableau collé.';
-}
 const table=(cols,values,cls='')=>'<div class="scroll" tabindex="0" role="region" aria-label="Tableau défilant"><table class="'+cls+'"><thead><tr>'+cols.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+values.map(r=>'<tr>'+r.map(x=>'<td>'+esc(typeof x==='number'?fmt(x):x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const info=(title,value)=>'<div>'+esc(title)+'<strong>'+esc(value)+'</strong></div>';
-const summary=(m,l)=>l.state==='finite'?fmt(m.c0+l.last,0)+' ('+fmt(l.last,0)+' cycle'+(l.last===1?'':'s')+' supplémentaire'+(l.last===1?'':'s')+')':{below:'Seuil déjà franchi au dernier relevé minoré',flat:'Aucun franchissement calculé avec ce scénario',range:'Horizon au-delà de la précision numérique'}[l.state];
 function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[]}={}){
  const D=data.filter(x=>x.pts.some(p=>Number.isFinite(p.y)));
  if(!D.length)return '<p>Aucune valeur définie pour les séries affichées.</p>';
@@ -93,35 +69,6 @@ function buttons(container,values,scope){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>{exportScope=scope;deliver(values,type)};bar.append(b);
  }container.append(bar);
 }
-function history(m){
- const cols=['De','À','Cycles','Courts','Longs','Perte brute mm','Perte corrigée mm','mm/cycle','Observation'];
- const v=m.intervals.map(r=>[r.from,r.to,r.x,r.s,r.g,r.raw,r.loss,r.vc,[r.s&&r.g?'Traverse la bascule':null,r.rise].filter(Boolean).join(' · ')]);
- const out=$('intervals');out.innerHTML='<h3>Intervalles historiques</h3>'+table(cols,v);buttons(out,[cols,...v],'historique');
-}
-function planning(m,rowsValid){
- const l=limit(m), baseline=model(rowsValid,{...m,k:0}), last=l.last===null?null:project(m,l.last);
- const auto=l.last===null?12:Math.max(12,l.last+1), supplied=number(planHorizon);
- const horizon=Math.min(Number.isSafeInteger(supplied)&&supplied>=1?supplied:auto,Number.MAX_SAFE_INTEGER-m.c0);
- const extra=(l.last!==null?[l.last,l.first]:[]).filter(n=>n<=horizon);
- const ns=[...new Set(horizon<=120?Array.from({length:horizon+1},(_,i)=>i):[...Array.from({length:119},(_,i)=>Math.round(i*horizon/118)),...extra])].sort((a,b)=>a-b);
- const out=$('planning-out');
- const governing=m.c.governs===undefined?'':' · intervalle '+m.intervals[m.c.governs].from+' à '+m.intervals[m.c.governs].to;
- let s='<div class="summary">'+info('Dernier cycle dans le seuil · k='+m.k,summary(m,l))+info('Premier cycle sous le seuil',l.first===null?'Aucun calculé':fmt(m.c0+l.first,0))+info('Dernier cycle · k=0',summary(baseline,limit(baseline)))+info('Épaisseur résiduelle',last?fmt(last.e)+' mm':'Non applicable')+info('Marge au seuil',last?fmt(last.margin)+' mm':'Non applicable')+'</div>';
- s+='<p>Épaisseur de départ : <strong>'+fmt(m.e0)+' mm</strong>. Taux signé → retenu : '+fmt(m.c.value)+' → '+fmt(m.vc)+' mm/cycle'+esc(governing)+'.</p>';
- if(horizon>119)s+='<p class="muted">Le graphique échantillonne les horizons étendus. Le tableau est paginé, un cycle par ligne ; la copie et le CSV portent sur la page affichée.</p>';
- s+='<div class="legend"><b style="--color:'+palette.chosen+'">Estimation k='+m.k+'</b><label><input type="checkbox" id="dashed" '+(dashed?'checked':'')+'> k = 0 en pointillés</label></div><div class="bar"><label>Horizon <input type="number" step="1" min="1" id="horizon" value="'+horizon+'"></label><button id="apply-horizon">Appliquer</button></div>';
- const mk=(d,color,dash)=>({name:'k='+d.k,color,dash,pts:ns.map(n=>{const z=project(d,n);return{x:z.c,y:z.e,label:'k='+d.k+' · cycle '+z.c+' ; rang '+n+' ; '+fmt(z.e)+' mm ; marge '+fmt(z.margin)+' mm'}})});
- s+=graph([mk(m,palette.chosen,false),...(dashed&&m.k?[mk(baseline,palette.zero,true)]:[])],'Numéro absolu de cycle','Épaisseur (mm)',{threshold:m.min,mark:last?.c??null});
- planColumns=['Cycle','Rang','Type','Perte (mm)','Épaisseur (mm)','Marge (mm)','Épaisseur k=0 (mm)'];
- const start=Math.min(tablePage*120,Math.floor(horizon/120)*120), end=Math.min(horizon,start+119);tablePage=Math.floor(start/120);
- tabRows=Array.from({length:end-start+1},(_,i)=>project(m,start+i)).map(r=>[r.c,r.n,r.type,r.loss,r.e,r.margin,project(baseline,r.n).e]);
- out.innerHTML=s+table(planColumns,tabRows)+(horizon>119?'<div class="bar"><button id="prev-page" '+(start===0?'disabled':'')+'>Page précédente</button><span>Rangs '+start+' à '+end+' sur '+horizon+'</span><button id="next-page" '+(end>=horizon?'disabled':'')+'>Page suivante</button>'+(l.last!==null&&l.last<=horizon?'<button id="threshold-page">Voir le dernier cycle admissible</button>':'')+'</div>':'');
- for(const [id,dest] of [['prev-page',tablePage-1],['next-page',tablePage+1],['threshold-page',Math.floor((l.last??0)/120)]]){
- const b=$(id);if(b)b.onclick=()=>{tablePage=dest;update();const target=$(id);if(target&&!target.disabled)target.focus();else out.querySelector('.scroll:last-of-type')?.focus()};
- }buttons(out,[planColumns,...tabRows],'planning');footprint(out);
- $('dashed').onchange=e=>{dashed=e.target.checked;update();$('dashed').focus()};
- $('apply-horizon').onclick=()=>{const v=number($('horizon').value);if(!Number.isSafeInteger(v)||v<1){$('notice').textContent='Entrer un horizon entier d’au moins un cycle.';$('horizon').focus();return}planHorizon=String(v);tablePage=0;update();$('apply-horizon').focus()};
-}
 function mainStudy(){
  const parts=String(study.ratio).split('/');
  const ratio=parts.length===2?number(parts[0])/number(parts[1]):number(study.ratio);
@@ -142,9 +89,10 @@ function autoFill(){
  $('macro-note').textContent='Trois épaisseurs brutes générées ; cycles et incertitudes inchangés.';update();
  }catch(e){$('macro-note').textContent=e.message}
 }
+const compareReady=errors=>!['B','min','order','c0','c1','c2','u0','u1','u2','e0','e1','e2'].some(k=>errors[k]);
 function displayAssumptions({errors,q,m}){
  const out=$('hypotheses-out');
- if(['B','min','order','c0','c1','c2','u0','u1','u2','e0','e1','e2'].some(k=>errors[k])){out.innerHTML='<p>Renseigner les trois visites et l’épaisseur de calcul dans Paramètres.</p>';return}
+ if(!compareReady(errors)){out.innerHTML='<p>Renseigner les trois visites et l’épaisseur de calcul dans Paramètres.</p>';return}
  const scenarios=compareAssumptions(q,m), start=scenarios[0].e0;
  const columns=['Majoration de la pente','Cycle long','Historique','Récente','Retenue','Dimensionnante','Cycles calculés depuis N'];
  const values=scenarios.map(r=>[r.corrected?'Oui':'Non',r.months+' mois ('+r.months+'/12)',r.historical,r.recent,r.vc,r.governs,
@@ -178,71 +126,63 @@ function renderSurveillance(q,z,m){
  (events.length?table(cols,events.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]))):'<p>Aucun contrôle simulé sur cet horizon.</p>');
  if(events.length)buttons(out,[cols,...events],'surveillance');footprint(out);
 }
-function sensitivity(m,mrows,simulation){
- const out=$('sensitivity-out'), pane=$('heat');
- if(m){const key=$('sparam').value, vs={u:[0,.25,.5,.75,1,1.25,1.5,2].map(x=>x*(m.u||.05)),k:[0,1,2]}[key];
- if(!vs.includes(m[key]))vs.push(m[key]);vs.sort((a,b)=>a-b);
- const vals=vs.map(v=>{const q=model(mrows,{...m,[key]:v});return [v,q.e0,q.vc,summary(q,limit(q))]});
- const cols=[key==='u'?'u (mm)':'k','E₀ (mm)','Vitesse retenue (mm/cycle)','Dernier cycle'];
- out.innerHTML=table(cols,vals);buttons(out,[cols,...vals],'sensibilite');
- }else out.innerHTML='<p>Ajouter deux relevés valides pour analyser les données mesurées.</p>';
- if(Object.keys(simulation.errors).length){pane.innerHTML='<p>Vérifier les paramètres de simulation.</p>';return}
- const {q,z}=simulation, [ul,uh,xl,xh]=['ulo','uhi','xlo','xhi'].map(k=>number(sim[k]));
+const cycleCount=t=>({below:'0 · sous le seuil',flat:'Pas de durée finie',range:'Hors plage numérique',finite:t.last}[t.state]);
+function sensitivity(work){
+ const out=$('sensitivity-out'), pane=$('heat'), {errors,q,m}=work,n=m.at(-1);
+ if(compareReady(errors)){
+  const current=n.u, scale=current||.05;
+  const vals=[0,.5,1,1.5,2].map(f=>f*scale).map(u=>[u,n.e-u,...compareAssumptions(q,[...m.slice(0,-1),{...n,u}]).map(x=>cycleCount(x.result))]);
+  const cols=['Incertitude à N (mm)','Départ minoré (mm)','16 mois · brute','16 mois · majorée','20 mois · brute','20 mois · majorée'];
+  out.innerHTML='<p>Seule l’incertitude de N varie. Les épaisseurs brutes et les deux autres incertitudes restent inchangées. Résultats en cycles réels depuis N.</p>'+table(cols,vals);buttons(out,[cols,...vals],'sensibilite');
+ }else out.innerHTML='<p>Renseigner les trois visites dans Paramètres.</p>';
+ if(['annual','hours','ratio','B','min','order'].some(k=>errors[k])||errors.e0){pane.innerHTML='<p>Renseigner la simulation et le relevé initial dans Paramètres.</p>';return}
+ const z={c:n.c,e:truthAt(q,m[0],n.c),v:annualToShort(q.annual,q.hours)};
+ if(!Number.isFinite(z.e)||z.e<=0||!Number.isFinite(z.v)){pane.innerHTML='<p>Épaisseur vraie ou cinétique hors plage dans la simulation.</p>';return}
+ const [ul,uh,xl,xh]=['ulo','uhi','xlo','xhi'].map(k=>number(sim[k]));
  if(![ul,uh,xl,xh].every(Number.isFinite)||ul<0||uh<ul||!Number.isSafeInteger(xl)||!Number.isSafeInteger(xh)||xl<1||xh<xl){pane.innerHTML='<p class="error">Vérifier les bornes : u est positif ou nul ; X est entier ≥ 1.</p>';return}
  const xx=[...new Set(Array.from({length:Math.min(14,xh-xl+1)},(_,i)=>Math.round(xl+(xh-xl)*i/Math.max(1,Math.min(14,xh-xl+1)-1))))], uu=ul===uh?[ul]:Array.from({length:9},(_,i)=>ul+(uh-ul)*i/8);
- const cell=(u,x)=>{const a=simulateCell(q,z,u,x,q.k),b=simulateCell(q,z,u,x,0),l=limit(a),r=limit(b);
- const code=t=>t.state==='finite'?String(z.c+t.last):{below:'Sous le seuil',flat:'Non franchi',range:'Hors précision'}[t.state];
- const margin=l.last===null?null:project(a,l.last).margin;
- const tip='u '+fmt(u)+' mm · X '+x+' · vraie '+fmt(z.v)+' · ku/X '+fmt(q.k*u/x)+' mm/cycle · estimée '+fmt(a.vc)+' mm/cycle · dernier k='+q.k+' : '+code(l)+' ; k=0 : '+code(r)+' · marge '+fmt(margin)+' mm';
- return {code:code(l)+' / '+code(r),tip,level:l.last===null?null:Math.min(1,Math.log1p(l.last)/Math.log(32)),style:l.state==='below'?'bad':l.state==='finite'?'good':'neutral'};};
+ const cell=(u,x)=>{
+  const raw={...q,c0:z.c,e0:z.e-u,vc:z.v}, adjusted={...raw,vc:z.v+2*u/x};
+  const l=weightedLimit(adjusted), r=weightedLimit(raw);
+  const tip='u '+fmt(u)+' mm · X '+x+' cycles courts équivalents · pente vraie '+fmt(z.v)+' · pente majorée '+fmt(adjusted.vc)+' mm/cycle court équivalent · cycles : '+cycleCount(l)+' / '+cycleCount(r);
+  return {code:cycleCount(l)+' / '+cycleCount(r),tip,level:l.state==='finite'?Math.min(1,Math.log1p(l.last)/Math.log(32)):null,style:l.state==='below'?'bad':l.state==='finite'?'good':'neutral'};
+ };
  const h=['u en mm / X',...xx], values=uu.map(u=>[u,...xx.map(x=>cell(u,x).code)]);
- pane.innerHTML='<p>Deux relevés fictifs sans erreur injectée. Chaque case indique le dernier cycle estimé avec k='+q.k+' / avec k=0.</p><div class="scroll" tabindex="0" role="region" aria-label="Carte de chaleur"><table class="heat"><thead><tr>'+h.map(j=>'<th scope="col">'+esc(j)+'</th>').join('')+'</tr></thead><tbody>'+uu.map(u=>'<tr><th scope="row">'+fmt(u)+'</th>'+xx.map(x=>{const c=cell(u,x);return '<td class="'+c.style+'"'+(c.level===null?'':' style="background:hsl(158 35% '+(94-26*c.level)+'%)"')+'><button data-tip="'+esc(c.tip)+'" title="'+esc(c.tip)+'">'+esc(c.code)+'</button></td>'}).join('')+'</tr>').join('')+'</tbody></table></div><p class="chart-caption">Sélectionner une case pour les taux et la marge.</p>';
+ pane.innerHTML='<p>Deux relevés fictifs séparés par X cycles courts équivalents, avec la même incertitude u. Chaque case donne les cycles réels après N, pente majorée / pente brute, avec le ratio libre pour les cycles futurs.</p><div class="scroll" tabindex="0" role="region" aria-label="Carte de chaleur"><table class="heat"><thead><tr>'+h.map(j=>'<th scope="col">'+esc(j)+'</th>').join('')+'</tr></thead><tbody>'+uu.map(u=>'<tr><th scope="row">'+fmt(u)+'</th>'+xx.map(x=>{const c=cell(u,x);return '<td class="'+c.style+'"'+(c.level===null?'':' style="background:hsl(158 35% '+(94-26*c.level)+'%)"')+'><button data-tip="'+esc(c.tip)+'" title="'+esc(c.tip)+'">'+esc(c.code)+'</button></td>'}).join('')+'</tr>').join('')+'</tbody></table></div><p class="chart-caption">Sélectionner une case pour les taux et le nombre de cycles.</p>';
  buttons(pane,[h,...values],'simulation');footprint(pane);
 }
 function update(){
- const {errors,m,q}=validate(rows,p), work=mainStudy();
- const h=number(surv.horizon), c=work.m.at(-1).c, errs=work.errors;
- const checkErrors={...errs};
- if(!Number.isSafeInteger(h)||h<1||h>200||!Number.isSafeInteger(c+h))checkErrors.horizon='Horizon entier compris entre 1 et 200 cycles.';
- const simulation={errors:checkErrors,q,z:{...surv,horizon:h,c,e:truthAt(work.q,work.m[0],c),v:annualToShort(work.q.annual,work.q.hours)}};
- for(const [k,msg] of Object.entries(errs)){const node=$('visit-error-'+k);if(node)node.textContent=msg}
+ const work=mainStudy(), h=number(surv.horizon), c=work.m.at(-1).c, errs=work.errors;
+ const surveillanceReady=Number.isSafeInteger(h)&&h>=1&&h<=200&&Number.isSafeInteger(c+h);
+ $('err-v-horizon').textContent=surveillanceReady?'':'Horizon entier compris entre 1 et 200 cycles.';
+ $('v-horizon').setAttribute('aria-invalid',!surveillanceReady);
+ $('v-horizon').setAttribute('aria-describedby','err-v-horizon');
  visitRows.forEach((_,i)=>['c','u','e'].forEach(k=>{const key=k+i;$('visit-error-'+key).textContent=errs[key]||'';$('visit-'+key).setAttribute('aria-invalid',Boolean(errs[key]))}));
  $('study-error').textContent=errs.order||'';
  for(const [kind,defs] of [['study',studyDefs],['equip',equipmentDefs]])for(const [k] of defs){
   const node=$(kind+'-'+k),err=$('err-'+node.id);err.textContent=errs[k]||'';node.setAttribute('aria-invalid',Boolean(errs[k]));node.setAttribute('aria-describedby',err.id);
  }
- for(const [data,kind,errs] of [[p,'p',errors],[surv,'v',simulation.errors]])for(const k of Object.keys(data)){const el=$('err-'+kind+'-'+k);if(el){el.textContent=errs[k]||'';const input=$(kind+'-'+k),help=$('help-'+kind+'-'+k);input.setAttribute('aria-invalid',Boolean(errs[k]));input.setAttribute('aria-describedby',[help?.id,el.id].filter(Boolean).join(' '))}}
- rows.forEach((_,i)=>['c','e','note'].forEach(k=>{const el=$('err-'+k+i),input=$('row-'+k+i);if(el){el.textContent=errors[k+i]||'';input.setAttribute('aria-invalid',Boolean(errors[k+i]));input.setAttribute('aria-describedby',el.id)}}));
- $('rows-error').textContent=parseError||errors.rows||'';
- $('method-note').textContent=descriptions[p.method]||'';
- $('param-summary').textContent=Object.keys(errors).length?'Le planning nécessite des relevés valides. La simulation peut se lancer sans relevé réel.':'Dernier relevé au cycle '+m.at(-1).c+' ; '+Math.max(0,q.B-m.at(-1).c)+' cycle(s) court(s) encore à venir.';
- const slots=['intervals','planning-out','compare-out','sensitivity-out','heat'];
+ const slots={planning:['hypotheses-out'],compare:['compare-out'],sensitivity:['sensitivity-out','heat']};
  try{
-  const M=Object.keys(errors).length?null:model(m,q);
-  if(active==='history'){if(M)history(M);else $('intervals').innerHTML='<p>Résultat indisponible : corriger les paramètres ou les relevés.</p>'}
-  if(active==='planning'){displayAssumptions(work);if(M)planning(M,m);else $('planning-out').innerHTML='<p>Résultat indisponible : corriger les paramètres ou les relevés.</p>'}
-  if(active==='compare'){if(!Object.keys(simulation.errors).length)renderSurveillance(work.q,{...simulation.z,v:work.q.annual},work.m);else $('compare-out').innerHTML='<p>Vérifier les paramètres de simulation dans le premier onglet.</p>'}
-  if(active==='sensitivity')sensitivity(M,m,simulation);
- }catch(e){slots.forEach(id=>$(id).textContent=String(e.message));}
+  if(active==='planning')displayAssumptions(work);
+  if(active==='compare'){
+   if(!Object.keys(errs).length&&surveillanceReady)renderSurveillance(work.q,{...surv,horizon:h,c,v:work.q.annual},work.m);
+   else $('compare-out').innerHTML='<p>Vérifier les trois visites et les paramètres de simulation dans le premier onglet.</p>';
+  }
+  if(active==='sensitivity')sensitivity(work);
+ }catch(e){(slots[active]||[]).forEach(id=>$(id).textContent=String(e.message));}
 }
 function selectTab(tab){
  active=tab;
  for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===tab;$(b.dataset.tab).hidden=!on;b.setAttribute('aria-current',on?'true':'false')}
  update();
 }
-inputs(studyDefs,study,'study-parameters','study');inputs(equipmentDefs,study,'equipment-fields','equip');visitInputs();inputs(defs,p,'fields','p');inputs(surveillanceDefs,surv,'survfields','v');inputs(sims,sim,'simfields','s');editRows();selectTab('params');
+inputs(studyDefs,study,'study-parameters','study');inputs(equipmentDefs,study,'equipment-fields','equip');visitInputs();inputs(surveillanceDefs,surv,'survfields','v');inputs(sims,sim,'simfields','s');selectTab('params');
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>selectTab(b.dataset.tab);
-$('sparam').oninput=update;
 $('sample').onclick=()=>{
  Object.assign(study,init([...studyDefs,...equipmentDefs]));visitRows=baseVisits();
  inputs(studyDefs,study,'study-parameters','study');inputs(equipmentDefs,study,'equipment-fields','equip');visitInputs();
- sample();autoFill();
+ autoFill();
 };
 $('generate').onclick=autoFill;
 $('show-hypotheses').onclick=()=>{selectTab('planning');document.querySelector('[data-tab="planning"]').focus()};
-$('add').onclick=()=>{rows.push({c:'',e:'',note:''});editRows();update();$('row-c'+(rows.length-1)).focus()};
-$('propose').onclick=()=>{propose(true);update()};
-$('paste-open').onclick=()=>{$('paste-area').hidden=false;$('paste-text').focus()};
-$('cancel-paste').onclick=()=>{$('paste-area').hidden=true;$('paste-open').focus()};
-$('import').onclick=()=>paste($('paste-text').value);
-$('rows').addEventListener('paste',e=>{const text=e.clipboardData?.getData('text/plain');if(text&&/[\n\t;]/.test(text)){e.preventDefault();$('paste-text').value=text;$('paste-area').hidden=false;$('paste-text').focus()}});

@@ -139,3 +139,12 @@ test('contrôle spécial simulé : ajoute une mesure sans repousser le prochain 
  assert.ok(sim.events[0].c<8);
  assert.ok(sim.events.some(e=>e.c===8&&e.type==='Programmé'));
 });
+
+import {makeCinemep2Html} from '../scripts/cinemep2-offline.mjs';
+test('page autonome : une seule saisie et aucune dépendance chargée via le cache',async()=>{
+ const html=await makeCinemep2Html();
+ assert.equal([...html.matchAll(/<button data-tab="([^"]+)"/g)].map(m=>m[1]).join(','),'params,planning,compare,sensitivity');
+ assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+rel="stylesheet"|id="row-|id="history"/);
+ assert.match(html,/<script id="cinemep2-app" type="module">/);
+ assert.match(html,/function compareAssumptions/);
+});
