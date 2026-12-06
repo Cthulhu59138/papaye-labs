@@ -59,11 +59,14 @@ La publication APK initialement envisagée a été remplacée par le jeu en lign
 
 ## CINEMep2
 
-`/cinemep2/` est un simulateur statique en français, pour un seul point de
-mesure : paramètres, historique, planning, comparaison au mm/cycle et
-sensibilité. Les relevés restent en mémoire de la page, sans compte,
-collecte ni appels réseau métier. Les hypothèses ne constituent pas une
-validation d’une durée d’exploitation ou d’une échéance de contrôle.
+`/cinemep2/` est un simulateur statique en français, pour un seul point :
+paramètres, historique, planning, surveillance simulée et sensibilité. Un
+cycle court ou long compte pour une unité, sans pondération temporelle.
+La surveillance compare une cinétique vraie fictive et deux estimations,
+avec ou sans majoration de la pente, avant et après les contrôles.
+Les relevés restent dans la page sans collecte ni appels réseau métier.
+Les contrôles spéciaux appartiennent à la simulation ; les résultats ne
+valident pas une durée d’exploitation ni une échéance de contrôle.
 
 Le moteur `public/cinemep2/engine.mjs` est indépendant de l’interface ;
 `test/cinemep2.test.mjs` couvre les cas chiffrés de référence et les limites.

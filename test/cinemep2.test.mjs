@@ -1,60 +1,65 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {number,validate,model,project,limit,comparison,simulate} from '../public/cinemep2/engine.mjs';
+import {number,validate,model,project,limit,validateSimulation,surveillance,trueThickness,simulateCell} from '../public/cinemep2/engine.mjs';
 const m=[{c:0,e:10},{c:1,e:9.85},{c:3,e:9.4}];
-const p={B:5,Lh:16,L:16,u:.05,k:2,a:.5,min:8.41,method:'span'};
+const p={B:5,u:.05,k:2,min:8.41,method:'span'};
 const calc=(p2={},ms=m)=>model(ms,{...p,...p2});
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8, x+' ≠ '+y);
-test('jeu de recette : 6 sous enveloppe, 7 scénario cycles et écart relatif',()=>{
- const q=calc(),r=project(q,4);
- near(q.vt,.7/24000);near(q.vc,.7/3);near(q.e0,9.35);
- near(r.e.cycles,8.4166666667);near(r.e.env,8.2611111111);
- assert.deepEqual(limit(q),{state:'finite',last:3,first:4});
- assert.equal(limit(q,'cycles').last,4);
- const c=comparison(q,16,4).temps;near(c.delta,.1555555556); near(c.pct,16.6666666667);
+const sim={v:.22,e:9.4,c:3,x:3,gap:4,horizon:12,noise:'zero',mode:'auto'};
+test('cycle long et court valent un chacun, le seuil est le même quel que soit B',()=>{
+ const q=calc(),r=project(q,4);near(q.vc,.7/3);near(q.e0,9.35);
+ near(r.e,8.4166666667);assert.equal(r.type,'Long');
+ assert.deepEqual(limit(q),{state:'finite',last:4,first:5});
+ const allShort=calc({B:70});near(project(allShort,4).e,r.e);assert.equal(project(allShort,4).type,'Court');
+ assert.deepEqual(limit(allShort),limit(q));
 });
-test('k, durée future, α, égalité au seuil et dernier relevé minoré',()=>{
- for(const [k,L,last] of [[0,16,4],[0,20,3],[1,16,3]]){
-  const q=calc({k,L});near(q.e0,9.35);assert.equal(limit(q).last,last);
- }
- assert.equal(limit(calc({a:0}),'mixte').last,4);
- assert.equal(limit(calc({a:1}),'mixte').last,3);
- assert.equal(limit(calc({k:0,L:12,min:8.55})).last,4);
+test('k, départ minoré et précision de seuil',()=>{
+ const z=calc({k:0,min:8.55});near(z.e0,9.35);assert.equal(limit(z).last,4);
  assert.equal(limit(calc({min:9.35})).last,0);
  assert.equal(limit(calc({min:9.36})).state,'below');
+ assert.equal(limit(calc({u:0,min:9},[{c:0,e:10},{c:3,e:10}])).state,'flat');
 });
 test('méthodes alternatives et correction de régression à deux points',()=>{
- for(const [method,v] of [['max',.275],['mean',.2625],['median',.2625],['fit',.2392857143]]){
-  const q=calc({method});near(q.vc,v);near(q.vt,q.vc/8000);
- }
- const ms=[{c:0,e:10},{c:3,e:9.4}];
- near(calc({method:'fit'},ms).vc,calc({},ms).vc);
- assert.equal(calc({method:'max'}).c.governs,1);
+ for(const [method,v] of [['max',.275],['mean',.2625],['median',.2625],['fit',.2392857143],['recent',.275],['both',.275]])near(calc({method}).vc,v);
+ const ms=[{c:0,e:10},{c:3,e:9.4}];near(calc({method:'fit'},ms).vc,calc({},ms).vc);
+ const second=[{c:0,e:10},{c:1,e:9.5},{c:4,e:9.4}];
+ near(calc({method:'both'},second).vc,.7/4);assert.ok(calc({method:'max'},second).vc>.7/4);
 });
-test('simulation et indépendance de la durée projetée',()=>{
- const q=calc();for(const [x,v,last] of [[1,.3,2],[3,.2333333333,3]]){const s=simulate(q,.05,x,.20);near(s.vc,v);assert.equal(limit(s).last,last)}
- near(calc({L:20}).vt,q.vt);near(comparison(q,20,1).temps.delta,0);
-});
-test('bascule historique, écart négatif et zéro',()=>{
+test('bascule descriptive et hausse',()=>{
  const q=calc({B:12},[{c:10,e:10},{c:14,e:9}]);
- assert.equal(q.b,0);assert.equal(q.intervals[0].s,2);assert.equal(q.intervals[0].g,2);near(q.intervals[0].h,37333.3333333333);
- const a=calc({B:3,Lh:20,k:0},[{c:3,e:10},{c:5,e:9.4}]);
- const c=comparison(a,16);near(c.temps.delta,-.06);near(c.temps.pct,-20);near(c.env.delta,0);
- const z=calc({u:0,min:9},[{c:0,e:10},{c:3,e:10}]);
- assert.equal(limit(z).state,'flat');assert.equal(comparison(z,16).temps.pct,null);
- const rise=calc({u:.05,k:2},[{c:0,e:10},{c:3,e:10.15}]);
- assert.equal(rise.intervals[0].rise,'Hausse > 2u');assert.ok(rise.c.value<0);assert.equal(rise.vc,0);
+ assert.equal(q.intervals[0].s,2);assert.equal(q.intervals[0].g,2);near(q.vc,1.1/4);
+ const rise=calc({},[{c:0,e:10},{c:3,e:10.15}]);assert.equal(rise.intervals[0].rise,'Hausse > 2u');assert.ok(rise.c.value<0);assert.equal(rise.vc,0);
 });
-test('validation explicite, décimales françaises et tri',()=>{
+test('entrées et historique',()=>{
  for(const v of ['','Infinity','5mm','0x12'])assert.ok(Number.isNaN(number(v)));
- near(number('0,05'),.05);
- assert.ok(validate([{c:1,e:10},{c:1,e:9}],p).errors.c1);
+ near(number('0,05'),.05);assert.ok(validate([{c:1,e:10},{c:1,e:9}],p).errors.c1);
  assert.ok(validate([{c:0,e:10},{note:'seule'}],p).errors.e1);
- assert.ok(validate(m,{...p,B:1,Lh:''}).errors.Lh);
- assert.ok(validate(m,{...p,u:-1,L:11,min:0,a:2,k:3}).errors.L);
- const q=validate([...m].reverse(),p);assert.deepEqual(q.errors,{});assert.deepEqual(q.m.map(r=>r.c),[0,1,3]);
+ assert.ok(validateSimulation(p,{...sim,v:-.2,x:4,horizon:250}).errors.x);
+ assert.deepEqual(validate([...m].reverse(),p).m.map(r=>r.c),[0,1,3]);
 });
-test('horizons étendus et tolérance de seuil',()=>{
- const q=calc({min:8.5}); const lo=limit(q);assert.ok(project(q,lo.last).margin>=-1e-9);assert.ok(project(q,lo.first).margin< -1e-9);
- const far=calc({u:0,k:0,min:9},[{c:0,e:10},{c:1,e:9.999999}]);const n=limit(far);assert.ok(n.last>100000&&n.first===n.last+1);
+test('dates fixes : mêmes relevés, pente comparée et recalage vertical',()=>{
+ const s={...sim,mode:'fixed'};
+ const zero=surveillance(p,s,0), corrected=surveillance(p,s,2);
+ assert.deepEqual(zero.events.map(r=>r.c),[7,11,15]);assert.deepEqual(corrected.events.map(r=>r.c),[7,11,15]);
+ assert.ok(corrected.events.every(e=>e.type==='Programmé'));
+ near(zero.events[0].before,.22);near(corrected.events[0].before,.22+.1/3);
+ near(zero.events[0].jump,0);near(corrected.events[0].jump,4*.1/3);
+ near(corrected.events[0].after,.22+.1/7);
+ near(corrected.events[0].afterE,trueThickness(s,7)-p.u);
+ assert.equal(corrected.segments[0].at(-1).c,corrected.segments[1][0].c);
+});
+test('contrôle spécial anticipé, programme préservé et arrêt sans boucle',()=>{
+ const zero=surveillance(p,sim,0), adjusted=surveillance(p,sim,2);
+ assert.deepEqual([zero.events[0].c,zero.events[0].type],[7,'Programmé']);
+ assert.deepEqual([adjusted.events[0].c,adjusted.events[0].type],[6,'Spécial']);
+ assert.deepEqual([adjusted.events[1].c,adjusted.events[1].type],[7,'Programmé']);
+ assert.ok(adjusted.events.every((e,i,a)=>i===0||a[i-1].c<e.c));
+ assert.ok(adjusted.stop);assert.equal(surveillance({...p,min:9.36},sim,2).events.length,0);
+});
+test('incertitude sans erreur fictive obligatoire, vraie indépendante',()=>{
+ const fixed={...sim,mode:'fixed',noise:'alt'};const a=surveillance(p,fixed,0), b=surveillance(p,fixed,2);
+ assert.deepEqual(a.events.map(e=>e.e),b.events.map(e=>e.e));assert.equal(a.events[0].err,-.05);
+ const x=simulateCell(p,sim,.05,1,2), y=simulateCell(p,sim,.05,3,2);
+ near(x.vc,.32);near(y.vc,.22+.1/3);near(x.e0,y.e0);
+ near(trueThickness(sim,9),9.4-6*.22);
 });
