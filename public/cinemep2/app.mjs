@@ -5,7 +5,7 @@ const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n
 const palette={truth:'#246a51',zero:'#2165a4',chosen:'#a84821'};
 const defs=[['B','Dernier cycle court B','5'],['u','Incertitude u (mm)','0,05'],['k','Correction d’incertitude k','2',{0:'0',1:'1',2:'2'}],['min','Seuil minimal (mm)','8,41'],['method','Estimation','span',methods]];
 const studyDefs=[['annual','Cinétique vraie de dégradation (mm/an)','0,3'],['hours','Durée du cycle court (h)','8000'],['ratio','Ratio cycle long / cycle court','16/12'],['B','Bascule : dernier cycle court','5']];
-const equipmentDefs=[['initial','Épaisseur initiale (mm)','10'],['min','Épaisseur de calcul (mm)','8,41'],['shortGap','Périodicité en cycles courts','4'],['longGap','Périodicité en cycles longs','3']];
+const equipmentDefs=[['initial','Épaisseur initiale (mm)','10'],['min','Épaisseur de calcul (mm)','6'],['shortGap','Périodicité en cycles courts','4'],['longGap','Périodicité en cycles longs','3']];
 const surveillanceDefs=[['horizon','Nombre de cycles à simuler après N','12'],['noise','Erreur des relevés fictifs','zero',{zero:'Aucune erreur simulée',alt:'±u : alternance par cycle pair/impair',high:'Toujours +u',low:'Toujours −u'}],['mode','Calendrier de simulation','auto',{auto:'Programmés + spéciaux simulés',fixed:'Programmés uniquement (mêmes dates)'}]];
 const sims=[['ulo','u minimal (mm)','0'],['uhi','u maximal (mm)','0,25'],['xlo','X minimal','1'],['xhi','X maximal','12']];
 const init=d=>Object.fromEntries(d.map(([k,,v])=>[k,v]));
