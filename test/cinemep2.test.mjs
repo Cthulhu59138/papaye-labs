@@ -231,3 +231,12 @@ test('fin avant la bascule, seuil déjà atteint, pente nulle et horizon très l
  assert.ok(long.runs[0].events.length<=401);
  assert.match(long.runs[0].stop,/401 contrôles/);
 });
+
+import {wholeCycleTicks} from '../public/cinemep2/engine.mjs';
+test('graduations entières sur l’axe des cycles, même lorsque le seuil est fractionnaire',()=>{
+ assert.deepEqual(wholeCycleTicks(0,18),[0,4,8,12,16]);
+ assert.deepEqual(wholeCycleTicks(5,7),[5,6,7]);
+ const wide=wholeCycleTicks(12345678,12345701);
+ assert.ok(wide.every(c=>Number.isSafeInteger(c)&&c>=12345678&&c<=12345701));
+ assert.ok(wide.length>=2&&wide.length<=6);
+});

@@ -171,6 +171,15 @@ export function compareAssumptions(q,m){
  }));
 }
 
+// Repères d'axe uniquement : l'intersection reste à sa position fractionnaire.
+export function wholeCycleTicks(min,max){
+ const interval=Math.max(1,(max-min)/5);
+ const scale=10**Math.floor(Math.log10(interval));
+ const step=([1,2,4,5,10].find(n=>n*scale>=interval)??10)*scale;
+ const first=Math.ceil(min/step)*step;
+ return Array.from({length:6},(_,i)=>first+step*i).filter(c=>c>=min&&c<=max);
+}
+
 export const truthAt=(q,anchor,c)=>anchor.e-annualToShort(q.annual,q.hours)*equivalentCycles(anchor.c,c,q.B,q.ratio);
 export function programmedCycle(c,q){
  const short=c+q.shortGap;

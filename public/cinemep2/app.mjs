@@ -1,4 +1,4 @@
-import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,simulation,weightedLimit,monthlySurveillance} from './engine.mjs';
+import {number,validateStudy,generateReadings,compareAssumptions,annualToShort,simulation,weightedLimit,monthlySurveillance,wholeCycleTicks} from './engine.mjs';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=6)=>n===null||!Number.isFinite(n)?'Non défini':n!==0&&Math.abs(n)<10**(-d)?n.toExponential(3).replace('.',','):n.toLocaleString('fr-FR',{maximumFractionDigits:d});
@@ -33,11 +33,12 @@ function inputs(defs,s,target,kind){
 }
 const table=(cols,values,cls='')=>'<div class="scroll" tabindex="0" role="region" aria-label="Tableau défilant"><table class="'+cls+'"><thead><tr>'+cols.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+values.map(r=>'<tr>'+r.map(x=>'<td>'+esc(typeof x==='number'?fmt(x):x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const info=(title,value)=>'<div>'+esc(title)+'<strong>'+esc(value)+'</strong></div>';
-function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[],axes=null,transition=null,simulationStart=null,end=null,maxPoints=false}={}){
+function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[],axes=null,transition=null,simulationStart=null,end=null,maxPoints=false,wholeCycles=false}={}){
  const D=data.filter(x=>x.pts.some(p=>Number.isFinite(p.y))).sort((a,b)=>Number(Boolean(a.measured))-Number(Boolean(b.measured)));
  if(!D.length)return '<p>Aucune valeur définie pour les séries affichées.</p>';
  const P=D.flatMap(x=>x.pts.filter(p=>Number.isFinite(p.y))), X=P.map(p=>p.x), Y=P.map(p=>p.y);
  let x0=axes?.x0??Math.min(...X), x1=axes?.x1??Math.max(...X), y0=axes?.y0??Math.min(...Y,threshold??Infinity), y1=axes?.y1??Math.max(...Y,threshold??-Infinity);
+ if(wholeCycles)x1=Math.ceil(x1);
  if(x0===x1)x1=x0+1;
  const pad=(y1-y0)*.1||Math.max(Math.abs(y0)*.08,.025);y0-=pad;y1+=pad;
  const xx=v=>72+((v-x0)/(x1-x0))*641, yy=v=>265-((v-y0)/(y1-y0))*228;
@@ -46,7 +47,9 @@ function graph(data,xLabel,yLabel,{threshold=null,mark=null,zones=false,visits=[
  let inner='';
  if(end!==null&&end<x1)inner+='<rect x="'+xx(end)+'" y="37" width="'+(xx(x1)-xx(end))+'" height="228" fill="#f0f3f2"><title>Fin de la simulation pour ce scénario</title></rect>';
  if(zones){const split=Math.min(265,Math.max(37,yy(0)));inner+='<rect x="72" y="37" width="641" height="'+(split-37)+'" fill="#fae8d8"/><rect x="72" y="'+split+'" width="641" height="'+(265-split)+'" fill="#e1eff8"/>'}
- inner+=Array.from({length:5},(_,i)=>{const y=y0+(y1-y0)*i/4,x=x0+(x1-x0)*i/4;return '<line x1="72" y1="'+yy(y)+'" x2="713" y2="'+yy(y)+'" stroke="#99b5ae" opacity=".34"/><text x="65" text-anchor="end" y="'+(yy(y)+4)+'">'+esc(fmt(y,3))+'</text><text x="'+xx(x)+'" text-anchor="middle" y="286">'+esc(fmt(x,2))+'</text>'}).join('');
+ inner+=Array.from({length:5},(_,i)=>{const y=y0+(y1-y0)*i/4;return '<line x1="72" y1="'+yy(y)+'" x2="713" y2="'+yy(y)+'" stroke="#99b5ae" opacity=".34"/><text x="65" text-anchor="end" y="'+(yy(y)+4)+'">'+esc(fmt(y,3))+'</text>'}).join('');
+ const ticks=wholeCycles?wholeCycleTicks(x0,x1):Array.from({length:5},(_,i)=>x0+(x1-x0)*i/4);
+ inner+=ticks.map(x=>'<text class="x-tick" x="'+xx(x)+'" text-anchor="middle" y="286">'+esc(fmt(x,wholeCycles?0:2))+'</text>').join('');
  if(threshold!==null)inner+=tr(threshold,zones?'0':'Seuil','#754527');
  if(mark!==null&&mark>=x0&&mark<=x1)inner+='<line x1="'+xx(mark)+'" y1="37" x2="'+xx(mark)+'" y2="265" stroke="#602974" stroke-dasharray="4 4"/><text x="'+Math.min(626,Math.max(88,xx(mark)+5))+'" y="30">Dernier cycle : '+esc(fmt(mark,0))+'</text>';
  if(simulationStart!==null)inner+='<line class="simulation-start" data-start="'+simulationStart+'" x1="'+xx(simulationStart)+'" x2="'+xx(simulationStart)+'" y1="37" y2="265" stroke="#286763" stroke-width="1.5" stroke-dasharray="6 4"/><text x="'+Math.min(600,xx(simulationStart)+7)+'" y="35" class="phase-label">N · début de simulation</text>';
@@ -105,7 +108,7 @@ function displayAssumptions({errors,q,m}){
  out.innerHTML='<p>Trois vitesses en <strong>mm par cycle court équivalent</strong>. Départ commun : e<sub>N</sub> − u<sub>N</sub> = <strong>'+fmt(start)+' mm</strong>. Marge au seuil : '+fmt(start-q.min)+' mm.</p>'+
  '<div class="scroll" tabindex="0" role="region" aria-label="Comparaison des quatre hypothèses"><table><thead><tr>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+
  values.map((v,i)=>'<tr>'+v.map((x,j)=>'<td>'+((j===2&&scenarios[i].historical>=scenarios[i].recent)||(j===3&&scenarios[i].recent>=scenarios[i].historical)?'<strong class="governing">'+render(x)+'</strong>':render(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
- '<p class="muted">Les cycles affichés sont réels et entiers, sans recalage intermédiaire. Une pente nulle ou négative ne permet pas de déduire une durée finie et doit être interprétée. Les périodicités n’interviennent que dans la surveillance simulée.</p>';
+ '<p class="muted">La pente divise la perte mesurée par le nombre de cycles courts équivalents entre les visites (1 par cycle court, ratio par cycle long). Avec majoration, on ajoute les incertitudes des deux relevés à la perte. Un cycle long plus long augmente le dénominateur, sans changer les mesures. Les cycles calculés sont entiers, sans recalage intermédiaire. Une pente nulle ou négative ne permet pas de déduire une durée finie et doit être interprétée. Les périodicités n’interviennent que dans la surveillance simulée.</p>';
  buttons(out,[columns,...values],'hypotheses');
 }
 function finishSummary(result,x,unit,horizon){
@@ -144,7 +147,7 @@ function renderSurveillance(q,z,m){
  out.innerHTML='<p><strong>'+fmt(z.v)+' mm/an</strong> de perte pour la référence simulée. Les trois visites alimentent l’estimation des pentes. Les relevés futurs utilisent l’incertitude de N et le ratio libre. La périodicité du prochain contrôle est celle des cycles courts si leur cadence place le contrôle au plus tard à la bascule ; sinon, celle des cycles longs, sans programmer avant le premier cycle long.</p>'+
  (z.mode==='auto'?'<p>Si le contrôle prévu est au-delà du dernier cycle dans le seuil, le modèle place un contrôle spécial à ce dernier cycle. Le cycle programmé suivant ne bouge pas. Si aucun cycle supplémentaire n’est calculé, le scénario s’arrête. Cette règle est fictive, pas une échéance recommandée.</p>':'<p>Cycles de contrôle identiques pour les deux scénarios : ce mode isole l’effet de la majoration sur la pente et le recalage. Un contrôle simulé peut se situer après le franchissement.</p>')+
  '<div class="summary">'+info('Pente brute',stats(zero))+info('Pente majorée',stats(chosen))+'</div>'+anchorSummary(anchor)+rateSummary(result.runs,fmt(q.ratio,6))+'<p><strong>'+esc(finishSummary(result,result.end,'cycle',z.horizon))+'</strong></p>'+graphLegend+
- graph(lines,'Numéro absolu de cycle','Épaisseur (mm)',{threshold:q.min,visits,simulationStart:anchor.c})+
+ graph(lines,'Numéro absolu de cycle','Épaisseur (mm)',{threshold:q.min,visits,simulationStart:anchor.c,wholeCycles:true})+
  [zero,chosen].filter(r=>r?.stop).map(r=>'<p class="error">'+(r.k?'Pente majorée':'Pente brute')+' · cycle '+r.end+' : '+esc(r.stop)+'</p>').join('')+
  (events.length?table(cols,events.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]))):'<p>Aucun contrôle simulé sur cet horizon.</p>');
  if(events.length)buttons(out,[cols,...events],'surveillance');footprint(out);
