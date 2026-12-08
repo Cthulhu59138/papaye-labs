@@ -1,0 +1,1906 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulateur CMC à un point. Comparez les dépassements et les mois perdus sur des cartes calculées en direct.">
+  <title>CMC · Simulateur de heatmaps</title>
+  <style>
+:root {
+    color-scheme: light;
+    --ink: #142a38;
+    --muted: #4a6374;
+    --line: #d7e3e7;
+    --soft: #edf4f5;
+    --page: #f2f7f8;
+    --paper: #fff;
+    --accent: #006a70;
+    --accent-dark: #005057;
+    --risk: #2d65a6;
+    --loss: #bb4c52;
+    font: 16px/1.45 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--page); }
+button, input, select { font: inherit; }
+button, select, summary { cursor: pointer; }
+:focus-visible { outline: 3px solid #148c93; outline-offset: 3px; }
+.topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: .8rem clamp(1rem, 3vw, 2rem); min-height: 4.25rem;
+    background: #102b38; color: #fff;
+}
+.brand, .exports { display: flex; align-items: center; gap: .75rem; }
+.brand { font-weight: 720; letter-spacing: -.025em; white-space: nowrap; }
+.brand-mark { display: grid; grid-template-columns: repeat(2, 8px); gap: 2px; padding: 6px; border: 1px solid #4f8590; border-radius: 6px; }
+.brand-mark i { width: 8px; height: 8px; background: #9ee0d8; border-radius: 1px; }
+.brand-mark i:nth-child(2) { background: #57a3ad; }
+.brand-mark i:nth-child(3) { background: #42808e; }
+.brand-mark i:nth-child(4) { background: #eabe83; }
+.brand-separator { height: 1rem; width: 1px; background: #55727e; }
+.brand-context { color: #ccdde4; font-weight: 450; font-size: .88rem; letter-spacing: 0; }
+.button {
+    padding: .57rem .8rem; border-radius: .55rem; border: 1px solid var(--line);
+    font-size: .875rem; font-weight: 650; color: var(--ink); background: #fff;
+    min-height: 2.45rem;
+}
+.button:hover:not(:disabled) { background: #e8f4f4; border-color: #9bb9bd; }
+.button:disabled { opacity: .46; cursor: default; }
+.topbar .quiet { background: #173a48; border-color: #3b5f6b; color: #f4fbfc; }
+.topbar .quiet:hover:not(:disabled) { color: #16323a; }
+.button.primary { color: #fff; background: var(--accent); border: 1px solid var(--accent); }
+.button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+.workbench { display: grid; grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr); min-height: calc(100vh - 4.25rem); }
+.settings { background: var(--paper); border-right: 1px solid var(--line); padding: 1.35rem 1.2rem 1.5rem; }
+.settings-title h1 { font-size: 1.6rem; line-height: 1.15; margin: 0; letter-spacing: -.045em; }
+.settings-title p { margin: .36rem 0 0; color: var(--muted); font-size: .88rem; }
+.setup-group { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: 1.1rem; }
+.setup-group h2 { font-size: .97rem; margin: 0 0 .58rem; font-weight: 750; }
+.group-title { display: flex; justify-content: space-between; align-items: baseline; gap: .3rem; }
+.group-title .presets { display: flex; gap: .55rem; }
+.text-button { border: 0; background: none; padding: .2rem .05rem; color: var(--accent-dark); text-decoration: underline; text-underline-offset: .15em; font-size: .79rem; white-space: nowrap; }
+label, legend { display: block; font-size: .85rem; font-weight: 620; }
+input:not([type=checkbox]), select {
+    display: block; width: 100%; padding: .49rem .55rem; margin-top: .28rem;
+    background: #fff; color: var(--ink); border: 1px solid #bacbd1; border-radius: .43rem;
+    font-size: .9rem; min-width: 0; min-height: 2.45rem;
+}
+select { appearance: none; padding-right: 1.65rem; background: #fff linear-gradient(45deg, transparent 50%, #496575 50%) calc(100% - 13px) 52% / 5px 5px no-repeat; background-image: linear-gradient(45deg,transparent 50%,#496575 50%),linear-gradient(135deg,#496575 50%,transparent 50%); background-position: calc(100% - 13px) 52%, calc(100% - 8px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+.hint { color: var(--muted); font-size: .78rem; margin: .35rem 0 .55rem; }
+.horizon-fields { display: grid; grid-template-columns: 1fr 4.5rem; gap: .5rem; }
+.horizon-fields:has([hidden]) { grid-template-columns: 1fr; }
+.spaced { margin-top: .65rem; }
+.checkbox { display: flex; gap: .48rem; align-items: flex-start; margin-top: .65rem; }
+.checkbox input { margin-top: .21rem; accent-color: var(--accent); }
+fieldset { padding: 0; border: 0; margin: .2rem 0 .58rem; }
+legend { padding: 0; margin-bottom: .28rem; }
+small { color: var(--muted); font-size: .76em; font-weight: 500; }
+.triple, .two-fields { display: grid; gap: .43rem; }
+.triple { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.triple label { color: var(--muted); font-size: .78rem; }
+.mesh-table, .mesh-points { display: grid; grid-template-columns: 2rem repeat(2, minmax(0, 1fr)); gap: .3rem .44rem; align-items: center; }
+.mesh-table > span { color: var(--muted); font-size: .78rem; }
+.mesh-points { grid-column: 1 / -1; max-height: 15rem; overflow: auto; padding: 0 .1rem .15rem; }
+.mesh-points span { color: var(--muted); font-size: .83rem; font-weight: 650; }
+.mesh-points input:not([type=checkbox]) { min-height: 2.1rem; margin: 0; padding: .37rem .43rem; }
+.field-stack { display: grid; gap: .5rem; margin: .56rem 0; }
+.workload { color: #255662; background: #eaf5f5; padding: .55rem .65rem; border-radius: .45rem; }
+details { margin: .4rem 0 0; color: var(--muted); }
+summary { color: #225460; font-size: .84rem; font-weight: 650; }
+.readme p { font-size: .93rem; max-width: 72ch; }
+.actions { display: grid; grid-template-columns: 1fr auto auto; gap: .38rem; margin-top: 1.05rem; }
+.error { grid-column: 1 / -1; color: #a12535; font-size: .84rem; margin: .1rem 0 0; }
+.results { min-width: 0; padding: 1.35rem clamp(.8rem, 2.4vw, 2.1rem) 2rem; }
+.results-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.results-head h2 { font-size: clamp(1.45rem, 2.65vw, 2.3rem); line-height: 1.07; letter-spacing: -.055em; margin: 0; }
+.result-context { color: var(--muted); margin: .5rem 0 0; font-size: .91rem; }
+.status { color: #145d63; background: #dcefed; border: 1px solid #c1e1dc; border-radius: 1.5rem; padding: .35rem .7rem; font-weight: 700; font-size: .82rem; white-space: nowrap; }
+.status[data-state="error"] { color: #a12535; background: #fff0ef; border-color: #efc3c4; }
+.progress-card { background: #fff; border: 1px solid var(--line); border-radius: .75rem; margin-top: 1rem; padding: .72rem .9rem .65rem; }
+.progress-copy, .progress-info { display: flex; justify-content: space-between; gap: .55rem; align-items: baseline; }
+.progress-copy { font-size: .89rem; font-weight: 680; }
+.progress-info { color: var(--muted); font-size: .77rem; }
+progress { appearance: none; width: 100%; height: .42rem; display: block; margin: .6rem 0 .44rem; border: 0; border-radius: 1rem; background: #e1ecee; }
+progress::-webkit-progress-bar { background: #e1ecee; border-radius: 1rem; }
+progress::-webkit-progress-value { background: #138b8d; border-radius: 1rem; transition: width 180ms; }
+progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
+.display-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; margin: .9rem 0 .6rem; }
+.column-key { display: flex; gap: .38rem; align-items: center; color: var(--muted); font-size: .84rem; }
+.column-key a { color: var(--accent-dark); text-underline-offset: .15em; }
+.key-dot { width: .56rem; height: .56rem; border-radius: .1rem; display: inline-block; }
+.risk-key { background: var(--risk); }
+.loss-key { background: var(--loss); margin-left: .43rem; }
+.delta-key { background: linear-gradient(90deg, #2d65a6 50%, #bb4c52 50%); margin-left: .43rem; }
+.display-controls label { display: flex; align-items: center; gap: .4rem; }
+.display-controls select { margin: 0; width: auto; font-size: .82rem; min-height: 2.1rem; }
+.charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; align-items: start; }
+.chart-card { padding: .78rem .75rem .68rem; border: 1px solid var(--line); border-radius: .75rem; background: #fff; min-width: 0; }
+.chart-card h3 { margin: 0; font-size: .94rem; font-weight: 740; display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+.arm-tag { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: .39rem; background: #e2eff1; color: #25535d; font-size: .86rem; }
+.chart-title-detail { font-weight: 470; color: var(--muted); font-size: .79rem; }
+.plot {
+    display: grid; grid-template-columns: 1.16rem 2.35rem minmax(0, 1fr) 4.2rem;
+    grid-template-areas: "ytitle yticks surface colors" ". . xticks ." ". . xtitle .";
+    padding-top: 1.02rem; position: relative;
+}
+.surface { grid-area: surface; width: 100%; position: relative; background: #f8fbfc; border: 1px solid #aebfc6; aspect-ratio: 1.61; min-height: 8.5rem; }
+.surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; image-rendering: pixelated; }
+.surface .selection { position: absolute; pointer-events: none; border: 1px solid #102630; box-shadow: 0 0 0 1px #fff; z-index: 1; min-height: 3px; min-width: 3px; }
+.axis-y { grid-area: yticks; position: relative; }
+.axis-x { grid-area: xticks; position: relative; height: 1.24rem; }
+.axis-y span, .axis-x span, .scale-tick, .scale-unit { color: var(--muted); font-size: .72rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.axis-y span { position: absolute; right: .37rem; transform: translateY(-50%); }
+.axis-y span::after { content: ''; position: absolute; width: .26rem; border-top: 1px solid #7e9aa4; top: 50%; left: calc(100% + .12rem); }
+.axis-x span { position: absolute; top: .22rem; transform: translateX(-50%); }
+.axis-x span::before { content: ''; position: absolute; height: .19rem; border-left: 1px solid #7e9aa4; bottom: 100%; left: 50%; }
+.axis-title-x, .axis-title-y { color: var(--ink); font-size: .76rem; font-weight: 650; }
+.axis-title-x { grid-area: xtitle; text-align: center; white-space: nowrap; }
+.axis-title-y { grid-area: ytitle; align-self: center; justify-self: center; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.colorbar { grid-area: colors; align-self: stretch; position: relative; margin-left: .62rem; }
+.scale-gradient { position: absolute; inset: 0 auto 0 0; width: .64rem; border-radius: .16rem; border: 1px solid #7694a0; }
+.scale-tick { position: absolute; left: 1.04rem; transform: translateY(-50%); line-height: 1; }
+.scale-tick::before { content: ''; position: absolute; width: .32rem; border-top: 1px solid #7e9aa4; top: 50%; right: calc(100% + .11rem); }
+.scale-unit { position: absolute; left: 0; top: -1.02rem; font-weight: 650; }
+.legend { display: flex; flex-wrap: wrap; gap: .2rem .52rem; margin: .52rem 0 0; color: var(--muted); font-size: .71rem; }
+.legend span { display: inline-flex; gap: .23rem; align-items: center; }
+.legend i { display: inline-block; width: .65rem; height: .65rem; border: 1px solid #b2bfc3; border-radius: 2px; }
+.delta-card { grid-column: 1 / -1; }
+.delta-card .surface { aspect-ratio: 2.7; }
+.delta-controls { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .25rem .8rem; }
+.delta-controls p { color: var(--muted); margin: .25rem 0 0; font-size: .8rem; }
+.delta-controls label { display: flex; align-items: center; gap: .4rem; }
+.delta-controls select { margin: 0; width: auto; font-size: .81rem; min-height: 2rem; }
+.cell-panel { background: #fff; border: 1px solid var(--line); padding: .75rem .9rem; border-radius: .75rem; margin-top: .8rem; overflow: auto; }
+.cell-panel h3 { font-size: .99rem; margin: 0; }
+.cell-panel p { margin: .24rem 0; color: var(--muted); font-size: .88rem; }
+.cell-panel table { font-size: .85rem; width: 100%; border-collapse: collapse; text-align: left; min-width: 27rem; margin-top: .35rem; }
+.cell-panel th, .cell-panel td { padding: .27rem .5rem; border-bottom: 1px solid var(--line); }
+.readme { margin-top: .75rem; padding: .55rem .15rem; }
+.mobile-jump { display: none; }
+[hidden] { display: none !important; }
+@media (min-width: 1550px) {
+    .workbench { max-width: 1600px; margin: auto; }
+}
+@media (max-width: 930px) {
+    .workbench { grid-template-columns: minmax(16rem,17rem) minmax(0,1fr); }
+    .settings { padding: 1rem .85rem; }
+    .chart-title-detail { display: none; }
+    .charts { grid-template-columns: minmax(0, 1fr); }
+    .plot { grid-template-columns: 1.05rem 2.0rem minmax(0, 1fr) 3.8rem; }
+    .colorbar { margin-left: .44rem; }
+}
+@media (max-width: 680px) {
+    .topbar { flex-wrap: wrap; min-height: 3.65rem; padding: .65rem .85rem; }
+    .brand-context, .brand-separator { display: none; }
+    .exports { gap: .36rem; }
+    .workbench { display: block; }
+    .settings { border: 0; border-bottom: 1px solid var(--line); padding: .95rem .85rem; }
+    .results { padding: 1.05rem .65rem 1.45rem; }
+    .charts { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+    .chart-card { padding: .65rem .52rem .7rem; }
+    .chart-card h3 { font-size: .89rem; gap: .3rem; }
+    .arm-tag { width: 1.4rem; height: 1.4rem; font-size: .75rem; }
+    .display-controls label { width: 100%; flex-direction: column; align-items: flex-start; gap: .24rem; }
+    .display-controls select { width: 100%; }
+    .plot { grid-template-columns: 1.1rem 2.08rem minmax(0, 1fr) 4.05rem; }
+    .axis-x .minor-tick, .axis-y .minor-tick { display: none; }
+    .surface, .delta-card .surface { aspect-ratio: 1.48; min-height: 9.5rem; }
+    .mobile-jump { display: inline-block; margin-top: .54rem; color: var(--accent-dark); font-size: .85rem; text-underline-offset: .15em; }
+}
+
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>CineMonteCarlo</span>
+      <span class="brand-separator"></span>
+      <span class="brand-context">Simulation à un point</span>
+    </div>
+    <div class="exports">
+      <button type="button" class="button quiet" id="export-csv" disabled>Exporter CSV</button>
+      <button type="button" class="button quiet" id="export-png" disabled>Exporter PNG</button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <aside class="settings" aria-label="Paramètres du calcul" id="reglages">
+      <form id="parameters" novalidate>
+        <div class="settings-title">
+          <h1>Simulateur CMC</h1>
+          <p>Étude de marge et de cinétique</p>
+        </div>
+
+        <section class="setup-group">
+          <h2>Scénario</h2>
+          <label for="scenario">Calendrier futur</label>
+          <select id="scenario">
+            <option value="long20">20 mois réels constants</option>
+            <option value="long16">16 mois réels constants</option>
+            <option value="long18">18 mois réels constants</option>
+            <option value="mix18f">Bascule 18 mois · Achever</option>
+            <option value="mix18a">Bascule 18 mois · Appliquer</option>
+            <option value="mix20f">Bascule 20 mois · Achever</option>
+            <option value="mix20a">Bascule 20 mois · Appliquer</option>
+            <option value="custom">Calendrier personnalisé</option>
+          </select>
+          <p class="hint" id="calendar-summary"></p>
+          <details id="calendar-details">
+            <summary>Durées, cadence et relevés passés</summary>
+            <p class="hint">Sépare les durées par des espaces. Les séquences répétées commencent après les cycles initiaux.</p>
+            <div class="field-stack">
+              <label>Durées réelles répétées (mois)<input id="real-pattern" type="text" value="20"></label>
+              <label>Durées nominales répétées (mois)<input id="nom-pattern" type="text" value="16"></label>
+              <label>Cycles réels initiaux (mois)<input id="real-prefix" type="text" placeholder="Facultatif"></label>
+              <label>Cycles nominaux initiaux (mois)<input id="nom-prefix" type="text" placeholder="Facultatif"></label>
+              <div class="two-fields">
+                <label>1er programmé <small>rang</small><input inputmode="numeric" id="first" value="3"></label>
+                <label>Cadence <small>cycles</small><input inputmode="numeric" id="period" value="3"></label>
+              </div>
+              <div class="two-fields">
+                <label>Relevé initial <small>mois avant N</small><input inputmode="decimal" id="initial" value="108"></label>
+                <label>Relevé précédent <small>mois avant N</small><input inputmode="decimal" id="previous" value="60"></label>
+              </div>
+            </div>
+          </details>
+          <label for="window-type" class="spaced">Horizon d’observation</label>
+          <div class="horizon-fields">
+            <select id="window-type">
+              <option value="cycles">En cycles</option>
+              <option value="months">En mois</option>
+              <option value="extended">Après le seuil vrai</option>
+            </select>
+            <input id="window-limit" inputmode="decimal" aria-label="Durée de la fenêtre" value="12">
+          </div>
+          <label class="checkbox"><input type="checkbox" id="specials" checked> Surveillances spéciales autorisées</label>
+        </section>
+
+        <section class="setup-group">
+          <h2>Maillage</h2>
+          <label for="mesh-size">Nombre de points<input id="mesh-size" type="number" min="1" max="32" step="1" value="1"></label>
+          <p class="hint" id="mesh-summary">P1 suit la marge et la cinétique de chaque case.</p>
+          <div id="mesh-parameters" hidden>
+            <p class="hint">Pour chaque point ajouté, indique l’écart de marge à P1 et le facteur multiplicatif de sa cinétique.</p>
+            <div class="mesh-table">
+              <span>Point</span><span>Écart (mm)</span><span>Facteur</span>
+              <div id="mesh-points" class="mesh-points"></div>
+            </div>
+            <label class="spaced" for="mesh-correlation">Corrélation des erreurs à une visite<input id="mesh-correlation" inputmode="decimal" value="0"></label>
+            <p class="hint">0 pour des erreurs indépendantes, 1 pour la même erreur sur tous les points.</p>
+          </div>
+        </section>
+
+        <section class="setup-group">
+          <div class="group-title">
+            <h2>Grille de simulation</h2>
+            <div class="presets">
+              <button type="button" id="pilot" class="text-button">Pilote</button>
+              <button type="button" id="fine" class="text-button">Grille fine</button>
+            </div>
+          </div>
+          <fieldset>
+            <legend>Cinétique vraie <small>mm/an</small></legend>
+            <div class="triple">
+              <label>Min<input id="rate-min" inputmode="decimal" value="0,010"></label>
+              <label>Max<input id="rate-max" inputmode="decimal" value="0,150"></label>
+              <label>Pas<input id="rate-step" inputmode="decimal" value="0,005"></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Marge vraie à N <small>mm</small></legend>
+            <div class="triple">
+              <label>Min<input id="margin-min" inputmode="decimal" value="0,25"></label>
+              <label>Max<input id="margin-max" inputmode="decimal" value="2,00"></label>
+              <label>Pas<input id="margin-step" inputmode="decimal" value="0,05"></label>
+            </div>
+          </fieldset>
+          <label class="spaced" for="draws">Tirages par case<input id="draws" inputmode="numeric" value="1000"></label>
+          <p class="hint workload" id="workload" aria-live="polite"></p>
+        </section>
+
+        <section class="setup-group">
+          <h2>Incertitude de mesure</h2>
+          <div class="two-fields">
+            <label>Minoration u <small>mm</small><input id="uncertainty" inputmode="decimal" value="0,25"></label>
+            <label>Écart-type σ <small>mm</small><input id="sigma" inputmode="decimal" value="0,125"></label>
+          </div>
+          <label for="noise-law" class="spaced">Distribution du bruit</label>
+          <select id="noise-law">
+            <option value="normal">Normale (gaussienne)</option>
+            <option value="uniform">Uniforme</option>
+            <option value="triangular">Triangulaire symétrique</option>
+          </select>
+          <p class="hint" id="noise-summary"></p>
+          <details>
+            <summary>Seuil d’épaisseur et graine</summary>
+            <div class="field-stack">
+              <div class="two-fields">
+                <label>Seuil d’épaisseur <small>mm</small><input id="threshold" inputmode="decimal" value="6"></label>
+                <label>Graine<input id="seed" inputmode="numeric" value="20261208"></label>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <div class="actions">
+          <button type="submit" class="button primary" id="run">Lancer le calcul</button>
+          <button type="button" class="button quiet" id="pause" disabled>Pause</button>
+          <button type="button" class="button quiet stop" id="stop" disabled>Arrêter</button>
+          <p class="error" id="error" role="alert" hidden></p>
+        </div>
+        <a class="mobile-jump" href="#cartes">Voir les cartes</a>
+      </form>
+    </aside>
+
+    <section class="results" id="cartes" aria-labelledby="results-title">
+      <div class="results-head">
+        <div>
+          <h2 id="results-title">Dépassement et mois perdus</h2>
+          <p class="result-context" id="result-context">Grille de simulation à un point</p>
+        </div>
+        <span class="status" id="status">Prêt</span>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-copy">
+          <span id="progress-label">Aucun tirage</span>
+          <span id="progress-pct">0 %</span>
+        </div>
+        <progress id="progress" max="1" value="0" aria-label="Progression des tirages"></progress>
+        <div class="progress-info">
+          <span id="coverage">0 case calculée</span>
+          <span id="runtime"></span>
+        </div>
+        <a class="mobile-jump" href="#reglages">Retour aux réglages</a>
+      </div>
+
+      <div class="display-controls">
+        <div class="column-key"><span class="key-dot risk-key"></span>Dépassement <span class="key-dot loss-key"></span>Mois perdus <span class="key-dot delta-key"></span><a href="#ecart">Écart B − A</a></div>
+        <label for="month-mode">Décompte des mois
+          <select id="month-mode">
+            <option value="full">Jusqu’à la dernière fin admissible</option>
+            <option value="window">Borné à la fenêtre</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="charts">
+        <article class="chart-card" data-arm="0" data-metric="risk"></article>
+        <article class="chart-card" data-arm="0" data-metric="months"></article>
+        <article class="chart-card" data-arm="1" data-metric="risk"></article>
+        <article class="chart-card" data-arm="1" data-metric="months"></article>
+        <article class="chart-card delta-card" id="ecart" data-metric="delta"></article>
+      </div>
+
+      <aside class="cell-panel" id="cell-panel" aria-live="polite">
+        <h3>Détail d’une case</h3>
+        <p>Sélectionne une case pour afficher les résultats des deux règles.</p>
+      </aside>
+
+      <details class="readme">
+        <summary>Lire les cartes et leurs limites</summary>
+        <p>Le taux de dépassement est rapporté aux tirages effectivement réalisés. Une fin de cycle autorisée dépasse le seuil si elle survient strictement après la date vraie du seuil et dans la fenêtre. A retient la plus grande des deux pentes brutes. B ajoute 2u aux pertes avant de calculer les pentes. Un spécial peut être placé avant le prochain programmé sans déplacer cette échéance.</p>
+        <p>Les mois perdus vont du refus à la dernière fin de cycle réelle encore admissible. La moyenne est calculée parmi les refus, y compris ceux qui laissent zéro mois. La lecture bornée s’arrête à la dernière fin de cycle admissible dans la fenêtre. Les cases blanches sont en attente de tirages. Le gris indique une impossibilité de dépassement dans la fenêtre à gauche, ou aucun refus observé à droite.</p>
+        <p>La carte B − A soustrait par défaut les moyennes des deux cartes de mois perdus. Une case grise signifie que l’une des règles n’a aucun refus observé. La lecture par histoire donne l’écart apparié sur tous les tirages, avec zéro mois perdu en l’absence de refus.</p>
+        <p>En mode maillage, tous les points sont mesurés à chaque visite. La règle combine le relevé minimal minoré et la pente maximale calculée sur les variations des mêmes points. Le premier point vrai qui atteint le seuil détermine la limite admissible du maillage.</p>
+        <p>La perte vraie est linéaire. La minoration u est appliquée au dernier relevé et la règle B majore les pertes de 2u. L’écart-type σ règle la dispersion du bruit simulé, pour les trois distributions. Les erreurs sont centrées et indépendantes entre visites. Pour les lois bornées, une visite partage une même erreur sur le maillage avec la probabilité choisie pour la corrélation. Aux autres visites, les erreurs des points sont indépendantes.</p>
+        <p>Les barres verticales indiquent les valeurs des couleurs. Les graduations suivent une échelle non linéaire pour mieux distinguer les petites valeurs. Les cartes A et B d’un même indicateur utilisent la même échelle.</p>
+        <p>Les mêmes tirages sont utilisés pour A et B. Une même graine reproduit les résultats dans cet outil. Le générateur du navigateur est distinct de celui de l’atlas calculé en C++.</p>
+      </details>
+    </section>
+  </main>
+<script type="text/plain" id="embedded-worker">
+'use strict';
+
+const CMC = (() => {
+    const EPS = 1e-9;
+    const METRICS = 4;
+    const CELL_STRIDE = METRICS * 2;
+    const PRESETS = {
+        long20: { label: '20 mois réels', real: [20], first: 3 },
+        long16: { label: '16 mois réels', real: [16], first: 3 },
+        long18: { label: '18 mois réels', real: [18], first: 3 },
+        mix18f: { label: '18 mois · Achever', real: [18], short: true, first: 4 },
+        mix18a: { label: '18 mois · Appliquer', real: [18], short: true, first: 3 },
+        mix20f: { label: '20 mois · Achever', real: [20], short: true, first: 4 },
+        mix20a: { label: '20 mois · Appliquer', real: [20], short: true, first: 3 },
+    };
+
+    function preset(key) {
+        const p = PRESETS[key];
+        return {
+            real: [...p.real], nominal: [16], prefixReal: p.short ? [12, 12] : [],
+            prefixNominal: p.short ? [12, 12] : [], first: p.first, period: 3,
+            history: p.short ? [-96, -48] : [-108, -60],
+        };
+    }
+
+    function upperBound(values, limit) {
+        let start = 0;
+        let end = values.length;
+        while (start < end) {
+            const middle = (start + end) >>> 1;
+            if (values[middle] <= limit + EPS) start = middle + 1;
+            else end = middle;
+        }
+        return start;
+    }
+
+    function durationAt(sequence, prefix, rank) {
+        return rank < prefix.length ? prefix[rank] : sequence[(rank - prefix.length) % sequence.length];
+    }
+
+    function calendar(config) {
+        const scenario = config.scenario;
+        const maxTrueTime = config.margins.at(-1) / config.rates[0] * 12;
+        const lastMonth = Math.max(maxTrueTime, config.window.type === 'months' ? config.window.value : 0);
+        const minimumRank = config.window.type === 'cycles' ? config.window.value : 0;
+        const actual = [0];
+        const nominal = [0];
+        const targets = [];
+        const minExtra = Math.max(scenario.first, scenario.period) + 1;
+        let finalRank = Infinity;
+        let next = scenario.first;
+
+        for (let rank = 0; rank <= finalRank; rank++) {
+            if (rank > 30000) throw new RangeError('Le calendrier dépasse 30 000 cycles. Réduisez la fenêtre ou augmentez la cinétique minimale.');
+            if (rank === next) next += scenario.period;
+            targets.push(next);
+            if (finalRank === Infinity && rank >= minimumRank && actual[rank] > lastMonth + EPS) finalRank = rank + minExtra;
+            if (rank === finalRank) break;
+            actual.push(actual[rank] + durationAt(scenario.real, scenario.prefixReal, rank));
+            nominal.push(nominal[rank] + durationAt(scenario.nominal, scenario.prefixNominal, rank));
+        }
+        return { actual, nominal, targets, history: scenario.history };
+    }
+
+    function cell(config, cal, rate, margin) {
+        const points = [{ rate, margin }];
+        let trueTime = 12 * margin / rate;
+        let limitingPoint = 1;
+        for (const profile of config.mesh?.additional ?? []) {
+            const point = { rate: rate * profile.factor, margin: margin + profile.offset };
+            const thresholdTime = point.rate > 0 ? 12 * Math.max(0, point.margin) / point.rate : Infinity;
+            points.push(point);
+            if (thresholdTime < trueTime - EPS) {
+                trueTime = thresholdTime;
+                limitingPoint = points.length;
+            }
+        }
+        const safeRank = upperBound(cal.actual, trueTime) - 1;
+        let limit;
+        if (config.window.type === 'cycles') limit = cal.actual[config.window.value];
+        else if (config.window.type === 'months') limit = config.window.value;
+        else limit = cal.actual[cal.targets[safeRank]];
+        const safeTime = cal.actual[safeRank];
+        const safeInWindow = cal.actual[upperBound(cal.actual, Math.min(trueTime, limit)) - 1];
+        return { rate, margin, points, limitingPoint, trueTime, limit, safeTime, safeInWindow,
+            exposed: cal.actual[safeRank + 1] <= limit + EPS, firstPast: cal.actual[safeRank + 1] };
+    }
+
+    function nextRank(config, cal, rank, start, estimated) {
+        if (estimated <= EPS || start < config.threshold - EPS) return -1;
+        const target = cal.targets[rank];
+        const earliest = config.specials ? rank + 1 : target;
+        for (let candidate = target; candidate >= earliest; candidate--) {
+            const projected = start - estimated * (cal.nominal[candidate] - cal.nominal[rank]) / 12;
+            if (projected >= config.threshold - EPS) return candidate;
+        }
+        return -1;
+    }
+
+    function finishes(cal, truth, accepted, now, output, offset) {
+        if (accepted < 0) {
+            output[offset + 1]++;
+            output[offset + 2] += Math.max(0, truth.safeTime - now);
+            output[offset + 3] += Math.max(0, truth.safeInWindow - now);
+            return true;
+        }
+        const destination = cal.actual[accepted];
+        if (destination > truth.limit + EPS) return true;
+        if (destination <= truth.trueTime + EPS) return false;
+        output[offset]++;
+        return true;
+    }
+
+    function decision(config, cal, truth, noise, allowance, output, offset) {
+        let rank = 0;
+        const [initialTime, previousTime] = cal.history;
+        let previousDate = previousTime;
+        const read = (time, index) => config.threshold + truth.margin - truth.rate * time / 12 + config.sigma * noise.get(index);
+        const initial = read(initialTime, 0);
+        let previous = read(previousTime, 1);
+        while (cal.actual[rank] < truth.limit - EPS) {
+            const now = cal.actual[rank];
+            const current = read(now, rank + 2);
+            const old = (initial - current + allowance) * 12 / (now - initialTime);
+            const recent = (previous - current + allowance) * 12 / (now - previousDate);
+            const accepted = nextRank(config, cal, rank, current - config.u, Math.max(old, recent));
+            if (finishes(cal, truth, accepted, now, output, offset)) return;
+            previousDate = now;
+            previous = current;
+            rank = accepted;
+        }
+    }
+
+    function workspace(points) {
+        return {
+            initial: new Float64Array(points),
+            previous: new Float64Array(points),
+            current: new Float64Array(points),
+        };
+    }
+
+    function decisionMesh(config, cal, truth, noise, allowance, output, offset, scratch) {
+        const [initialTime, previousTime] = cal.history;
+        const { initial } = scratch;
+        let { previous, current } = scratch;
+        const { points } = truth;
+        const read = (point, time, index) => {
+            const p = points[point];
+            return config.threshold + p.margin - p.rate * time / 12 + config.sigma * noise.get(point, index);
+        };
+        for (let point = 0; point < points.length; point++) {
+            initial[point] = read(point, initialTime, 0);
+            previous[point] = read(point, previousTime, 1);
+        }
+        let rank = 0;
+        let previousDate = previousTime;
+        while (cal.actual[rank] < truth.limit - EPS) {
+            const now = cal.actual[rank];
+            let min = Infinity;
+            let maxRate = -Infinity;
+            for (let point = 0; point < points.length; point++) {
+                const raw = read(point, now, rank + 2);
+                current[point] = raw;
+                const old = (initial[point] - raw + allowance) * 12 / (now - initialTime);
+                const recent = (previous[point] - raw + allowance) * 12 / (now - previousDate);
+                min = Math.min(min, raw);
+                maxRate = Math.max(maxRate, old, recent);
+            }
+            const accepted = nextRank(config, cal, rank, min - config.u, maxRate);
+            if (finishes(cal, truth, accepted, now, output, offset)) return;
+            previousDate = now;
+            [previous, current] = [current, previous];
+            rank = accepted;
+        }
+    }
+
+    function hash(word) {
+        word = Math.imul(word ^ (word >>> 16), 0x7feb352d);
+        word = Math.imul(word ^ (word >>> 15), 0x846ca68b);
+        return (word ^ (word >>> 16)) >>> 0;
+    }
+
+    function coordinateKey(value) {
+        return (value >>> 0) ^ hash(Math.floor(value / 4294967296));
+    }
+
+    class PairedNoise {
+        constructor(capacity, law = 'normal') {
+            this.values = new Float64Array(capacity + 2);
+            this.law = law;
+        }
+
+        reset(seed, rateKey, marginKey, index) {
+            this.a = hash(rateKey ^ seed ^ 0x1af17631);
+            this.b = hash(marginKey ^ seed ^ 0xcb1ab31f);
+            this.c = hash(index ^ rateKey ^ marginKey ^ 0x7f4a7c15);
+            this.d = hash(index ^ seed ^ 0x40b34cef);
+            this.filled = 0;
+        }
+
+        uniform() {
+            const next = (((this.a + this.b) | 0) + this.d) | 0;
+            this.d = (this.d + 1) | 0;
+            this.a = this.b ^ (this.b >>> 9);
+            this.b = (this.c + (this.c << 3)) | 0;
+            this.c = ((this.c << 21) | (this.c >>> 11)) + next | 0;
+            return ((next >>> 0) + .5) / 4294967296;
+        }
+
+        get(index) {
+            if (this.law === 'uniform' || this.law === 'triangular') {
+                while (this.filled <= index) {
+                    this.values[this.filled++] = this.law === 'uniform'
+                        ? Math.sqrt(3) * (2 * this.uniform() - 1)
+                        : Math.sqrt(6) * (this.uniform() - this.uniform());
+                }
+                return this.values[index];
+            }
+            while (this.filled <= index) {
+                const radius = Math.sqrt(-2 * Math.log(this.uniform()));
+                const angle = 2 * Math.PI * this.uniform();
+                this.values[this.filled++] = radius * Math.cos(angle);
+                this.values[this.filled++] = radius * Math.sin(angle);
+            }
+            return this.values[index];
+        }
+    }
+
+    class MeshNoise {
+        constructor(capacity, points, correlation, law = 'normal') {
+            this.correlation = correlation;
+            this.law = law;
+            this.sharedWeight = Math.sqrt(correlation);
+            this.localWeight = Math.sqrt(1 - correlation);
+            this.local = Array.from({ length: correlation === 1 ? 0 : points }, () => new PairedNoise(capacity, law));
+            this.common = correlation > 0 ? new PairedNoise(capacity, law) : null;
+        }
+
+        reset(seed, rateKey, marginKey, index) {
+            for (let point = 0; point < this.local.length; point++) {
+                this.local[point].reset(seed ^ hash(point), rateKey, marginKey, index);
+            }
+            if (this.common) {
+                const commonSeed = this.correlation === 1 ? seed : seed ^ 0x53181397;
+                this.common.reset(commonSeed, rateKey, marginKey, index);
+                if (this.law !== 'normal' && this.correlation < 1) {
+                    this.choiceKey = hash(seed ^ hash(rateKey) ^ hash(marginKey) ^ hash(index ^ 0x5ca78bf1));
+                }
+            }
+        }
+
+        get(point, index) {
+            if (!this.common) return this.local[point].get(index);
+            if (this.correlation === 1) return this.common.get(index);
+            if (this.law !== 'normal') {
+                // Mixing whole observations preserves their bounded marginal law and Pearson correlation.
+                const selector = (hash(this.choiceKey ^ Math.imul(index + 1, 0x9e3779b9)) + .5) / 4294967296;
+                return selector < this.correlation ? this.common.get(index) : this.local[point].get(index);
+            }
+            return this.sharedWeight * this.common.get(index) + this.localWeight * this.local[point].get(index);
+        }
+    }
+
+    function batch(config, cal, ids, offset, count) {
+        const out = new Float64Array(ids.length * CELL_STRIDE);
+        const exposed = new Uint8Array(ids.length);
+        const pointCount = 1 + (config.mesh?.additional.length ?? 0);
+        const mesh = pointCount > 1;
+        const capacity = cal.actual.length + 3;
+        const noise = mesh
+            ? new MeshNoise(capacity, pointCount, config.mesh.correlation, config.noiseLaw)
+            : new PairedNoise(capacity, config.noiseLaw);
+        const scratch = mesh ? workspace(pointCount) : null;
+        const run = mesh ? decisionMesh : decision;
+        const width = config.rates.length;
+        for (let slot = 0; slot < ids.length; slot++) {
+            const index = ids[slot];
+            const rate = config.rates[index % width];
+            const margin = config.margins[Math.floor(index / width)];
+            const truth = cell(config, cal, rate, margin);
+            const rateKey = coordinateKey(Math.round(rate * 1e9));
+            const marginKey = coordinateKey(Math.round(margin * 1e7));
+            exposed[slot] = Number(truth.exposed);
+            for (let trial = offset; trial < offset + count; trial++) {
+                noise.reset(config.seed, rateKey, marginKey, trial);
+                const start = slot * CELL_STRIDE;
+                run(config, cal, truth, noise, 0, out, start, scratch);
+                run(config, cal, truth, noise, 2 * config.u, out, start + METRICS, scratch);
+            }
+        }
+        return {out, exposed};
+    }
+
+    function difference(values, start, count, monthIndex, mode) {
+        if (!count) return null;
+        if (mode === 'history') return (values[start + METRICS + monthIndex] - values[start + monthIndex]) / count;
+        const refusedA = values[start + 1];
+        const refusedB = values[start + METRICS + 1];
+        if (!refusedA || !refusedB) return null;
+        return values[start + METRICS + monthIndex] / refusedB - values[start + monthIndex] / refusedA;
+    }
+
+    return { PRESETS, CELL_STRIDE, METRICS, PairedNoise, MeshNoise, preset, calendar, cell, decision, difference, batch };
+})();
+
+if (typeof module !== 'undefined') module.exports = CMC;
+
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+    let config, cal;
+    self.onmessage = ({ data }) => {
+        try {
+            if (data.kind === 'init') {
+                config = data.config;
+                cal = CMC.calendar(config);
+                return;
+            }
+            const { ids, offset, count } = data;
+            const { out, exposed } = CMC.batch(config, cal, ids, offset, count);
+            self.postMessage({ ids, count, out, exposed }, [ids.buffer, out.buffer, exposed.buffer]);
+        } catch (error) {
+            self.postMessage({ error: error.message });
+        }
+    };
+}
+
+</script>
+<script>
+'use strict';
+
+const CMC = (() => {
+    const EPS = 1e-9;
+    const METRICS = 4;
+    const CELL_STRIDE = METRICS * 2;
+    const PRESETS = {
+        long20: { label: '20 mois réels', real: [20], first: 3 },
+        long16: { label: '16 mois réels', real: [16], first: 3 },
+        long18: { label: '18 mois réels', real: [18], first: 3 },
+        mix18f: { label: '18 mois · Achever', real: [18], short: true, first: 4 },
+        mix18a: { label: '18 mois · Appliquer', real: [18], short: true, first: 3 },
+        mix20f: { label: '20 mois · Achever', real: [20], short: true, first: 4 },
+        mix20a: { label: '20 mois · Appliquer', real: [20], short: true, first: 3 },
+    };
+
+    function preset(key) {
+        const p = PRESETS[key];
+        return {
+            real: [...p.real], nominal: [16], prefixReal: p.short ? [12, 12] : [],
+            prefixNominal: p.short ? [12, 12] : [], first: p.first, period: 3,
+            history: p.short ? [-96, -48] : [-108, -60],
+        };
+    }
+
+    function upperBound(values, limit) {
+        let start = 0;
+        let end = values.length;
+        while (start < end) {
+            const middle = (start + end) >>> 1;
+            if (values[middle] <= limit + EPS) start = middle + 1;
+            else end = middle;
+        }
+        return start;
+    }
+
+    function durationAt(sequence, prefix, rank) {
+        return rank < prefix.length ? prefix[rank] : sequence[(rank - prefix.length) % sequence.length];
+    }
+
+    function calendar(config) {
+        const scenario = config.scenario;
+        const maxTrueTime = config.margins.at(-1) / config.rates[0] * 12;
+        const lastMonth = Math.max(maxTrueTime, config.window.type === 'months' ? config.window.value : 0);
+        const minimumRank = config.window.type === 'cycles' ? config.window.value : 0;
+        const actual = [0];
+        const nominal = [0];
+        const targets = [];
+        const minExtra = Math.max(scenario.first, scenario.period) + 1;
+        let finalRank = Infinity;
+        let next = scenario.first;
+
+        for (let rank = 0; rank <= finalRank; rank++) {
+            if (rank > 30000) throw new RangeError('Le calendrier dépasse 30 000 cycles. Réduisez la fenêtre ou augmentez la cinétique minimale.');
+            if (rank === next) next += scenario.period;
+            targets.push(next);
+            if (finalRank === Infinity && rank >= minimumRank && actual[rank] > lastMonth + EPS) finalRank = rank + minExtra;
+            if (rank === finalRank) break;
+            actual.push(actual[rank] + durationAt(scenario.real, scenario.prefixReal, rank));
+            nominal.push(nominal[rank] + durationAt(scenario.nominal, scenario.prefixNominal, rank));
+        }
+        return { actual, nominal, targets, history: scenario.history };
+    }
+
+    function cell(config, cal, rate, margin) {
+        const points = [{ rate, margin }];
+        let trueTime = 12 * margin / rate;
+        let limitingPoint = 1;
+        for (const profile of config.mesh?.additional ?? []) {
+            const point = { rate: rate * profile.factor, margin: margin + profile.offset };
+            const thresholdTime = point.rate > 0 ? 12 * Math.max(0, point.margin) / point.rate : Infinity;
+            points.push(point);
+            if (thresholdTime < trueTime - EPS) {
+                trueTime = thresholdTime;
+                limitingPoint = points.length;
+            }
+        }
+        const safeRank = upperBound(cal.actual, trueTime) - 1;
+        let limit;
+        if (config.window.type === 'cycles') limit = cal.actual[config.window.value];
+        else if (config.window.type === 'months') limit = config.window.value;
+        else limit = cal.actual[cal.targets[safeRank]];
+        const safeTime = cal.actual[safeRank];
+        const safeInWindow = cal.actual[upperBound(cal.actual, Math.min(trueTime, limit)) - 1];
+        return { rate, margin, points, limitingPoint, trueTime, limit, safeTime, safeInWindow,
+            exposed: cal.actual[safeRank + 1] <= limit + EPS, firstPast: cal.actual[safeRank + 1] };
+    }
+
+    function nextRank(config, cal, rank, start, estimated) {
+        if (estimated <= EPS || start < config.threshold - EPS) return -1;
+        const target = cal.targets[rank];
+        const earliest = config.specials ? rank + 1 : target;
+        for (let candidate = target; candidate >= earliest; candidate--) {
+            const projected = start - estimated * (cal.nominal[candidate] - cal.nominal[rank]) / 12;
+            if (projected >= config.threshold - EPS) return candidate;
+        }
+        return -1;
+    }
+
+    function finishes(cal, truth, accepted, now, output, offset) {
+        if (accepted < 0) {
+            output[offset + 1]++;
+            output[offset + 2] += Math.max(0, truth.safeTime - now);
+            output[offset + 3] += Math.max(0, truth.safeInWindow - now);
+            return true;
+        }
+        const destination = cal.actual[accepted];
+        if (destination > truth.limit + EPS) return true;
+        if (destination <= truth.trueTime + EPS) return false;
+        output[offset]++;
+        return true;
+    }
+
+    function decision(config, cal, truth, noise, allowance, output, offset) {
+        let rank = 0;
+        const [initialTime, previousTime] = cal.history;
+        let previousDate = previousTime;
+        const read = (time, index) => config.threshold + truth.margin - truth.rate * time / 12 + config.sigma * noise.get(index);
+        const initial = read(initialTime, 0);
+        let previous = read(previousTime, 1);
+        while (cal.actual[rank] < truth.limit - EPS) {
+            const now = cal.actual[rank];
+            const current = read(now, rank + 2);
+            const old = (initial - current + allowance) * 12 / (now - initialTime);
+            const recent = (previous - current + allowance) * 12 / (now - previousDate);
+            const accepted = nextRank(config, cal, rank, current - config.u, Math.max(old, recent));
+            if (finishes(cal, truth, accepted, now, output, offset)) return;
+            previousDate = now;
+            previous = current;
+            rank = accepted;
+        }
+    }
+
+    function workspace(points) {
+        return {
+            initial: new Float64Array(points),
+            previous: new Float64Array(points),
+            current: new Float64Array(points),
+        };
+    }
+
+    function decisionMesh(config, cal, truth, noise, allowance, output, offset, scratch) {
+        const [initialTime, previousTime] = cal.history;
+        const { initial } = scratch;
+        let { previous, current } = scratch;
+        const { points } = truth;
+        const read = (point, time, index) => {
+            const p = points[point];
+            return config.threshold + p.margin - p.rate * time / 12 + config.sigma * noise.get(point, index);
+        };
+        for (let point = 0; point < points.length; point++) {
+            initial[point] = read(point, initialTime, 0);
+            previous[point] = read(point, previousTime, 1);
+        }
+        let rank = 0;
+        let previousDate = previousTime;
+        while (cal.actual[rank] < truth.limit - EPS) {
+            const now = cal.actual[rank];
+            let min = Infinity;
+            let maxRate = -Infinity;
+            for (let point = 0; point < points.length; point++) {
+                const raw = read(point, now, rank + 2);
+                current[point] = raw;
+                const old = (initial[point] - raw + allowance) * 12 / (now - initialTime);
+                const recent = (previous[point] - raw + allowance) * 12 / (now - previousDate);
+                min = Math.min(min, raw);
+                maxRate = Math.max(maxRate, old, recent);
+            }
+            const accepted = nextRank(config, cal, rank, min - config.u, maxRate);
+            if (finishes(cal, truth, accepted, now, output, offset)) return;
+            previousDate = now;
+            [previous, current] = [current, previous];
+            rank = accepted;
+        }
+    }
+
+    function hash(word) {
+        word = Math.imul(word ^ (word >>> 16), 0x7feb352d);
+        word = Math.imul(word ^ (word >>> 15), 0x846ca68b);
+        return (word ^ (word >>> 16)) >>> 0;
+    }
+
+    function coordinateKey(value) {
+        return (value >>> 0) ^ hash(Math.floor(value / 4294967296));
+    }
+
+    class PairedNoise {
+        constructor(capacity, law = 'normal') {
+            this.values = new Float64Array(capacity + 2);
+            this.law = law;
+        }
+
+        reset(seed, rateKey, marginKey, index) {
+            this.a = hash(rateKey ^ seed ^ 0x1af17631);
+            this.b = hash(marginKey ^ seed ^ 0xcb1ab31f);
+            this.c = hash(index ^ rateKey ^ marginKey ^ 0x7f4a7c15);
+            this.d = hash(index ^ seed ^ 0x40b34cef);
+            this.filled = 0;
+        }
+
+        uniform() {
+            const next = (((this.a + this.b) | 0) + this.d) | 0;
+            this.d = (this.d + 1) | 0;
+            this.a = this.b ^ (this.b >>> 9);
+            this.b = (this.c + (this.c << 3)) | 0;
+            this.c = ((this.c << 21) | (this.c >>> 11)) + next | 0;
+            return ((next >>> 0) + .5) / 4294967296;
+        }
+
+        get(index) {
+            if (this.law === 'uniform' || this.law === 'triangular') {
+                while (this.filled <= index) {
+                    this.values[this.filled++] = this.law === 'uniform'
+                        ? Math.sqrt(3) * (2 * this.uniform() - 1)
+                        : Math.sqrt(6) * (this.uniform() - this.uniform());
+                }
+                return this.values[index];
+            }
+            while (this.filled <= index) {
+                const radius = Math.sqrt(-2 * Math.log(this.uniform()));
+                const angle = 2 * Math.PI * this.uniform();
+                this.values[this.filled++] = radius * Math.cos(angle);
+                this.values[this.filled++] = radius * Math.sin(angle);
+            }
+            return this.values[index];
+        }
+    }
+
+    class MeshNoise {
+        constructor(capacity, points, correlation, law = 'normal') {
+            this.correlation = correlation;
+            this.law = law;
+            this.sharedWeight = Math.sqrt(correlation);
+            this.localWeight = Math.sqrt(1 - correlation);
+            this.local = Array.from({ length: correlation === 1 ? 0 : points }, () => new PairedNoise(capacity, law));
+            this.common = correlation > 0 ? new PairedNoise(capacity, law) : null;
+        }
+
+        reset(seed, rateKey, marginKey, index) {
+            for (let point = 0; point < this.local.length; point++) {
+                this.local[point].reset(seed ^ hash(point), rateKey, marginKey, index);
+            }
+            if (this.common) {
+                const commonSeed = this.correlation === 1 ? seed : seed ^ 0x53181397;
+                this.common.reset(commonSeed, rateKey, marginKey, index);
+                if (this.law !== 'normal' && this.correlation < 1) {
+                    this.choiceKey = hash(seed ^ hash(rateKey) ^ hash(marginKey) ^ hash(index ^ 0x5ca78bf1));
+                }
+            }
+        }
+
+        get(point, index) {
+            if (!this.common) return this.local[point].get(index);
+            if (this.correlation === 1) return this.common.get(index);
+            if (this.law !== 'normal') {
+                // Mixing whole observations preserves their bounded marginal law and Pearson correlation.
+                const selector = (hash(this.choiceKey ^ Math.imul(index + 1, 0x9e3779b9)) + .5) / 4294967296;
+                return selector < this.correlation ? this.common.get(index) : this.local[point].get(index);
+            }
+            return this.sharedWeight * this.common.get(index) + this.localWeight * this.local[point].get(index);
+        }
+    }
+
+    function batch(config, cal, ids, offset, count) {
+        const out = new Float64Array(ids.length * CELL_STRIDE);
+        const exposed = new Uint8Array(ids.length);
+        const pointCount = 1 + (config.mesh?.additional.length ?? 0);
+        const mesh = pointCount > 1;
+        const capacity = cal.actual.length + 3;
+        const noise = mesh
+            ? new MeshNoise(capacity, pointCount, config.mesh.correlation, config.noiseLaw)
+            : new PairedNoise(capacity, config.noiseLaw);
+        const scratch = mesh ? workspace(pointCount) : null;
+        const run = mesh ? decisionMesh : decision;
+        const width = config.rates.length;
+        for (let slot = 0; slot < ids.length; slot++) {
+            const index = ids[slot];
+            const rate = config.rates[index % width];
+            const margin = config.margins[Math.floor(index / width)];
+            const truth = cell(config, cal, rate, margin);
+            const rateKey = coordinateKey(Math.round(rate * 1e9));
+            const marginKey = coordinateKey(Math.round(margin * 1e7));
+            exposed[slot] = Number(truth.exposed);
+            for (let trial = offset; trial < offset + count; trial++) {
+                noise.reset(config.seed, rateKey, marginKey, trial);
+                const start = slot * CELL_STRIDE;
+                run(config, cal, truth, noise, 0, out, start, scratch);
+                run(config, cal, truth, noise, 2 * config.u, out, start + METRICS, scratch);
+            }
+        }
+        return {out, exposed};
+    }
+
+    function difference(values, start, count, monthIndex, mode) {
+        if (!count) return null;
+        if (mode === 'history') return (values[start + METRICS + monthIndex] - values[start + monthIndex]) / count;
+        const refusedA = values[start + 1];
+        const refusedB = values[start + METRICS + 1];
+        if (!refusedA || !refusedB) return null;
+        return values[start + METRICS + monthIndex] / refusedB - values[start + monthIndex] / refusedA;
+    }
+
+    return { PRESETS, CELL_STRIDE, METRICS, PairedNoise, MeshNoise, preset, calendar, cell, decision, difference, batch };
+})();
+
+if (typeof module !== 'undefined') module.exports = CMC;
+
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+    let config, cal;
+    self.onmessage = ({ data }) => {
+        try {
+            if (data.kind === 'init') {
+                config = data.config;
+                cal = CMC.calendar(config);
+                return;
+            }
+            const { ids, offset, count } = data;
+            const { out, exposed } = CMC.batch(config, cal, ids, offset, count);
+            self.postMessage({ ids, count, out, exposed }, [ids.buffer, out.buffer, exposed.buffer]);
+        } catch (error) {
+            self.postMessage({ error: error.message });
+        }
+    };
+}
+
+</script>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const form = $('parameters');
+const labels = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 });
+const counts = new Intl.NumberFormat('fr-FR');
+const decimals = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const units = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const GRAY = '#d5dde2';
+const BLANK = '#f8fbfc';
+const PALETTE = ['#173d86', '#2d65a6', '#5a9ac4', '#b8d8e7', '#f4f4f1',
+    '#f0b5ac', '#e07972', '#bb4c52', '#8e2840'];
+const RISK = {
+    stops: [0, .025, .1, .25, .5, 1, 2.5, 5, 10],
+    ticks: [0, .1, .5, 1, 2.5, 5, 10], unit: '%',
+};
+const MONTHS = {
+    stops: [0, 6, 12, 24, 48, 96, 240, 480, 960],
+    ticks: [0, 12, 48, 96, 240, 480, 960], unit: 'mois',
+};
+const DELTA = {
+    stops: [-120, -60, -24, -6, 0, 6, 24, 60, 120],
+    ticks: [-120, -60, -24, 0, 24, 60, 120], unit: 'mois', signed: true,
+};
+const NOISE = { normal: 'Normale', uniform: 'Uniforme', triangular: 'Triangulaire' };
+const LUT_SIZE = 1024;
+const parseRGB = color => [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16));
+const paletteRGB = PALETTE.map(parseRGB);
+const missingRGB = parseRGB(GRAY);
+const blankRGB = parseRGB(BLANK);
+const gradientRGB = Array.from({ length: LUT_SIZE }, (_, index) => {
+    const position = index / (LUT_SIZE - 1) * (PALETTE.length - 1);
+    const stop = Math.floor(position);
+    const next = Math.min(stop + 1, PALETTE.length - 1);
+    const fraction = position - stop;
+    return paletteRGB[stop].map((value, channel) =>
+        Math.round(value * (1 - fraction) + paletteRGB[next][channel] * fraction));
+});
+const calendars = [
+    'real-pattern', 'nom-pattern', 'real-prefix', 'nom-prefix', 'first', 'period', 'initial', 'previous',
+];
+
+let simulation;
+let pendingPaint = false;
+let selected = null;
+let dirty = false;
+let paintingAt = 0;
+const charts = [];
+const meshDraft = new Map();
+
+function number(value, name) {
+    const cleaned = value.trim().replace(',', '.');
+    const result = Number(cleaned);
+    if (!cleaned || !Number.isFinite(result)) throw new RangeError(name + ' doit être un nombre.');
+    return result;
+}
+
+function read(id, name, limits = {}) {
+    const value = number($(id).value, name);
+    if (value < (limits.min ?? 0) || value > (limits.max ?? Infinity) || (limits.integer && !Number.isInteger(value))) {
+        throw new RangeError(name + ' est hors de sa plage valide.');
+    }
+    return value;
+}
+
+function pattern(id, name, optional = false) {
+    const text = $(id).value.trim();
+    if (!text && optional) return [];
+    const sequence = text.split(/[\s;]+/).map(piece => number(piece, name));
+    if (sequence.length > 300 || sequence.some(value => value <= 0 || value > 12000)) {
+        throw new RangeError(name + ' doit contenir au plus 300 durées positives (maximum 12 000 mois chacune).');
+    }
+    return sequence;
+}
+
+function axis(name, label, minValue) {
+    const min = read(name + '-min', label + ' min', { min: minValue, max: 10000 });
+    const max = read(name + '-max', label + ' max', { min: minValue, max: 10000 });
+    const step = read(name + '-step', label + ' pas', { min: 1e-8, max: 10000 });
+    if (max < min) throw new RangeError(label + ' min doit être inférieur ou égal au maximum.');
+    const length = Math.floor((max - min) / step + 1e-8) + 1;
+    if (length > 10000) throw new RangeError(label + ' dépasse 10 000 positions sur un axe.');
+    return { min, max, step, length };
+}
+
+function dimensions() {
+    const x = axis('rate', 'Cinétique', 1e-8);
+    const y = axis('margin', 'Marge', 0);
+    const draws = read('draws', 'Tirages par case', { min: 1, max: 1000000, integer: true });
+    const size = x.length * y.length;
+    if (size > 200000) throw new RangeError('La grille dépasse 200 000 cases. Augmente un des pas ou réduis la plage.');
+    return { x, y, size, draws };
+}
+
+function pointsRequested() {
+    return read('mesh-size', 'Nombre de points', { min: 1, max: 32, integer: true });
+}
+
+function refreshMesh() {
+    try {
+        const requested = pointsRequested();
+        const list = $('mesh-points');
+        for (const field of list.querySelectorAll('input')) meshDraft.set(field.id, field.value);
+        const rows = document.createDocumentFragment();
+        for (let point = 2; point <= requested; point++) {
+            const name = document.createElement('span');
+            name.textContent = 'P' + point;
+            rows.append(name);
+            for (const [type, fallback, label] of [['offset', '0', 'Écart de marge'], ['factor', '1', 'Facteur de cinétique']]) {
+                const field = document.createElement('input');
+                field.id = 'mesh-' + type + '-' + point;
+                field.inputMode = 'decimal';
+                field.setAttribute('aria-label', label + ' du point ' + point);
+                field.value = meshDraft.get(field.id) ?? fallback;
+                rows.append(field);
+            }
+        }
+        list.replaceChildren(rows);
+        $('mesh-parameters').hidden = requested === 1;
+        $('mesh-summary').textContent = requested === 1
+            ? 'P1 suit la marge et la cinétique de chaque case.'
+            : 'P1 suit les axes. La règle combine le relevé minimal et la pente maximale du maillage.';
+    } catch (error) {
+        $('mesh-summary').textContent = error.message;
+    }
+}
+
+function meshFromForm(minMargin) {
+    const points = pointsRequested();
+    const additional = [];
+    for (let point = 2; point <= points; point++) {
+        const offset = read('mesh-offset-' + point, 'Écart de marge P' + point, { min: -10000, max: 10000 });
+        if (minMargin + offset < -1e-10) throw new RangeError('P' + point + ' serait sous le seuil vrai au départ dans certaines cases. Ajuste son écart ou la marge minimale.');
+        const factor = read('mesh-factor-' + point, 'Facteur de cinétique P' + point, { max: 10000 });
+        additional.push({ offset, factor });
+    }
+    return {
+        additional,
+        correlation: points > 1 ? read('mesh-correlation', 'Corrélation des erreurs', { max: 1 }) : 0,
+    };
+}
+
+function calendarInputs(scenario) {
+    const prefixReal = pattern('real-prefix', 'Cycles réels initiaux', true);
+    const prefixNominal = pattern('nom-prefix', 'Cycles nominaux initiaux', true);
+    const initial = read('initial', 'Relevé initial', { min: 1e-6 });
+    const previous = read('previous', 'Relevé précédent', { min: 1e-6 });
+    if (prefixReal.length !== prefixNominal.length) throw new RangeError('Indique le même nombre de cycles initiaux réels et nominaux.');
+    if (previous >= initial) throw new RangeError('Le relevé initial doit être plus ancien que le relevé précédent.');
+    return {
+        label: CMC.PRESETS[scenario]?.label ?? 'Calendrier personnalisé',
+        real: pattern('real-pattern', 'Durées réelles'),
+        nominal: pattern('nom-pattern', 'Durées nominales'),
+        prefixReal, prefixNominal, history: [-initial, -previous],
+        first: read('first', 'Rang du premier programmé', { min: 1, max: 300, integer: true }),
+        period: read('period', 'Cadence', { min: 1, max: 300, integer: true }),
+    };
+}
+
+function configFromForm() {
+    const { x, y, draws } = dimensions();
+    const increasing = axis => Array.from({ length: axis.length }, (_, i) => Number((axis.min + i * axis.step).toPrecision(13)));
+    const type = $('window-type').value;
+    const value = type === 'extended' ? null : read('window-limit', 'Horizon', { min: type === 'cycles' ? 1 : .0001, max: type === 'cycles' ? 30000 : 1000000, integer: type === 'cycles' });
+    return {
+        rates: increasing(x), margins: increasing(y), draws, window: { type, value },
+        scenario: calendarInputs($('scenario').value), specials: $('specials').checked, mesh: meshFromForm(y.min),
+        threshold: read('threshold', 'Seuil d’épaisseur', { max: 1000000 }),
+        sigma: read('sigma', 'Écart-type du bruit de mesure', { max: 10000 }),
+        noiseLaw: $('noise-law').value,
+        u: read('uncertainty', 'Minoration', { max: 10000 }),
+        seed: read('seed', 'Graine', { integer: true, max: 0xffffffff }),
+    };
+}
+
+function updateWorkload() {
+    try {
+        const { x, y, size, draws } = dimensions();
+        const points = pointsRequested();
+        const total = size * draws;
+        $('workload').textContent = counts.format(x.length) + ' × ' + counts.format(y.length)
+            + ' cases · ' + counts.format(total) + ' histoires'
+            + (points > 1 ? ' · ' + points + ' points' : '')
+            + (total * points >= 100000000 ? ' · calcul long' : '');
+    } catch (error) {
+        $('workload').textContent = error.message;
+    }
+    if (!simulation) return;
+    dirty = true;
+    updateStatus();
+}
+
+function selectedCalendar() {
+    const key = $('scenario').value;
+    if (key !== 'custom') {
+        const p = CMC.preset(key);
+        for (const [id, value] of Object.entries({
+            'real-pattern': p.real.join(' '), 'nom-pattern': p.nominal.join(' '),
+            'real-prefix': p.prefixReal.join(' '), 'nom-prefix': p.prefixNominal.join(' '),
+            first: p.first, period: p.period, initial: -p.history[0], previous: -p.history[1],
+        })) $(id).value = value;
+    } else {
+        $('calendar-details').open = true;
+    }
+    updateCalendarSummary();
+}
+
+function updateCalendarSummary() {
+    try {
+        const p = calendarInputs($('scenario').value);
+        let date = 0;
+        for (let rank = 0; rank < p.first; rank++) {
+            date += rank < p.prefixReal.length ? p.prefixReal[rank] : p.real[(rank - p.prefixReal.length) % p.real.length];
+        }
+        $('calendar-summary').textContent = 'Premier programmé à M' + labels.format(date)
+            + ' · puis tous les ' + counts.format(p.period) + ' cycles.';
+    } catch {
+        $('calendar-summary').textContent = 'Renseigne les durées pour calculer le calendrier.';
+    }
+}
+
+function noiseSummary() {
+    const law = $('noise-law').value;
+    try {
+        const sigma = read('sigma', 'Écart-type du bruit de mesure', { max: 10000 });
+        if (sigma === 0) $('noise-summary').textContent = 'Bruit de mesure nul avec σ = 0.';
+        else if (law === 'normal') $('noise-summary').textContent = 'Bruit normal centré sur zéro. u règle la minoration de calcul.';
+        else {
+            const halfWidth = Math.sqrt(law === 'uniform' ? 3 : 6) * sigma;
+            $('noise-summary').textContent = 'Erreurs bornées à ±' + labels.format(halfWidth) + ' mm. u règle la minoration de calcul.';
+        }
+    } catch (error) {
+        $('noise-summary').textContent = error.message;
+    }
+}
+
+function windowLabel(config) {
+    const { type, value } = config.window;
+    if (type === 'extended') return 'Premier programmé après le seuil vrai';
+    return labels.format(value) + (type === 'cycles' ? ' cycles' : ' mois');
+}
+
+function instantiateCharts() {
+    for (const article of document.querySelectorAll('.chart-card')) {
+        const arm = Number(article.dataset.arm);
+        const risk = article.dataset.metric === 'risk';
+        const delta = article.dataset.metric === 'delta';
+        const label = risk ? 'Dépassement du seuil (%)' : 'Mois perdus par refus';
+        const title = delta
+            ? '<div class="delta-controls"><div><h3>Écart de mois perdus · B − A</h3>'
+                + '<p>Positif quand B perd davantage de mois.</p></div>'
+                + '<label for="delta-mode">Comparer<select id="delta-mode">'
+                + '<option value="refusal">Moyennes parmi les refus</option>'
+                + '<option value="history">Moyennes par histoire</option></select></label></div>'
+            : '<h3><span class="arm-tag">' + (arm ? 'B' : 'A') + '</span>' + label
+                + '<span class="chart-title-detail">· ' + (arm ? 'majoration de 2u' : 'pente brute') + '</span></h3>';
+        article.innerHTML = title + '<div class="plot">'
+            + '<span class="axis-title-y">Marge vraie (mm)</span><div class="axis-y" aria-hidden="true"></div>'
+            + '<div class="surface"><canvas role="img" tabindex="0"></canvas><div class="selection" hidden></div></div>'
+            + '<div class="colorbar"></div><div class="axis-x" aria-hidden="true"></div>'
+            + '<span class="axis-title-x">Cinétique vraie (mm/an)</span></div><div class="legend"></div>';
+        const canvas = article.querySelector('canvas');
+        const description = delta ? 'Écart de mois perdus entre B et A' : label + ', règle ' + (arm ? 'B' : 'A');
+        canvas.setAttribute('aria-label', description + '. Utilise les flèches pour inspecter les cases.');
+        const scale = delta ? DELTA : risk ? RISK : MONTHS;
+        const chart = { arm, risk, delta, scale, article, canvas, context: canvas.getContext('2d'),
+            selection: article.querySelector('.selection'), image: null };
+        renderBar(article.querySelector('.colorbar'), scale);
+        article.querySelector('.legend').innerHTML = '<span><i style="background:' + GRAY + '"></i>'
+            + (delta ? 'Écart indéfini' : risk ? 'Hors fenêtre' : 'Aucun refus') + '</span>';
+        canvas.addEventListener('click', event => selectOnChart(event, chart));
+        canvas.addEventListener('keydown', navigateOnChart);
+        charts.push(chart);
+    }
+}
+
+function scalePosition(scale, value) {
+    const stops = scale.stops;
+    if (value <= stops[0]) return 0;
+    for (let i = 1; i < stops.length; i++) {
+        if (value <= stops[i]) {
+            return (i - 1 + (value - stops[i - 1]) / (stops[i] - stops[i - 1])) / (stops.length - 1);
+        }
+    }
+    return 1;
+}
+
+function scaleLabel(scale, value) {
+    if (value === scale.stops.at(-1)) return '≥ ' + (scale.signed ? '+' : '') + labels.format(value);
+    if (value === scale.stops[0] && scale.signed) return '≤ ' + labels.format(value);
+    return (scale.signed && value > 0 ? '+' : '') + labels.format(value);
+}
+
+function renderBar(bar, scale) {
+    bar.setAttribute('aria-label', 'Échelle des couleurs en ' + (scale.unit === '%' ? 'pourcentage' : 'mois'));
+    bar.innerHTML = '<span class="scale-unit">' + scale.unit + '</span><div class="scale-gradient" style="background:linear-gradient(to top,'
+        + PALETTE.join(',') + ')"></div>' + scale.ticks.map(value =>
+        '<span class="scale-tick" style="top:' + (1 - scalePosition(scale, value)) * 100 + '%">'
+        + scaleLabel(scale, value) + '</span>').join('');
+}
+
+function axisTicks(values, reversed) {
+    const n = Math.min(5, values.length);
+    return Array.from({ length: n }, (_, j) => {
+        const offset = n === 1 ? 0 : Math.round(j * (values.length - 1) / (n - 1));
+        return {
+            value: values[reversed ? values.length - 1 - offset : offset],
+            position: (offset + .5) / values.length,
+            minor: n > 3 && j > 0 && j < n - 1 && j !== Math.floor(n / 2),
+        };
+    });
+}
+
+function tickLabels(values, reversed) {
+    return axisTicks(values, reversed).map(tick => '<span' + (tick.minor ? ' class="minor-tick"' : '')
+        + ' style="' + (reversed ? 'top:' : 'left:') + tick.position * 100 + '%">'
+        + labels.format(tick.value) + '</span>').join('');
+}
+
+function setAxes(config) {
+    for (const chart of charts) {
+        chart.canvas.width = config.rates.length;
+        chart.canvas.height = config.margins.length;
+        chart.image = chart.context.createImageData(chart.canvas.width, chart.canvas.height);
+        chart.article.querySelector('.axis-x').innerHTML = tickLabels(config.rates, false);
+        chart.article.querySelector('.axis-y').innerHTML = tickLabels(config.margins, true);
+    }
+    markSelected();
+}
+
+function colorFor(value, scale) {
+    return gradientRGB[Math.round(scalePosition(scale, value) * (LUT_SIZE - 1))];
+}
+
+function monthIndex() {
+    return $('month-mode').value === 'window' ? 3 : 2;
+}
+
+function metric(state, index, chart, months, deltaMode) {
+    const n = state.sampled[index];
+    if (!n) return blankRGB;
+    const base = index * CMC.CELL_STRIDE;
+    if (chart.delta) {
+        const value = CMC.difference(state.data, base, n, months, deltaMode);
+        return value === null ? missingRGB : colorFor(value, chart.scale);
+    }
+    const start = base + chart.arm * CMC.METRICS;
+    if (chart.risk) return !state.exposed[index] ? missingRGB : colorFor(100 * state.data[start] / n, chart.scale);
+    const refusals = state.data[start + 1];
+    if (!refusals) return missingRGB;
+    return colorFor(state.data[start + months] / refusals, chart.scale);
+}
+
+function paint() {
+    pendingPaint = false;
+    if (!simulation) return;
+    paintingAt = performance.now();
+    const state = simulation;
+    const { width, height, size } = state;
+    const months = monthIndex();
+    const deltaMode = $('delta-mode').value;
+    for (const chart of charts) {
+        const buffer = chart.image.data;
+        for (let index = 0; index < size; index++) {
+            const row = Math.floor(index / width);
+            const col = index % width;
+            const pixel = 4 * ((height - 1 - row) * width + col);
+            const color = metric(state, index, chart, months, deltaMode);
+            buffer[pixel] = color[0];
+            buffer[pixel + 1] = color[1];
+            buffer[pixel + 2] = color[2];
+            buffer[pixel + 3] = 255;
+        }
+        chart.context.putImageData(chart.image, 0, 0);
+    }
+    updateStatus();
+    updateInspector();
+}
+
+function requestPaint() {
+    if (pendingPaint) return;
+    pendingPaint = true;
+    const delay = Math.max(0, 130 - (performance.now() - paintingAt));
+    setTimeout(() => requestAnimationFrame(paint), delay);
+}
+
+function shuffle(size) {
+    const indices = Uint32Array.from({ length: size }, (_, i) => i);
+    let seed = 0x7f4a7c15;
+    for (let j = size - 1; j > 0; j--) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const k = seed % (j + 1);
+        [indices[j], indices[k]] = [indices[k], indices[j]];
+    }
+    return indices;
+}
+
+function workerUrl() {
+    const embedded = $('embedded-worker');
+    if (!embedded) return { url: new URL('moteur.js', location.href), revoke: false };
+    return { url: URL.createObjectURL(new Blob([embedded.textContent], { type: 'text/javascript' })), revoke: true };
+}
+
+function phaseComplete(state) {
+    if (state.done < state.total) return;
+    state.mode = 'finished';
+    state.end = performance.now();
+    release(state);
+    requestPaint();
+}
+
+function release(state) {
+    for (const slot of state.pool) slot.worker.terminate();
+    if (state.workerRef?.revoke) URL.revokeObjectURL(state.workerRef.url);
+    state.inFlight = 0;
+}
+
+function dispatch(state) {
+    if (state !== simulation || state.mode !== 'running') return;
+    if (state.cursor === state.size && state.inFlight === 0) {
+        state.offset += state.pass;
+        state.cursor = 0;
+        state.pass = Math.min(state.config.draws - state.offset, Math.max(state.pass * 2, 128), state.maxPass);
+    }
+    if (!state.pass) {
+        phaseComplete(state);
+        return;
+    }
+    const cellsPerJob = Math.max(1, Math.min(256, Math.floor(4200 / (state.pass * state.points))));
+    for (const slot of state.pool) {
+        if (slot.busy || state.cursor >= state.size) continue;
+        const end = Math.min(state.cursor + cellsPerJob, state.size);
+        const ids = state.order.slice(state.cursor, end);
+        state.cursor = end;
+        state.inFlight++;
+        slot.busy = true;
+        slot.worker.postMessage({ ids, offset: state.offset, count: state.pass }, [ids.buffer]);
+    }
+}
+
+function merge(state, slot, message) {
+    if (state !== simulation || (state.mode !== 'running' && state.mode !== 'paused')) return;
+    if (message.error) {
+        fail(state, message.error);
+        return;
+    }
+    const { ids, count, out, exposed } = message;
+    for (let slot = 0; slot < ids.length; slot++) {
+        const index = ids[slot];
+        if (!state.sampled[index]) state.covered++;
+        state.sampled[index] += count;
+        state.exposed[index] = exposed[slot];
+        const src = slot * CMC.CELL_STRIDE;
+        const dst = index * CMC.CELL_STRIDE;
+        for (let j = 0; j < CMC.CELL_STRIDE; j++) state.data[dst + j] += out[src + j];
+    }
+    state.done += ids.length * count;
+    state.inFlight--;
+    slot.busy = false;
+    if (state.done === state.total) phaseComplete(state);
+    else dispatch(state);
+    requestPaint();
+}
+
+function fail(state, message) {
+    if (state !== simulation) return;
+    release(state);
+    state.mode = 'error';
+    state.end = performance.now();
+    showError(message);
+    requestPaint();
+}
+
+function start() {
+    try {
+        const config = configFromForm();
+        const cal = CMC.calendar(config);
+        if (simulation && ['running', 'paused'].includes(simulation.mode)) return;
+        showError('');
+        const width = config.rates.length;
+        const height = config.margins.length;
+        const size = width * height;
+        const points = 1 + config.mesh.additional.length;
+        const maxPass = Math.max(32, Math.floor(2048 / points));
+        const state = {
+            config, cal, width, height, size, points, maxPass, total: config.draws * size, done: 0, covered: 0,
+            sampled: new Uint32Array(size), exposed: new Uint8Array(size),
+            data: new Float64Array(size * CMC.CELL_STRIDE), start: performance.now(), end: null,
+            pauseAt: null, pausedDuration: 0,
+            mode: 'running', pool: [], cursor: 0, offset: 0, inFlight: 0, order: shuffle(size),
+            pass: Math.min(config.draws, size > 20000 ? 32 : 96, maxPass),
+        };
+        simulation = state;
+        selected = null;
+        dirty = false;
+        setAxes(config);
+        $('result-context').textContent = config.scenario.label + ' · ' + windowLabel(config)
+            + ' · ' + (config.specials ? 'spéciaux autorisés' : 'programmés seuls')
+            + ' · ' + points + (points > 1 ? ' points' : ' point');
+        updateStatus();
+        paint();
+        try {
+            state.workerRef = workerUrl();
+            const available = Math.max(1, (navigator.hardwareConcurrency || 2) - 1);
+            const workerCount = Math.min(available, 6, Math.ceil(size / 2));
+            for (let j = 0; j < workerCount; j++) {
+                const worker = new Worker(state.workerRef.url);
+                const slot = { worker, busy: false };
+                state.pool.push(slot);
+                worker.onmessage = ({ data }) => merge(state, slot, data);
+                worker.onerror = event => fail(state, event.message || 'Impossible de démarrer le moteur de calcul.');
+                worker.postMessage({ kind: 'init', config });
+            }
+            dispatch(state);
+        } catch (error) {
+            fail(state, error.message);
+        }
+    } catch (error) {
+        showError(error.message);
+    }
+}
+
+function showError(message) {
+    $('error').hidden = !message;
+    $('error').textContent = message;
+}
+
+function updateStatus() {
+    const state = simulation;
+    if (!state) return;
+    const running = state.mode === 'running';
+    const paused = state.mode === 'paused';
+    const percentage = state.done / state.total;
+    const elapsed = ((state.pauseAt ?? state.end ?? performance.now()) - state.start - state.pausedDuration) / 1000;
+    const status = {
+        running: 'Calcul en cours', paused: state.inFlight ? 'Mise en pause' : 'En pause',
+        finished: 'Terminé', stopped: 'Arrêté', error: 'Calcul interrompu',
+    };
+    $('status').textContent = status[state.mode];
+    $('status').dataset.state = state.mode;
+    $('progress').value = percentage;
+    $('progress-pct').textContent = decimals.format(percentage * 100) + ' %';
+    $('progress-label').textContent = counts.format(state.done) + ' / ' + counts.format(state.total) + ' tirages';
+    $('coverage').textContent = counts.format(state.covered) + ' / ' + counts.format(state.size) + ' cases avec tirages'
+        + (dirty ? ' · paramètres modifiés' : '');
+    const timeLabel = seconds => seconds >= 60
+        ? counts.format(Math.floor(seconds / 60)) + ' min ' + counts.format(Math.floor(seconds % 60)) + ' s'
+        : counts.format(Math.floor(seconds)) + ' s';
+    let remaining = '';
+    if (running && elapsed > 1 && state.done > 0 && percentage < .999) {
+        const eta = (state.total - state.done) / state.done * elapsed;
+        remaining = ' · reste estimé ' + timeLabel(eta);
+    }
+    $('runtime').textContent = timeLabel(elapsed) + remaining;
+    $('run').disabled = running || paused;
+    $('run').textContent = running || paused ? 'Calcul lancé' : 'Relancer le calcul';
+    $('pause').disabled = !(running || paused);
+    $('pause').textContent = paused ? 'Reprendre' : 'Pause';
+    $('stop').disabled = !(running || paused);
+    $('export-csv').disabled = !state.done;
+    $('export-png').disabled = !state.done;
+}
+
+function togglePause() {
+    const state = simulation;
+    if (!state) return;
+    if (state.mode === 'running') {
+        state.mode = 'paused';
+        state.pauseAt = performance.now();
+    }
+    else if (state.mode === 'paused') {
+        state.pausedDuration += performance.now() - state.pauseAt;
+        state.pauseAt = null;
+        state.mode = 'running';
+        dispatch(state);
+    }
+    updateStatus();
+}
+
+function stop() {
+    const state = simulation;
+    if (!state || !['running', 'paused'].includes(state.mode)) return;
+    state.mode = 'stopped';
+    state.end = performance.now();
+    release(state);
+    requestPaint();
+}
+
+function selectOnChart(event, chart) {
+    if (!simulation) return;
+    const bounds = chart.canvas.getBoundingClientRect();
+    const x = Math.min(simulation.width - 1, Math.max(0, Math.floor((event.clientX - bounds.left) / bounds.width * simulation.width)));
+    const y = Math.min(simulation.height - 1, Math.max(0, Math.floor((event.clientY - bounds.top) / bounds.height * simulation.height)));
+    selectCell(x, simulation.height - 1 - y);
+}
+
+function navigateOnChart(event) {
+    if (!simulation || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    let x = selected?.x ?? Math.floor(simulation.width / 2);
+    let y = selected?.y ?? Math.floor(simulation.height / 2);
+    if (event.key === 'ArrowLeft') x--;
+    if (event.key === 'ArrowRight') x++;
+    if (event.key === 'ArrowUp') y++;
+    if (event.key === 'ArrowDown') y--;
+    selectCell(Math.min(simulation.width - 1, Math.max(0, x)), Math.min(simulation.height - 1, Math.max(0, y)));
+}
+
+function selectCell(x, y) {
+    selected = { x, y };
+    markSelected();
+    updateInspector();
+}
+
+function markSelected() {
+    for (const chart of charts) {
+        chart.selection.hidden = !selected;
+        if (!selected) continue;
+        const { x, y } = selected;
+        const { width, height } = simulation;
+        const percent = value => String(value * 100) + '%';
+        chart.selection.style.left = percent(x / width);
+        chart.selection.style.top = percent((height - 1 - y) / height);
+        chart.selection.style.width = percent(1 / width);
+        chart.selection.style.height = percent(1 / height);
+    }
+}
+
+function updateInspector() {
+    if (!selected || !simulation) {
+        $('cell-panel').innerHTML = '<h3>Détail d’une case</h3><p>Sélectionne une case pour afficher les résultats des deux règles.</p>';
+        return;
+    }
+    const { config, cal, width, sampled, data } = simulation;
+    const { x, y } = selected;
+    const index = y * width + x;
+    const n = sampled[index];
+    const rate = config.rates[x];
+    const margin = config.margins[y];
+    const truth = CMC.cell(config, cal, rate, margin);
+    const months = monthIndex();
+    const html = '<h3>' + labels.format(rate) + ' mm/an · marge ' + labels.format(margin) + ' mm</h3>'
+        + '<p>Seuil vrai à M' + decimals.format(truth.trueTime)
+        + (truth.points.length > 1 ? ' au point P' + truth.limitingPoint : '')
+        + ' · fenêtre à M' + decimals.format(truth.limit)
+        + ' · ' + counts.format(n) + ' / ' + counts.format(config.draws) + ' tirages</p>';
+    if (!n) {
+        $('cell-panel').innerHTML = html + '<p>Cette case attend son premier lot de tirages.</p>';
+        return;
+    }
+    let rows = '';
+    for (let arm = 0; arm < 2; arm++) {
+        const base = index * CMC.CELL_STRIDE + arm * CMC.METRICS;
+        const events = data[base];
+        const refusals = data[base + 1];
+        const duration = refusals ? units.format(data[base + months] / refusals) + ' mois' : '—';
+        rows += '<tr><th>' + (arm ? 'B' : 'A') + '</th><td>'
+            + (truth.exposed ? counts.format(events) + ' · ' + units.format(100 * events / n) + ' %' : 'Hors fenêtre')
+            + '</td><td>' + counts.format(refusals) + '</td><td>' + duration + '</td></tr>';
+    }
+    const base = index * CMC.CELL_STRIDE;
+    const refusalDelta = CMC.difference(data, base, n, months, 'refusal');
+    const historyDelta = CMC.difference(data, base, n, months, 'history');
+    const signed = value => value === null ? 'indéfini'
+        : (value > .0049 ? '+' : '') + units.format(Math.abs(value) < .0049 ? 0 : value) + ' mois';
+    $('cell-panel').innerHTML = html + '<table><thead><tr><th>Règle</th><th>Dépassements</th><th>Refus</th><th>Moyenne par refus</th></tr></thead><tbody>'
+        + rows + '</tbody></table><p><strong>Écart B − A</strong> · Parmi les refus ' + signed(refusalDelta)
+        + ' · Par histoire ' + signed(historyDelta) + '</p>';
+}
+
+function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function exportCsv() {
+    if (!simulation?.done) return;
+    const { config, cal, sampled, data, size, width } = simulation;
+    const q = value => '"' + String(value).replaceAll('"', '""') + '"';
+    const lines = ['\ufeffcinetique_mm_an;marge_vraie_mm;regle;tirages;taux_depassement_pct;depassements;refus;mois_vrais_perdus_par_refus;mois_perdus_bornes_par_refus;seuil_mois;limite_mois;expose;graine;scenario;speciaux;u;sigma;loi_bruit;seuil_epaisseur_mm;point_limite;nombre_points;correlation_mesure;profils_points_ajoutes_json;delta_B_A_par_refus_mois;delta_B_A_par_histoire_mois;delta_B_A_borne_par_refus_mois;delta_B_A_borne_par_histoire_mois\n'];
+    const csvNumber = value => Number(value.toPrecision(10)).toString().replace('.', ',');
+    const csvDelta = (index, n, which, mode) => {
+        const value = CMC.difference(data, index * CMC.CELL_STRIDE, n, which, mode);
+        return value === null ? '' : csvNumber(value);
+    };
+    const meshMeta = q(JSON.stringify(config.mesh.additional));
+    for (let index = 0; index < size; index++) {
+        const n = sampled[index];
+        const rate = config.rates[index % width];
+        const margin = config.margins[Math.floor(index / width)];
+        const truth = CMC.cell(config, cal, rate, margin);
+        for (let arm = 0; arm < 2; arm++) {
+            const base = index * CMC.CELL_STRIDE + arm * CMC.METRICS;
+            const events = data[base];
+            const refusals = data[base + 1];
+            lines.push([csvNumber(rate), csvNumber(margin), arm ? 'B' : 'A', n,
+                n && truth.exposed ? csvNumber(100 * events / n) : '', n ? events : '', n ? refusals : '',
+                refusals ? csvNumber(data[base + 2] / refusals) : '',
+                refusals ? csvNumber(data[base + 3] / refusals) : '',
+                csvNumber(truth.trueTime), csvNumber(truth.limit), Number(truth.exposed), config.seed,
+                q(config.scenario.label), Number(config.specials), csvNumber(config.u), csvNumber(config.sigma), config.noiseLaw,
+                csvNumber(config.threshold), 'P' + truth.limitingPoint, truth.points.length,
+                csvNumber(config.mesh.correlation), meshMeta,
+                csvDelta(index, n, 2, 'refusal'), csvDelta(index, n, 2, 'history'),
+                csvDelta(index, n, 3, 'refusal'), csvDelta(index, n, 3, 'history')].join(';') + '\n');
+        }
+    }
+    download(new Blob(lines, { type: 'text/csv;charset=utf-8' }), 'CMC_resultats.csv');
+}
+
+function drawExportAxes(ctx, plotX, plotY, width, height, rates, margins) {
+    ctx.fillStyle = '#4a6374';
+    ctx.strokeStyle = '#7e9aa4';
+    ctx.font = '16px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const tick of axisTicks(rates, false)) {
+        const x = plotX + width * tick.position;
+        ctx.beginPath();
+        ctx.moveTo(x, plotY + height);
+        ctx.lineTo(x, plotY + height + 5);
+        ctx.stroke();
+        ctx.fillText(labels.format(tick.value), x, plotY + height + 8);
+    }
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (const tick of axisTicks(margins, true)) {
+        const y = plotY + height * tick.position;
+        ctx.beginPath();
+        ctx.moveTo(plotX - 5, y);
+        ctx.lineTo(plotX, y);
+        ctx.stroke();
+        ctx.fillText(labels.format(tick.value), plotX - 8, y);
+    }
+    ctx.fillStyle = '#142a38';
+    ctx.font = 'bold 17px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('Cinétique vraie (mm/an)', plotX + width / 2, plotY + height + 48);
+    ctx.save();
+    ctx.translate(plotX - 62, plotY + height / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Marge vraie (mm)', 0, 0);
+    ctx.restore();
+}
+
+function drawExportBar(ctx, scale, x, y, height) {
+    const gradient = ctx.createLinearGradient(0, y + height, 0, y);
+    PALETTE.forEach((color, i) => gradient.addColorStop(i / (PALETTE.length - 1), color));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x, y, 14, height);
+    ctx.strokeStyle = '#7e9aa4';
+    ctx.strokeRect(x, y, 14, height);
+    ctx.fillStyle = '#4a6374';
+    ctx.font = '16px system-ui';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(scale.unit, x, y - 15);
+    for (const tick of scale.ticks) {
+        const offset = y + height * (1 - scalePosition(scale, tick));
+        ctx.beginPath();
+        ctx.moveTo(x + 14, offset);
+        ctx.lineTo(x + 20, offset);
+        ctx.stroke();
+        ctx.fillText(scaleLabel(scale, tick), x + 24, offset);
+    }
+}
+
+function exportPng() {
+    if (!simulation?.done) return;
+    paint();
+    const state = simulation;
+    const output = document.createElement('canvas');
+    output.width = 1600;
+    output.height = 1710;
+    const ctx = output.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, output.width, output.height);
+    ctx.fillStyle = '#142a38';
+    ctx.font = 'bold 42px system-ui';
+    ctx.fillText('CMC · Dépassement et mois perdus', 70, 68);
+    ctx.font = '21px system-ui';
+    ctx.fillText($('result-context').textContent + ' · ' + counts.format(state.done) + ' tirages réalisés', 70, 104);
+    ctx.font = '18px system-ui';
+    ctx.fillText('Minoration u = ' + labels.format(state.config.u) + ' mm · Écart-type σ = '
+        + labels.format(state.config.sigma) + ' mm · Loi ' + NOISE[state.config.noiseLaw].toLowerCase(), 70, 134);
+    for (const [i, chart] of charts.entries()) {
+        const x = 70 + (i % 2) * 780;
+        const y = 178 + Math.floor(i / 2) * 477;
+        const plotWidth = chart.delta ? 1310 : 550, plotHeight = 330;
+        const plotX = x + 72, plotY = y + 23;
+        ctx.fillStyle = '#142a38';
+        ctx.font = 'bold 24px system-ui';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        const caption = chart.delta ? 'Écart B − A · ' + ($('delta-mode').value === 'history' ? 'moyennes par histoire' : 'moyennes parmi les refus')
+            : (chart.arm ? 'B' : 'A') + ' · ' + (chart.risk ? 'Dépassement du seuil' : 'Mois perdus par refus');
+        ctx.fillText(caption, x, y - 10);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(chart.canvas, plotX, plotY, plotWidth, plotHeight);
+        ctx.strokeStyle = '#aebfc6';
+        ctx.strokeRect(plotX, plotY, plotWidth, plotHeight);
+        drawExportAxes(ctx, plotX, plotY, plotWidth, plotHeight, state.config.rates, state.config.margins);
+        drawExportBar(ctx, chart.scale, plotX + plotWidth + 15, plotY, plotHeight);
+    }
+    ctx.fillStyle = '#4a6374';
+    ctx.font = '18px system-ui';
+    ctx.textAlign = 'left';
+    ctx.fillText('Gris : hors fenêtre, aucun refus ou écart indéfini. A : pente brute. B : +2u.', 70, 1640);
+    ctx.fillText($('month-mode').value === 'window' ? 'Mois perdus bornés à la fenêtre.' : 'Mois perdus jusqu’à la dernière fin de cycle admissible.', 70, 1666);
+    output.toBlob(blob => { if (blob) download(blob, 'CMC_heatmaps.png'); });
+}
+
+instantiateCharts();
+selectedCalendar();
+refreshMesh();
+noiseSummary();
+updateWorkload();
+form.addEventListener('submit', event => { event.preventDefault(); start(); });
+form.addEventListener('input', event => {
+    if (calendars.includes(event.target.id)) {
+        $('scenario').value = 'custom';
+        updateCalendarSummary();
+    }
+    if (event.target.id === 'mesh-size') refreshMesh();
+    if (event.target.id === 'sigma') noiseSummary();
+    if (!['scenario', 'window-type'].includes(event.target.id)) updateWorkload();
+});
+$('scenario').addEventListener('change', () => { selectedCalendar(); updateWorkload(); });
+$('window-type').addEventListener('change', () => {
+    const type = $('window-type').value;
+    $('window-limit').hidden = type === 'extended';
+    if (type !== 'extended') $('window-limit').value = type === 'cycles' ? '12' : '144';
+    updateWorkload();
+});
+$('pause').addEventListener('click', togglePause);
+$('stop').addEventListener('click', stop);
+$('month-mode').addEventListener('change', requestPaint);
+$('noise-law').addEventListener('change', () => { noiseSummary(); updateWorkload(); });
+$('delta-mode').addEventListener('change', requestPaint);
+$('export-csv').addEventListener('click', exportCsv);
+$('export-png').addEventListener('click', exportPng);
+for (const [id, rate, margin] of [['pilot', '0,005', '0,05'], ['fine', '0,0005', '0,005']]) {
+    $(id).addEventListener('click', () => {
+        for (const [field, value] of Object.entries({ 'rate-min': '0,010', 'rate-max': '0,150', 'rate-step': rate,
+            'margin-min': '0,25', 'margin-max': '2,00', 'margin-step': margin, draws: '10000' })) $(field).value = value;
+        updateWorkload();
+    });
+}
+setInterval(() => { if (simulation?.mode === 'running') updateStatus(); }, 500);
+start();
+
+</script>
+</body>
+</html>
