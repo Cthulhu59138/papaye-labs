@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>CineMonteCarlo · CMC</title>
+<style>
+:root{--ink:#172e35;--muted:#456067;--bg:#edf3f1;--panel:#fff;--line:#c8d8d5;--blue:#245aa1;--rose:#ad4328;--green:#006654}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.53 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:0 20px 50px}header{background:#102e36;color:#fff;padding:38px 28px;border-radius:0 0 25px 25px;margin-bottom:20px}header p{max-width:65ch;color:#d9ebe9}.eyebrow{letter-spacing:.13em;text-transform:uppercase;font-size:.78rem;color:#aadcd0;font-weight:700}h1{font-size:clamp(2rem,6vw,4rem);line-height:1.04;margin:.25em 0;overflow-wrap:anywhere}h2,h3{line-height:1.18;margin:.25em 0 .6em}p{margin:.5em 0 1em}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}.help{font-size:.92rem;color:var(--muted)}.chip[hidden]{display:none}.chip{display:inline-block;background:#dff0eb;color:#113e38;border-radius:10px;font-size:.83rem;padding:4px 9px;margin:3px 4px 0 0}fieldset{border:1px solid var(--line);border-radius:12px;padding:13px;margin:0;min-width:0}legend{font-weight:750;padding:0 5px}label{display:flex;flex-direction:column;gap:4px;font-size:.92rem;font-weight:650;min-width:0}input,select,button{font:inherit;border:1px solid #769195;background:white;color:var(--ink);border-radius:8px;min-height:43px;max-width:100%;padding:7px 9px}input[type=checkbox]{min-height:22px;min-width:22px;accent-color:var(--green)}input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #286bb5;outline-offset:2px}.check{flex-direction:row;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:13px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:9px}.wide{grid-column:1/-1}.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}button{cursor:pointer;font-weight:700}button.primary{color:#fff;background:#006654;border-color:#006654}button:disabled{opacity:.55;cursor:not-allowed}output{display:block;color:var(--muted);margin:8px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}.metric{border:1px solid var(--line);border-inline-start:5px solid var(--blue);border-radius:12px;padding:13px}.metric.b{border-inline-start-color:var(--rose)}dl{margin:0}dt{font-weight:670}dd{margin:0 0 8px;color:var(--muted)}dd strong{color:var(--ink)}.figure svg{width:100%;height:auto;display:block;min-height:186px;overflow:visible}.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px}.cA{color:var(--blue)}.cB{color:var(--rose)}table{width:100%;border-collapse:collapse;font-size:.87rem}th,td{text-align:left;padding:.48em .55em;border-bottom:1px solid var(--line);vertical-align:top}th{background:#e8f1ef}.tableBox{overflow:auto;max-width:100%}.tableBox table{min-width:550px}.error{color:#9e331a;font-weight:690}.k{font-weight:750}.plot-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}details summary{cursor:pointer;font-weight:740}a{color:#006654}@media(max-width:520px){main{padding:0 10px 24px}header,.card{padding:15px}.figure svg{min-height:145px}.mobileHelp{display:block}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head>
+<body><main>
+<header><div class="eyebrow">Laboratoire statistique · V0.2 · lecteur des tirages</div><h1>CineMonteCarlo</h1><p>Une épaisseur vraie, des milliers d’histoires de mesure. Rejoue chaque histoire avec deux règles et vois où leurs décisions divergent.</p><span class="chip">CMC</span><span class="chip">Cas fictifs · un point</span><span class="chip">Aucune donnée envoyée</span><nav aria-label="Aller aux résultats" id="resultsLinks" hidden style="margin-top:13px"><a class="chip" href="#stream">Suivre les tirages</a> <a class="chip" href="#results">Comparer les résultats</a> <a class="chip" href="#paths">Ouvrir une histoire</a></nav></header>
+<section class="card" aria-labelledby="setup"><h2 id="setup">1. Définir l’expérience</h2><p class="help">Le cas de départ illustre trois cycles plus longs que prévu. Les dates historiques sont communes aux deux règles.</p>
+<form id="config">
+<div class="grid">
+<fieldset><legend>Épaisseur vraie à N</legend><div class="fields">
+<label>Seuil (mm)<input name="threshold" type="number" step="any" min=".01" max="200" value="6" required></label>
+<label>Marge au-dessus du seuil (mm)<input name="margin" type="number" step="any" min="0" max="50" value="0.75" required></label>
+<label class="wide">Perte vraie (mm/an)<input name="rate" type="number" step="any" min=".0001" max="5" value="0.10" required></label>
+<label>Relevé initial (ans avant N)<input name="history" type="number" step="any" min=".1" max="50" value="6" required></label>
+<label>Relevé précédent (ans avant N)<input name="recent" type="number" step="any" min=".05" max="49" value="1" required></label>
+</div></fieldset>
+<fieldset><legend>Mesures brutes simulées</legend><div class="fields">
+<label>Écart-type σ (mm)<input name="sigma" type="number" step="any" min="0" max="5" value="0.125" required></label>
+<label>Marge de calcul u (mm)<input name="u" type="number" step="any" min="0" max="5" value="0.25" required></label>
+<label class="wide">Structure du bruit<select name="law"><option value="iid">Indépendant</option><option value="shared">Décalage commun + bruit</option><option value="ar">Erreur qui évolue dans le temps</option></select></label>
+<label>Corrélation ρ (cf. aide)<input name="rho" type="number" step="any" min="0" max=".99" value=".60" required></label>
+<label>Biais fixe (mm)<input name="bias" type="number" step="any" min="-5" max="5" value="0" required></label>
+</div></fieldset>
+<fieldset><legend>Calendrier et tirages</legend><div class="fields">
+<label class="wide">Exemple de calendrier<select id="preset"><option value="longs">Trois premiers longs à 20 mois</option><option value="mix">Deux courts puis longs variables</option><option value="fixed">Tous à 16 mois</option><option value="short">Tous courts à 12 mois</option><option value="custom">Personnalisé</option></select></label>
+<label class="wide">Cycles prévus (mois, séparés par des espaces)<input name="nominal" value="16 16 16 16 16 16" required></label>
+<label class="wide">Cycles réalisés (mois, même nombre)<input name="actual" value="20 20 20 16 16 16" required></label>
+<label>Contrôle tous les … cycles<input name="every" type="number" min="1" max="16" value="2" required></label>
+<label>Nombre d’histoires<input name="draws" type="number" min="100" max="20000" step="1" value="5000" required></label>
+<label>Graine reproductible<input name="seed" type="number" min="0" max="4294967295" value="826" required></label>
+<label>Datation historique utilisée<select name="pastClock"><option value="actual">Durées passées réalisées</option><option value="nominal">Durées toujours nominales</option></select></label>
+</div></fieldset>
+</div>
+<div class="grid" style="margin-top:12px">
+<fieldset><legend class="cA">A · Première règle</legend><div class="fields">
+<label>Pente<select name="methodA"><option value="max">Plus forte des deux</option><option value="old">Initiale → actuelle</option><option value="recent">Précédente → actuelle</option></select></label>
+<label>Surveillance<select name="policyA"><option value="none">Sans recontrôle</option><option value="program" selected>Programmés seuls</option><option value="special">Programmés + spéciaux</option></select></label>
+<label class="check wide"><input name="majorA" type="checkbox"> Majorer la perte mesurée de 2u</label>
+</div></fieldset>
+<fieldset><legend class="cB">B · Seconde règle</legend><div class="fields">
+<label>Pente<select name="methodB"><option value="max">Plus forte des deux</option><option value="old">Initiale → actuelle</option><option value="recent">Précédente → actuelle</option></select></label>
+<label>Surveillance<select name="policyB"><option value="none">Sans recontrôle</option><option value="program">Programmés seuls</option><option value="special" selected>Programmés + spéciaux</option></select></label>
+<label class="check wide"><input name="majorB" type="checkbox"> Majorer la perte mesurée de 2u</label>
+</div></fieldset>
+</div>
+<div class="buttons"><button class="primary" type="submit" id="run">Lancer les tirages</button><button type="button" id="same">Copier A dans B</button><button type="button" id="reset">Rétablir l’exemple</button></div>
+<output id="status" role="status" aria-live="polite"></output>
+</form>
+<details><summary>Hypothèses et conventions</summary>
+<p>La vérité est une perte linéaire au même point, en temps réel simulé, indépendamment des relevés. À chaque fin de cycle on tire un relevé potentiel ; une règle ne lit que les visites qu’elle effectue. L’écart-type σ sert aux tirages, alors que u est la marge retranchée aux mesures au calcul. L’option 2u majore la perte mesurée avant de diviser par la durée. Ce n’est pas un seuil de probabilité ni une borne du bruit gaussien.</p>
+<p>En mode « erreur qui évolue », ρ est la corrélation à douze mois et décroît avec l’écart de dates. En mode « décalage commun », ρ est la part de variance commune à toutes les mesures d’une histoire. Le biais fixe s’ajoute à chaque relevé et s’annule dans les différences, pas dans le niveau mesuré. Les deux règles utilisent le même tirage à une date donnée.</p>
+<p>Un contrôle est décidé sur les durées prévues mais arrive à la vraie fin du cycle. Un contrôle spécial peut avancer la prochaine visite sans repousser les visites programmées. Une pente non positive ne justifie pas une durée finie dans cette V0.1 ; un refus arrête ce chemin. L’atteinte du seuil exactement à la fin du cycle est considérée comme admissible. Aucune conclusion opérationnelle, même si aucun franchissement n’apparaît.</p>
+</details>
+</section>
+<section class="card" id="stream" hidden aria-labelledby="streamTitle">
+<h2 id="streamTitle">Les tirages en direct</h2>
+<p>Fais défiler les histoires dans l’ordre de leur tirage. Le tracé se remplit à gauche ; à droite, les probabilités simulées cumulent <strong>toutes</strong> les histoires déjà affichées, pas seulement celles visibles dans le tracé.</p>
+<div class="plot-controls">
+<button class="primary" type="button" id="play">Lire</button>
+<button type="button" id="step">Histoire suivante</button>
+<button type="button" id="rewind">Revenir au début</button>
+<button type="button" id="finish">Afficher tout</button>
+<label>Vitesse<select id="speed"><option value="3">3 histoires/s</option><option value="20" selected>20 histoires/s</option><option value="100">100 histoires/s</option><option value="500">500 histoires/s</option></select></label>
+</div>
+<label style="margin-top:12px">Histoires déjà révélées<input id="streamRange" type="range" min="0" max="1" value="0" step="1"></label>
+<p id="streamProgress" style="font-weight:750"></p>
+<div id="streamCards" class="stats"></div>
+<div class="grid" style="margin-top:14px">
+<figure class="figure" style="margin:0"><h3>Relevés tirés</h3><div id="streamPaths"></div><figcaption class="help">Dernières 35 histoires. Le dernier tirage est mis en évidence. Ce sont les mesures potentielles, pas la preuve qu’un contrôle a eu lieu.</figcaption></figure>
+<figure class="figure" style="margin:0"><h3>Franchissements cumulés</h3><div id="streamProbability"></div><figcaption class="help">À chaque point, nombre de franchissements avant échéance divisé par le nombre d’histoires lues. L’échelle verticale s’adapte aux valeurs. Ces fréquences valent pour ce scénario fictif.</figcaption></figure>
+</div>
+<div class="buttons"><button type="button" id="openStream">Examiner la dernière histoire affichée</button></div>
+</section>
+<section class="card" id="results" hidden aria-labelledby="resTitle">
+<h2 id="resTitle">2. Comparer les règles</h2><p id="runSummary"></p><div id="metrics" class="stats"></div><p id="paired"></p>
+<p class="help">Un « franchissement avant échéance » signifie que le calcul a autorisé un intervalle dont la fin réelle est déjà sous le seuil. Au refus, les mois non utilisés sont comptés jusqu’à la dernière fin de cycle admissible sur la courbe vraie ; la moyenne inclut tous les chemins, zéros compris. Un refus est dit « trop prudent » si la prochaine fin de cycle que la règle aurait pu accepter reste admissible sur la courbe vraie. Les règles n’autorisent pas toujours les mêmes échéances candidates.</p>
+<figure class="figure" style="margin:22px 0 4px"><h3>Distribution des pentes au premier calcul (N)</h3><div id="hist"></div><figcaption class="help">A en bleu, B en orange. La ligne verticale représente la perte vraie. À gauche, la pente calculée est trop faible ; cela ne signifie pas nécessairement que le seuil est franchi avant contrôle.</figcaption></figure>
+<div class="buttons"><button type="button" id="download">Exporter les résultats (CSV)</button></div>
+</section>
+<section class="card" id="paths" hidden aria-labelledby="pathTitle">
+<h2 id="pathTitle">3. Ouvrir une histoire</h2><p class="help">Choisis un exemple ou un numéro. Les deux règles lisent le même relevé brut quand elles visitent le même cycle.</p>
+<div class="plot-controls">
+<label>Type d’exemple<select id="pick"></select></label>
+<label>Histoire n°<input id="index" type="number" min="1" value="1" step="1"></label>
+<button type="button" id="inspect">Afficher l’histoire</button>
+</div>
+<p id="pathSummary"></p>
+<div class="figure" id="pathPlot"></div>
+<p class="help"><span class="key" style="background:#006654"></span>Épaisseur vraie · <span class="key" style="background:#61457d"></span>Mesure lue par au moins une règle · <span class="key" style="background:#245aa1"></span>Projection A · <span class="key" style="background:#ad4328"></span>Projection B. Les segments commencent au relevé minoré. Ils sont calculés sur la durée prévue et placés à la date réelle de fin de cycle. Les futurs relevés non lus sont masqués.</p>
+<div class="tableBox" tabindex="0" aria-label="Décisions et mesures par visite"><table><thead><tr><th>Règle</th><th>Visite</th><th>Relevé (mm)</th><th>Départ minoré (mm)</th><th>Pente retenue (mm/an)</th><th>Décision</th></tr></thead><tbody id="trace"></tbody></table></div>
+</section>
+</main><script>"use strict";
+const CMC=(()=>{
+  const EPS=1e-9;
+  const sum=a=>a.reduce((s,v)=>s+v,0);
+  const cumulative=a=>[0,...a.map((_,i)=>sum(a.slice(0,i+1)))];
+  function rng(seed){
+    let x=seed>>>0;
+    return ()=>{x=(x+0x6D2B79F5)>>>0; let t=x; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return (((t^(t>>>14))>>>0)+.5)/4294967296;};
+  }
+  function truth(p,t){return p.threshold+p.margin-p.rate*t/12;}
+  function sample(p,times,random){
+    const norm=()=>Math.sqrt(-2*Math.log(random()))*Math.cos(2*Math.PI*random());
+    const shared=norm(); let state=0;
+    return times.map((t,i)=>{
+      const z=norm(), r=i?p.rho**((t-times[i-1])/12):0;
+      state=r*state+Math.sqrt(1-r*r)*z;
+      const noise=p.law==="ar" ? state : p.law==="shared" ? Math.sqrt(p.rho)*shared+Math.sqrt(1-p.rho)*z : z;
+      return truth(p,t)+p.bias+p.sigma*noise;
+    });
+  }
+  function slopes(initial,prev,current,ti,tp,tc,allowance){
+    return [(initial-current+allowance)*12/(tc-ti),(prev-current+allowance)*12/(tc-tp)];
+  }
+  const estimate=(a,b,m)=>m==="old"?a:m==="recent"?b:Math.max(a,b);
+  function replay(p,world,arm){
+    const {real,nom,n,values,thresholdTime}=world;
+    const initialT=-p.history*12, pastT=-p.recent*12;
+    const oracle=real.filter(x=>x<=thresholdTime+EPS).at(-1)??0;
+    let c=0, prev=1, prevT=pastT, program=0, special=0, trace=[], end="horizon", lost=0, delay=0, depth=0, falseStop=false;
+    while(c<n){
+      const ti=p.pastClock==="actual"?real[c]:nom[c];
+      const raw=values[c+2], start=raw-p.u, added=arm.major?2*p.u:0;
+      const [old,recent]=slopes(values[0],values[prev],raw,initialT,prevT,ti,added);
+      const rate=estimate(old,recent,arm.method);
+      const target=arm.policy==="none"?n:Math.min(n,(Math.floor(c/p.every)+1)*p.every);
+      let next=null;
+      if(rate>EPS && start>=p.threshold-EPS){
+        const min=arm.policy==="special"?c+1:target;
+        for(let j=target;j>=min;j--) if(start-rate*(nom[j]-nom[c])/12>=p.threshold-EPS){next=j;break;}
+      }
+      const reason=next!==null?(next<target?"spécial":arm.policy==="none"?"fin d’horizon":"programmé"):rate<=EPS?"pente non positive":start<p.threshold-EPS?"départ minoré sous le seuil":"aucune échéance autorisée";
+      const step={cycle:c, at:real[c], raw, start, old, recent, rate, target, next, reason};
+      trace.push(step);
+      if(next===null){
+        end="refus"; lost=Math.max(0,oracle-real[c]);
+        falseStop=(arm.policy==="special"?real[c+1]:real[target])<=thresholdTime+EPS;
+        break;
+      }
+      if(real[next]>thresholdTime+EPS){
+        end="seuil"; delay=real[next]-thresholdTime; depth=p.rate*delay/12;
+        break;
+      }
+      if(arm.policy!=="none"){if(next<target)special++;else program++;}
+      if(next===n)break;
+      prev=c+2;prevT=ti;c=next;
+    }
+    return {end, lost, delay, depth,falseStop,program,special,trace};
+  }
+  function wilson(k,n){
+    const z=1.959963984540054, p=k/n, d=1+z*z/n, v=p+z*z/(2*n);
+    const e=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));
+    return [k===0?0:Math.max(0,(v-e)/d),k===n?1:Math.min(1,(v+e)/d)];
+  }
+  function run(p){
+    const nom=cumulative(p.nominal), real=cumulative(p.actual), n=p.actual.length;
+    const times=[-p.history*12,-p.recent*12,...real], random=rng(p.seed);
+    const thresholdTime=12*p.margin/p.rate; const cases=[], records=[];
+    const stats=p.arms.map(()=>({seuil:0,refus:0,horizon:0,falseStop:0,lost:0,special:0,program:0,delay:0,depth:0}));
+    for(let i=0;i<p.draws;i++){
+      const values=sample(p,times,random), world={nom,real,n,values,thresholdTime};
+      const result=p.arms.map((arm,j)=>{
+        const d=replay(p,world,arm), s=stats[j];
+        s[d.end]++;s.falseStop+=Number(d.falseStop);s.lost+=d.lost;s.special+=d.special;s.program+=d.program;s.delay+=d.delay;s.depth+=d.depth;
+        return d;
+      });
+      const outcome=result.map(({end,lost,delay,falseStop,trace})=>({end,lost,delay,falseStop,rate:trace[0].rate}));
+      // Keep stitched traces for every path via the raw values, not the heavier replay objects.
+      cases.push(values); records.push(outcome);
+    }
+    return {p,nom,real,times,n,thresholdTime,cases,records,stats,
+      inspect(i){const values=cases[i];return {values,results:p.arms.map(a=>replay(p,{nom,real,n,values,thresholdTime},a))};}};
+  }
+  return {rng,sample,truth,slopes,replay,run,wilson};
+})();
+</script><script>"use strict";
+const $=id=>document.getElementById(id);
+const form=$("config"), nf=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:3}), num=x=>nf.format(x);
+const pct=x=>num(100*x)+" %", mm=x=>num(x)+" mm", mois=x=>num(x)+" mois";
+const val=n=>form.elements[n].value;
+let result=null, busy=false;
+const presets={longs:["16 16 16 16 16 16","20 20 20 16 16 16"],mix:["12 12 16 16 16 16","12 12 18 20 16 20"],fixed:["16 16 16 16 16 16","16 16 16 16 16 16"],short:["12 12 12 12 12 12","12 12 12 12 12 12"]};
+const methods={max:"plus forte des deux",old:"depuis l’initiale",recent:"depuis la précédente"};
+const policies={none:"sans recontrôle",program:"programmés seuls",special:"programmés + spéciaux"};
+const ends={seuil:"Seuil franchi avant l’échéance",refus:"La règle refuse de poursuivre",horizon:"Horizon atteint sans franchissement"};
+$("preset").onchange=()=>{const p=presets[$("preset").value];if(p){form.elements.nominal.value=p[0];form.elements.actual.value=p[1];}};
+for(const name of ["nominal","actual"])form.elements[name].oninput=()=>$("preset").value="custom";
+$("same").onclick=()=>{for(const n of ["method","policy"])form.elements[n+"B"].value=val(n+"A");form.elements.majorB.checked=form.elements.majorA.checked;$("status").textContent="Règle A copiée dans B. Relance les tirages pour comparer.";};
+$("reset").onclick=()=>{HTMLFormElement.prototype.reset.call(form);form.requestSubmit();};
+function read(){
+  const p={};for(const n of ["threshold","margin","rate","history","recent","sigma","u","rho","bias","every","draws","seed"])p[n]=Number(val(n));
+  if(!Object.values(p).every(Number.isFinite))throw Error("Chaque valeur numérique doit être finie.");
+  if(!(p.history>p.recent))throw Error("Le relevé initial doit être plus ancien que le relevé précédent.");
+  if(!Number.isInteger(p.draws)||!Number.isInteger(p.every)||!Number.isInteger(p.seed))throw Error("Le nombre de tirages, la cadence et la graine doivent être des entiers.");
+  for(const n of ["nominal","actual"]){
+    p[n]=val(n).trim().split(/\s+/).map(s=>/^\d+(?:[.,]\d+)?$/.test(s)?Number(s.replace(",",".")):NaN);
+    if(p[n].length<1||p[n].length>16||p[n].some(x=>!Number.isFinite(x)||x<1||x>36))throw Error("Indique 1 à 16 cycles de 1 à 36 mois, séparés par des espaces.");
+  }
+  if(p.nominal.length!==p.actual.length)throw Error("Les calendriers doivent contenir le même nombre de cycles.");
+  Object.assign(p,{law:val("law"),pastClock:val("pastClock"),arms:["A","B"].map(a=>({method:val("method"+a),policy:val("policy"+a),major:form.elements["major"+a].checked}))});
+  return p;
+}
+form.addEventListener("input",()=>{
+  if(result&&!busy){$("status").className="";$("status").textContent="Réglages modifiés. Les résultats restent ceux du dernier calcul jusqu’à la relance.";}
+});
+form.onsubmit=e=>{
+  e.preventDefault();let p;const s=$("status");s.className="";
+  try{p=read();}catch(err){s.textContent=err.message;s.className="error";return;}
+  busy=true;$("run").disabled=true;s.textContent="Calcul en cours…";
+  setTimeout(()=>{
+    try{result=CMC.run(p);render();s.textContent=num(p.draws)+" histoires rejouées dans chaque règle.";}
+    catch(err){s.textContent="La simulation n’a pas abouti : "+err.message;s.className="error";}
+    finally{busy=false;$("run").disabled=false;}
+  },35);
+};
+const summary=(arm)=>methods[arm.method]+" · "+policies[arm.policy]+(arm.major?" · avec 2u":" · sans 2u");
+function render(){
+  const {p,stats,records,thresholdTime,real,nom}=result,n=p.draws;
+  $("results").hidden=false;$("paths").hidden=false;$("resultsLinks").hidden=false;
+  $("runSummary").textContent="Seuil vrai atteint à "+mois(thresholdTime)+" après N. Horizon prévu : "+mois(nom.at(-1))+" ; réalisé : "+mois(real.at(-1))+".";
+  $("metrics").innerHTML=stats.map((s,i)=>{
+    const ci=CMC.wilson(s.seuil,n), x=records.filter(r=>r[i].rate<p.rate-1e-9).length;
+    return '<article class="metric '+(i?'b':'')+'"><h3>Règle '+(i?'B':'A')+'</h3><p class="help">'+summary(p.arms[i])+'</p><dl><dt>Franchissements avant échéance</dt><dd><strong>'+num(s.seuil)+' / '+num(n)+' ('+pct(s.seuil/n)+')</strong><br>IC Wilson 95 % : '+pct(ci[0])+' à '+pct(ci[1])+(s.seuil?'<br>Retard moyen si franchissement : '+mois(s.delay/s.seuil):'')+'</dd><dt>Refus de poursuivre</dt><dd>'+num(s.refus)+' dont '+num(s.falseStop)+' trop prudents selon la règle</dd><dt>Mois admissibles non utilisés</dt><dd>'+mois(s.lost/n)+' en moyenne</dd><dt>Pente trop faible à N</dt><dd>'+pct(x/n)+'</dd><dt>Contrôles atteints par histoire</dt><dd>'+num(s.program/n)+' programmés · '+num(s.special/n)+' spéciaux</dd></dl></article>';
+  }).join("");
+  const justA=records.filter(([a,b])=>a.end==="seuil"&&b.end!=="seuil").length;
+  const justB=records.filter(([a,b])=>b.end==="seuil"&&a.end!=="seuil").length;
+  $("paired").textContent="Sur les mêmes tirages : "+num(justA)+" franchissement(s) dans A seulement, "+num(justB)+" dans B seulement. Les intervalles affichés quantifient le bruit des simulations, pas l’incertitude du modèle.";
+  histogram();setupStream();
+  const options=[
+    ["first","Première histoire",0],
+    ["a","Franchissement dans A seulement",records.findIndex(([a,b])=>a.end==="seuil"&&b.end!=="seuil")],
+    ["b","Franchissement dans B seulement",records.findIndex(([a,b])=>b.end==="seuil"&&a.end!=="seuil")],
+    ["stop","Refus trop prudent",records.findIndex(r=>r.some(x=>x.falseStop))],
+    ["both","Horizon atteint par les deux",records.findIndex(r=>r.every(x=>x.end==="horizon"))]
+  ];
+  $("pick").replaceChildren(...options.map(([id,label,i])=>{const el=new Option(label+(i<0?" (aucun)":""),String(i+1));el.disabled=i<0;return el;}));
+  $("index").max=n;$("index").value=String((options.find(([id,_,i])=>id!=="first"&&i>=0)?.[2]??0)+1);
+  $("pick").value=$("index").value;
+  renderPath();
+}
+const line=(x,y,x2,y2,stroke,w=1,dash="")=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="'+w+'" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>';
+const label=(x,y,t,anchor="middle")=>'<text x="'+x+'" y="'+y+'" fill="#28484e" text-anchor="'+anchor+'" font-size="13">'+t+'</text>';
+const svg=(w,h,s,alt)=>'<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+alt+'">'+s+'</svg>';
+function histogram(){
+  const {records,p}=result, aa=records.map(r=>r[0].rate), bb=records.map(r=>r[1].rate), bins=30;
+  let lo=Math.min(p.rate,...aa,...bb),hi=Math.max(p.rate,...aa,...bb);if(hi-lo<1e-8){lo-=.1;hi+=.1;}
+  const make=a=>{const c=Array(bins).fill(0);for(const v of a)c[Math.min(bins-1,Math.floor(bins*(v-lo)/(hi-lo)))]++;return c;};
+  const a=make(aa),b=make(bb),top=Math.max(...a,...b),w=690,h=240;
+  const x=v=>52+(w-76)*(v-lo)/(hi-lo), y=v=>174-145*v/top, dx=(w-76)/bins;
+  let s=line(52,174,w-24,174,"#789899")+line(52,174,52,29,"#789899");
+  for(let i=0;i<bins;i++)for(const [k,c] of [a,b].entries())s+='<rect x="'+(52+dx*i+dx*.49*k)+'" y="'+y(c[i])+'" width="'+dx*.47+'" height="'+(174-y(c[i]))+'" fill="'+(k?"#ad4328":"#245aa1")+'" opacity=".83"/>';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=label(x(v),193,num(v));}
+  s+=line(x(p.rate),25,x(p.rate),174,"#006654",2,"5 3")+label(52,20,num(top),"start")+label(52,176,"0","end")+label(w/2,224,"Pente calculée (mm/an)");
+  $("hist").innerHTML=svg(w,h,s,"Histogramme des pentes calculées pour les règles A et B, comparées à la pente vraie.");
+}
+$("pick").onchange=()=>{$("index").value=$("pick").value;renderPath();};
+$("inspect").onclick=()=>{if($("index").reportValidity())renderPath();};
+$("index").onkeydown=e=>{if(e.key==="Enter"&&$("index").reportValidity())renderPath();};
+function renderPath(){
+  const {p,nom,real,times,thresholdTime,n}=result,i=Number($("index").value)-1;if(!Number.isInteger(i)||i<0||i>=p.draws)return;
+  const path=result.inspect(i);
+  const dec=path.results;
+  $("pathSummary").textContent="Histoire "+num(i+1)+" · A : "+ends[dec[0].end]+(dec[0].delay?" ("+mois(dec[0].delay)+" après le seuil)":"")+" · B : "+ends[dec[1].end]+(dec[1].delay?" ("+mois(dec[1].delay)+" après le seuil)":"")+".";
+  const plotted=new Set([0,1,2]), allY=[p.threshold,CMC.truth(p,times[0]),CMC.truth(p,real[n])], segs=[];
+  const rows=[];
+  for(const [k,d] of dec.entries()){
+    const color=k?"#ad4328":"#245aa1",tr=d.trace;
+    for(const [j,z] of tr.entries()){
+      plotted.add(z.cycle+2);allY.push(z.start);
+      if(z.next!==null){
+        const projection=z.start-z.rate*(nom[z.next]-nom[z.cycle])/12;
+        allY.push(projection);segs.push([z.at,z.start,real[z.next],projection,color,k]);
+        if(p.arms[k].policy!=="none" && !(d.end==="seuil"&&j===tr.length-1))plotted.add(z.next+2);
+      }
+      const gate=z.next===null?"Refus : "+z.reason:(z.reason+" C"+z.next+" : "+mois(z.at+nom[z.next]-nom[z.cycle])+" prévus / "+mois(real[z.next])+" réels"+(d.end==="seuil"&&j===tr.length-1?" (après seuil)":""));
+      rows.push('<tr><td class="'+(k?'cB':'cA')+'">'+(k?'B':'A')+'</td><td>'+(z.cycle?"C"+z.cycle:"N")+' · '+mois(z.at)+'</td><td>'+num(z.raw)+'</td><td>'+num(z.start)+'</td><td>'+num(z.rate)+'</td><td>'+gate+'</td></tr>');
+    }
+  }
+  for(const j of plotted)allY.push(path.values[j]);
+  const min0=Math.min(...allY), max0=Math.max(...allY), pad=Math.max(.06,(max0-min0)*.10);
+  const lo=min0-pad,hi=max0+pad,w=720,h=335;
+  const x=t=>68+(w-98)*(t-times[0])/(real[n]-times[0]), y=v=>278-(v-lo)*240/(hi-lo);
+  let s="";
+  for(let j=0;j<=4;j++){const v=lo+(hi-lo)*j/4;s+=line(68,y(v),690,y(v),"#dce8e7")+label(62,y(v)+4,num(v),"end");}
+  const grid=[times[0],0,...real.slice(1).filter((_,j)=>n<=7||j%2===1||j===n-1)];
+  for(const t of grid){s+=line(x(t),42,x(t),278,"#ebf1f0")+label(x(t),300,t===0?"N":num(t));}
+  s+=line(x(times[0]),y(p.threshold),x(real[n]),y(p.threshold),"#ae5433",1,"5 3");
+  s+=line(x(times[0]),y(CMC.truth(p,times[0])),x(real[n]),y(CMC.truth(p,real[n])),"#006654",3);
+  if(thresholdTime<=real[n])s+='<circle cx="'+x(thresholdTime)+'" cy="'+y(p.threshold)+'" r="6" fill="#ae5433"><title>Seuil vrai atteint à '+mois(thresholdTime)+'</title></circle>';
+  for(const [t0,d0,t1,d1,c,k] of segs)s+=line(x(t0),y(d0),x(t1),y(d1),c,k?2:3,k?"7 4":"")+ '<circle cx="'+x(t0)+'" cy="'+y(d0)+'" r="3" fill="'+c+'"/>';
+  for(const j of plotted)s+='<circle cx="'+x(times[j])+'" cy="'+y(path.values[j])+'" r="4" fill="#61457d"><title>'+mois(times[j])+' · '+mm(path.values[j])+'</title></circle>';
+  s+=label(w/2,325,"Mois réels depuis N")+label(68,23,"Épaisseur (mm)","start");
+  $("pathPlot").innerHTML=svg(w,h,s,"Épaisseur vraie, seuil, relevés effectués et projections A et B de l’histoire "+(i+1)+".");
+  $("trace").innerHTML=rows.join("");
+}
+$("download").onclick=()=>{
+  const {cases,records,p,times}=result;
+  const params=JSON.stringify(p);
+  const escape=v=>'"'+String(v).replaceAll('"','""')+'"';
+  const sep=";", dec=x=>String(x).replace(".",",");
+  const rows=[["histoire","regle","issue","pente_N_mm_an","mois_non_utilises","retard_mois","refus_trop_prudent","parametres_json",...times.map(t=>"releve_potentiel_mm_mois_"+t)].join(sep)];
+  for(const [i,r] of records.entries())for(const [j,d] of r.entries())rows.push([i+1,j?"B":"A",d.end,dec(d.rate),dec(d.lost),dec(d.delay),Number(d.falseStop),escape(params),...cases[i].map(dec)].join(sep));
+  const link=document.createElement("a"),uri=URL.createObjectURL(new Blob(["\ufeff"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  link.href=uri;link.download="CMC-graine-"+p.seed+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(uri),1000);
+};
+form.requestSubmit();
+</script><script>"use strict";
+let streamIndex=0, prefix=null, timer=null;
+function setupStream(){
+  stopStream();
+  const {p,records}=result;
+  prefix=Array.from({length:2},()=>({seuil:new Uint32Array(p.draws+1),refus:new Uint32Array(p.draws+1),horizon:new Uint32Array(p.draws+1),falseStop:new Uint32Array(p.draws+1)}));
+  for(let i=1;i<=p.draws;i++)for(let r=0;r<2;r++)for(const type of Object.keys(prefix[r])){
+    const d=records[i-1][r];prefix[r][type][i]=prefix[r][type][i-1]+Number(type==="falseStop"?d.falseStop:d.end===type);
+  }
+  $("stream").hidden=false;
+  $("streamRange").max=p.draws;
+  renderStream(0);
+}
+function stopStream(){if(timer!==null)clearInterval(timer);timer=null;$("play").textContent="Lire";}
+function renderStream(index){
+  if(!result||!prefix)return;
+  const {p,times,cases}=result,n=p.draws;
+  streamIndex=Math.max(0,Math.min(n,Math.trunc(index)||0));
+  const k=streamIndex,c=["#245aa1","#ad4328"];
+  if(k===n)stopStream();
+  $("streamRange").value=k;
+  $("streamProgress").textContent=num(k)+" / "+num(n)+" histoires cumulées";
+  $("openStream").disabled=k===0;$("step").disabled=k===n;
+  $("streamCards").innerHTML=prefix.map((a,i)=>{
+    const cell=(key)=>k?num(a[key][k])+" · "+pct(a[key][k]/k):"0 · pas encore de fréquence";
+    return '<article class="metric '+(i?'b':'')+'"><h3>Règle '+(i?'B':'A')+'</h3><dl><dt>Franchissements avant échéance</dt><dd><strong>'+cell("seuil")+'</strong></dd><dt>Refus de poursuivre</dt><dd>'+cell("refus")+'</dd><dt>Horizon atteint sans franchissement</dt><dd>'+cell("horizon")+'</dd></dl></article>';
+  }).join("");
+  const first=Math.max(0,k-35), displayed=cases.slice(first,k);
+  let min=Math.min(p.threshold,...times.map(t=>CMC.truth(p,t)),...displayed.flat()),max=Math.max(p.threshold,...times.map(t=>CMC.truth(p,t)),...displayed.flat());
+  const spread=Math.max(.15,max-min);min-=spread*.10;max+=spread*.10;
+  const sx=t=>60+465*(t-times[0])/(times.at(-1)-times[0]),sy=y=>220-176*(y-min)/(max-min);
+  let traces="";
+  for(let i=0;i<5;i++){const y=min+i*(max-min)/4;traces+=line(60,sy(y),525,sy(y),"#dae7e6")+label(55,sy(y)+4,num(y),"end");}
+  traces+=line(sx(times[0]),sy(p.threshold),sx(times.at(-1)),sy(p.threshold),"#ae5433",1,"5 3");
+  traces+=line(sx(times[0]),sy(CMC.truth(p,times[0])),sx(times.at(-1)),sy(CMC.truth(p,times.at(-1))),"#006654",3);
+  for(const [i,caseValues] of displayed.entries()){
+    const last=i===displayed.length-1,pts=caseValues.map((v,j)=>sx(times[j])+","+sy(v));
+    traces+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+(last?'#70275e':'#61457d')+'" stroke-width="'+(last?2.8:1)+'" opacity="'+(last?1:.17)+'"/>';
+    if(last)for(let j=0;j<caseValues.length;j++)traces+='<circle cx="'+sx(times[j])+'" cy="'+sy(caseValues[j])+'" r="3.1" fill="#70275e"><title>'+mois(times[j])+' · '+mm(caseValues[j])+'</title></circle>';
+  }
+  traces+=label(60,25,"Épaisseur (mm)","start")+label(60,242,num(times[0]))+label(sx(0),242,"N")+label(sx(times.at(-1)),242,num(times.at(-1)))+label(292,265,"Mois depuis N");
+  $("streamPaths").innerHTML=svg(550,278,traces,"Trajectoires des relevés bruts potentiels, épaisseur vraie et seuil.");
+  const sampled=[];
+  const stride=Math.max(1,Math.floor(k/180));
+  for(let j=1;j<=k;j+=stride)sampled.push(j);
+  if(k&&sampled.at(-1)!==k)sampled.push(k);
+  let ylim=Math.min(1,Math.max(.01,...prefix.flatMap(a=>sampled.map(m=>a.seuil[m]/m)))*1.12);
+  const px=i=>62+463*i/n,py=v=>220-176*v/ylim;
+  let curve="";
+  for(let i=0;i<5;i++){const v=i*ylim/4;curve+=line(62,py(v),525,py(v),"#dae7e6")+label(56,py(v)+4,pct(v),"end");}
+  for(let i=0;i<2;i++)if(k){
+    const pts=sampled.map(m=>px(m)+","+py(prefix[i].seuil[m]/m));
+    curve+='<polyline points="'+pts.join(" ")+'" stroke="'+c[i]+'" '+(i?'stroke-dasharray="6 3" ':'')+'stroke-width="2.6" fill="none"/>';
+    curve+='<circle cx="'+px(k)+'" cy="'+py(prefix[i].seuil[k]/k)+'" r="4" fill="'+c[i]+'"/>';
+  }
+  curve+=label(62,25,"Fréquence cumulée (%)","start")+label(62,242,"0")+label(525,242,num(n))+label(290,265,"Histoires cumulées");
+  $("streamProbability").innerHTML=svg(550,278,curve,"Fréquences cumulées de franchissement : A en bleu et B en orange.");
+}
+$("play").onclick=()=>{
+  if(timer!==null){stopStream();return;}
+  if(!result)return;
+  if(streamIndex===result.p.draws)renderStream(0);
+  $("play").textContent="Pause";
+  let budget=0, prev=performance.now();
+  timer=setInterval(()=>{
+    const now=performance.now();
+    budget+=Number($("speed").value)*(now-prev)/1000;prev=now;
+    const step=Math.floor(budget);if(step){budget-=step;renderStream(streamIndex+step);}
+  },75);
+};
+$("step").onclick=()=>{stopStream();renderStream(streamIndex+1);};
+$("rewind").onclick=()=>{stopStream();renderStream(0);};
+$("finish").onclick=()=>{stopStream();renderStream(result.p.draws);};
+$("streamRange").oninput=()=>{stopStream();renderStream(Number($("streamRange").value));};
+$("openStream").onclick=()=>{
+  if(!streamIndex)return;
+  $("index").value=String(streamIndex);
+  renderPath();
+  $("paths").scrollIntoView({block:"start"});
+  $("index").focus({preventScroll:true});
+};
+</script></body></html>
