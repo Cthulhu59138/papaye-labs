@@ -15,6 +15,49 @@ const app = () => ({
     mesh: { additional: [], correlation: 0 },
 });
 
+const nominalHistory = { olderShort: 2, olderLong: 1, recentShort: 1, recentLong: 2 };
+
+test('nominal slopes use weighted cycle counts and preserve the true calendar and readings', () => {
+    const config = { ...app(), scenario: CMC.preset('s4'), rates: [.09], margins: [1.1] };
+    config.mesh = { additional: [{ offset: 0, factor: 1 }], correlation: .3 };
+    const actual = CMC.calendar(config);
+    const nominal = CMC.calendar(config, nominalHistory);
+    assert.deepEqual(array(nominal.slopeHistory), [-5.25, -2.75]);
+    assert.deepEqual(array(nominal.slopeDates.slice(0, 7)), [0, .75, 1.5, 2.25, 3, 4, 5]);
+    assert.deepEqual(nominal.actual, actual.actual);
+    assert.deepEqual(nominal.targets, actual.targets);
+    assert.throws(() => CMC.equivalentHistory({ ...nominalHistory, recentShort: 0, recentLong: 0 }), /au moins un cycle/);
+    for (const arm of [0, 1]) {
+        const trace = CMC.replay(config, nominal, 0, 111, arm);
+        assert.deepEqual(trace.visits.slice(0, 3), CMC.replay(config, actual, 0, 111, arm).visits.slice(0, 3));
+        assert.ok(trace.decisions.length > 1);
+        for (const [j, decision] of trace.decisions.entries()) {
+            const [initial, previous, current] = [trace.visits[0], trace.visits[j + 1], trace.visits[j + 2]];
+            const currentCycle = nominal.slopeDates[decision.rank];
+            const previousCycle = j === 0 ? -2.75 : nominal.slopeDates[trace.decisions[j - 1].rank];
+            const allowance = arm * 2 * config.u;
+            const expected = Math.max(...current.values.flatMap((value, point) => [
+                (initial.values[point] - value + allowance) / (currentCycle + 5.25),
+                (previous.values[point] - value + allowance) / (currentCycle - previousCycle),
+            ]));
+            assert.equal(decision.slope, expected);
+            assert.equal(decision.start, Math.min(...current.values) - config.u);
+        }
+    }
+});
+
+test('the paired comparison agrees for equivalent calendars at one and several points', () => {
+    const config = app();
+    config.scenario = { ...config.scenario, real: [16], history: [-84, -44] };
+    const ids = Uint32Array.of(0, 1, 2, 3);
+    for (const additional of [[], [{ offset: 0, factor: 1 }]]) {
+        config.mesh.additional = additional;
+        const actual = CMC.batch(config, CMC.calendar(config), ids, 0, 1000);
+        const nominal = CMC.batch(config, CMC.calendar(config, nominalHistory), ids, 0, 1000);
+        assert.deepEqual(actual, nominal);
+    }
+});
+
 test('S1–S7 reproduce the 30 calendar durations and nominal phases', () => {
     const short = [12, 11, 13, 12, 12, 11, 13, 12, 12, 12];
     const long = [16, 15, 17, 16, 16, 15, 17, 16, 16, 16];
