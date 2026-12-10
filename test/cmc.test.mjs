@@ -17,6 +17,56 @@ const app = () => ({
 
 const nominalHistory = { olderShort: 2, olderLong: 1, recentShort: 1, recentLong: 2 };
 
+test('planification uses a single cycle cadence anchored on the initial reading', () => {
+    assert.deepEqual({ ...CMC.controlPlan(0, 8, 6) }, { previous: 6, next: 12 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 12, 6) }, { previous: 6, next: 18 });
+    assert.deepEqual({ ...CMC.controlPlan(2, 8, 6) }, { previous: 2, next: 14 });
+    assert.deepEqual({ ...CMC.controlPlan(2, 6, 6) }, { previous: 2, next: 8 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 1, 3, 2) }, { previous: 0, next: 4 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 5, 3, 2) }, { previous: 4, next: 7 });
+    assert.throws(() => CMC.controlPlan(4, 4, 6), /postérieur/);
+});
+
+test('the selected transition supplies durations on either side of the current cycle', () => {
+    const config = app();
+    const timeline = CMC.preset('s4');
+    const initial = 0, current = 8, period = 6;
+    const { previous, next } = CMC.controlPlan(initial, current, period);
+    const { history, nominalHistory } = CMC.historyFromCycles({ initial, previous, current, timeline });
+    config.scenario = { ...timeline, history, startCycle: current, first: next - current, period };
+    const actual = CMC.calendar(config);
+    const nominal = CMC.calendar(config, nominalHistory);
+    assert.deepEqual(array(history), [-112, -33]);
+    assert.deepEqual({ ...nominalHistory }, { olderShort: 4, olderLong: 2, recentShort: 0, recentLong: 2 });
+    assert.deepEqual(array(nominal.slopeHistory), [-7, -2]);
+    assert.deepEqual(array(actual.actual.slice(0, 5)), [0, 16, 32, 48, 63]);
+    assert.deepEqual(array(actual.nominal.slice(0, 5)), [0, 16, 32, 48, 64]);
+    assert.equal(actual.targets[0], 4);
+    assert.equal(actual.targets[3], 4);
+    assert.equal(actual.targets[4], 10);
+    assert.deepEqual(actual.targets, nominal.targets);
+
+    config.scenario = { ...timeline, history, startCycle: 3, first: 3, period };
+    const crosses = CMC.calendar(config);
+    assert.deepEqual(array(crosses.nominal.slice(0, 4)), [0, 12, 28, 44]);
+});
+
+test('the initial and preceding readings share a single observation before the second programmed control', () => {
+    const config = app();
+    const timeline = CMC.preset('s4');
+    const { history, nominalHistory } = CMC.historyFromCycles({ initial: 0, previous: 0, current: 3, timeline });
+    config.scenario = { ...timeline, history, startCycle: 3, first: 3, period: 6 };
+    for (const additional of [[], [{ offset: 0, factor: 1 }]]) {
+        config.mesh.additional = additional;
+        for (const cal of [CMC.calendar(config), CMC.calendar(config, nominalHistory)]) {
+            const trace = CMC.replay(config, cal, 3, 0, 0);
+            assert.deepEqual(array(trace.visits.slice(0, 2).map(visit => visit.time)), [-36, 0]);
+            assert.equal(trace.visits.filter(visit => visit.time === -36).length, 1);
+            assert.equal(trace.decisions[0].source, 'history');
+        }
+    }
+});
+
 test('visit cycle numbers reconstruct a historical transition and both calendars', () => {
     const visits = { initial: 2, previous: 6, current: 10, lastShort: 7 };
     const standard = CMC.historyFromCycles(visits);
