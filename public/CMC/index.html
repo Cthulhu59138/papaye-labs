@@ -122,6 +122,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .display-controls label { display: flex; align-items: center; gap: .4rem; }
 .display-controls select { margin: 0; width: auto; font-size: .82rem; min-height: 2.1rem; }
 .charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; align-items: start; }
+#recalc-charts { grid-template-columns: repeat(2,minmax(17rem,1fr)); overflow-x: auto; padding-bottom: .35rem; }
 .chart-card { padding: .78rem .75rem .68rem; border: 1px solid var(--line); border-radius: .75rem; background: #fff; min-width: 0; }
 .chart-card h3 { margin: 0; font-size: .94rem; font-weight: 740; display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
 .arm-tag { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: .39rem; background: #e2eff1; color: #25535d; font-size: .86rem; }
@@ -238,6 +239,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
   <nav class="mode-tabs" aria-label="Mode de calcul">
     <button class="button" type="button" id="simulation-mode" aria-pressed="true">Simulation</button>
     <button class="button" type="button" id="analysis-mode" aria-pressed="false">Analyse · Cycles équivalents</button>
+    <button class="button" type="button" id="recalc-mode" aria-pressed="false">Analyse recalcul</button>
   </nav>
 
   <main class="workbench">
@@ -249,6 +251,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
         </div>
 
         <section class="setup-group">
+          <div id="standard-scenario">
           <h2>Scénario</h2>
           <label for="scenario">Calendrier des cycles</label>
           <select id="scenario">
@@ -301,6 +304,14 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
             </select>
             <input id="window-limit" inputmode="decimal" aria-label="Durée de la fenêtre" value="30">
           </div>
+          </div>
+          <div id="recalc-scenario" hidden>
+            <h2>Bascule dans l’intervalle</h2>
+            <label for="recalc-delay">Cycles courts après N avant la bascule
+              <input id="recalc-delay" type="number" inputmode="numeric" min="0" max="4" step="1" value="1">
+            </label>
+            <p class="hint">Avec 0, le premier cycle après N est long. L’échéance programmée est à N + périodicité.</p>
+          </div>
           <label class="checkbox"><input type="checkbox" id="specials" checked> Surveillances spéciales autorisées</label>
         </section>
 
@@ -323,7 +334,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           </label>
           <p class="hint" id="transition-rule-hint"></p>
           <p class="hint" id="visit-summary" aria-live="polite"></p>
-          <details>
+          <details id="past-settings">
             <summary>Ajuster les durées réelles passées</summary>
             <div class="field-stack">
               <label>Durées réelles de l’historique <small>facultatif, en mois</small><input type="text" inputmode="text" id="past-durations"></label>
@@ -444,6 +455,12 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
         <p id="analysis-indicator-help"></p>
       </div>
 
+      <div class="analysis-notes" id="recalc-display" hidden>
+        <p><strong>Avec recalcul.</strong> La justification à N intègre les cycles courts de 12 mois et les cycles longs de 16 mois jusqu’à l’échéance.</p>
+        <p><strong>Sans recalcul.</strong> On garde le rang de contrôle justifié comme si les cycles restaient courts. Les deux cartes constatent les dépassements dans le même calendrier mixte, jusqu’au premier contrôle autorisé.</p>
+        <p>A utilise la pente brute. B majore la perte mesurée de 2u. En multipoint, on applique la pente maximale au relevé minimal minoré.</p>
+      </div>
+
       <div class="display-controls" id="simulation-display">
         <div class="column-key"><span class="key-dot risk-key"></span>Dépassement <span class="key-dot loss-key"></span>Années perdues <span class="key-dot delta-key"></span><a href="#ecart">Écart B − A</a></div>
         <label for="month-mode">Période de calcul de la perte
@@ -468,6 +485,14 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
         <article class="chart-card" data-arm="1" data-method="nominal"></article>
         <article class="chart-card" data-arm="0" data-method="change"></article>
         <article class="chart-card" data-arm="1" data-method="change"></article>
+      </div>
+      <div class="charts" id="recalc-charts" hidden>
+        <article class="chart-card" data-arm="0" data-method="with" data-view="recalc"></article>
+        <article class="chart-card" data-arm="0" data-method="without" data-view="recalc"></article>
+        <article class="chart-card" data-arm="1" data-method="with" data-view="recalc"></article>
+        <article class="chart-card" data-arm="1" data-method="without" data-view="recalc"></article>
+        <article class="chart-card" data-arm="0" data-method="extra" data-view="recalc"></article>
+        <article class="chart-card" data-arm="1" data-method="extra" data-view="recalc"></article>
       </div>
 
       <aside class="cell-panel" id="cell-panel" tabindex="-1">
@@ -654,6 +679,17 @@ function createCMC() {
 
     function calendar(config, nominalHistory) {
         const scenario = config.scenario;
+        if (config.recalculation) {
+            const { shortCycles } = config.recalculation;
+            const period = scenario.first;
+            const actual = Array.from({ length: period + 1 }, (_, rank) => 12 * rank + 4 * Math.max(0, rank - shortCycles));
+            const projectionDates = actual.map(month => month / 16);
+            return {
+                actual, nominal: actual, targets: [period], history: scenario.history,
+                projectionDates, slopeDates: projectionDates,
+                slopeHistory: equivalentHistory(config.nominalHistory), slopeScale: 1,
+            };
+        }
         const maxTrueTime = config.margins.at(-1) / config.rates[0] * 12;
         const lastMonth = Math.max(maxTrueTime, config.window.type === 'months' ? config.window.value : 0);
         const minimumRank = config.window.type === 'cycles' ? config.window.value : 0;
@@ -708,8 +744,9 @@ function createCMC() {
         else limit = cal.actual[cal.targets[safeRank]];
         const safeTime = cal.actual[safeRank];
         const safeInWindow = cal.actual[upperBound(cal.actual, Math.min(trueTime, limit)) - 1];
+        const firstPast = cal.actual[safeRank + 1] ?? Infinity;
         return { rate, margin, points, limitingPoint, trueTime, limit, safeTime, safeInWindow,
-            exposed: cal.actual[safeRank + 1] <= limit + EPS, firstPast: cal.actual[safeRank + 1] };
+            exposed: firstPast <= limit + EPS, firstPast };
     }
 
     function nextRank(config, cal, rank, start, estimated) {
@@ -752,8 +789,14 @@ function createCMC() {
             const slopeDate = cal.slopeDates[rank];
             const old = (initial - current + allowance) * cal.slopeScale / (slopeDate - initialSlopeDate);
             const recent = (previous - current + allowance) * cal.slopeScale / (slopeDate - lastSlopeDate);
-            const accepted = nextRank(config, cal, rank, current - config.u, Math.max(old, recent));
+            const start = current - config.u;
+            const estimated = Math.max(old, recent);
+            const accepted = nextRank(config, cal, rank, start, estimated);
             if (observer) {
+                if (observer.firstDecision) {
+                    observer.firstDecision(accepted, start, estimated);
+                    return;
+                }
                 observer.rank = rank;
                 observer.accepted = accepted;
                 observer.capture?.(rank, accepted, previousDate, lastSlopeDate, [initial], [previous], [current]);
@@ -804,8 +847,13 @@ function createCMC() {
                 min = Math.min(min, raw);
                 maxRate = Math.max(maxRate, old, recent);
             }
-            const accepted = nextRank(config, cal, rank, min - config.u, maxRate);
+            const start = min - config.u;
+            const accepted = nextRank(config, cal, rank, start, maxRate);
             if (observer) {
+                if (observer.firstDecision) {
+                    observer.firstDecision(accepted, start, maxRate);
+                    return;
+                }
                 observer.rank = rank;
                 observer.accepted = accepted;
                 observer.capture?.(rank, accepted, previousDate, lastSlopeDate, initial, previous, current);
@@ -943,6 +991,41 @@ function createCMC() {
         return {out, exposed};
     }
 
+    function recalculationBatch(config, cal, ids, offset, count) {
+        const out = new Float64Array(ids.length * CELL_STRIDE);
+        const nominalOut = new Float64Array(out.length);
+        const exposed = new Uint8Array(ids.length);
+        const shortCal = { ...cal, projectionDates: cal.actual.map((_, rank) => .75 * rank) };
+        const { noise, scratch, run } = runner(config, cal);
+        let truth, index;
+        const record = (totals, accepted) => {
+            if (accepted < 0) totals[index + 1]++;
+            else if (cal.actual[accepted] > truth.trueTime + EPS) totals[index]++;
+        };
+        const observer = {
+            firstDecision(accepted, start, estimated) {
+                const retained = nextRank(config, shortCal, 0, start, estimated);
+                record(out, accepted);
+                record(nominalOut, retained);
+                if (accepted < retained) out[index + 2]++;
+            },
+        };
+        for (let slot = 0; slot < ids.length; slot++) {
+            const cellInfo = atIndex(config, cal, ids[slot]);
+            truth = cellInfo.truth;
+            exposed[slot] = Number(truth.exposed);
+            const base = slot * CELL_STRIDE;
+            for (let trial = offset; trial < offset + count; trial++) {
+                noise.reset(config.seed, cellInfo.rateKey, cellInfo.marginKey, trial);
+                index = base;
+                run(config, cal, truth, noise, 0, out, index, scratch, observer);
+                index = base + METRICS;
+                run(config, cal, truth, noise, 2 * config.u, out, index, scratch, observer);
+            }
+        }
+        return { out, nominalOut, exposed };
+    }
+
     function termination(out, offset) {
         if (out[offset]) return STOP.CROSSING;
         return out[offset + 1] ? STOP.REFUSAL : STOP.HORIZON;
@@ -1052,7 +1135,7 @@ function createCMC() {
         return values[start + METRICS + monthIndex] / refusedB - values[start + monthIndex] / refusedA;
     }
 
-    return { PRESETS, CELL_STRIDE, METRICS, STOP, PairedNoise, MeshNoise, preset, relativeCalendar, transitionCycle, controlPlan, historyFromCycles, equivalentHistory, calendar, cell, decision, difference, batch, rankHistories, replay };
+    return { PRESETS, CELL_STRIDE, METRICS, STOP, PairedNoise, MeshNoise, preset, relativeCalendar, transitionCycle, controlPlan, historyFromCycles, equivalentHistory, calendar, cell, decision, difference, batch, recalculationBatch, rankHistories, replay };
 }
 
 function bindSimulationWorker(scope, engine) {
@@ -1062,7 +1145,7 @@ function bindSimulationWorker(scope, engine) {
             if (data.kind === 'init') {
                 config = data.config;
                 cal = engine.calendar(config);
-                nominalCal = config.nominalHistory ? engine.calendar(config, config.nominalHistory) : null;
+                nominalCal = config.nominalHistory && !config.recalculation ? engine.calendar(config, config.nominalHistory) : null;
                 return;
             }
             if (data.kind === 'rank') {
@@ -1077,8 +1160,9 @@ function bindSimulationWorker(scope, engine) {
                 return;
             }
             const { ids, offset, count } = data;
-            const { out, exposed } = engine.batch(config, cal, ids, offset, count);
-            const nominalOut = nominalCal ? engine.batch(config, nominalCal, ids, offset, count).out : null;
+            const result = config.recalculation ? engine.recalculationBatch(config, cal, ids, offset, count) : engine.batch(config, cal, ids, offset, count);
+            const { out, exposed } = result;
+            const nominalOut = result.nominalOut ?? (nominalCal ? engine.batch(config, nominalCal, ids, offset, count).out : null);
             const transfer = [ids.buffer, out.buffer, exposed.buffer];
             if (nominalOut) transfer.push(nominalOut.buffer);
             scope.postMessage({ ids, count, out, nominalOut, exposed }, transfer);
@@ -1121,7 +1205,12 @@ const DELTA = {
     ticks: [-10, -5, -2, 0, 2, 5, 10], unit: 'ans', signed: true,
 };
 const RISK_DELTA = { ...DELTA, unit: 'pts' };
-const METHOD_LABELS = { current: 'Méthode actuelle', nominal: 'Cycles équivalents', change: 'Écart · équivalents − actuelle' };
+const RECALC_RISK = { stops: [0, .01, .05, .2, .5, 1, 3, 10, 50], ticks: [0, .01, .05, .2, 1, 10, 50], unit: '%' };
+const RECALC_DELTA = { ...RECALC_RISK, unit: 'pts' };
+const METHOD_LABELS = {
+    current: 'Méthode actuelle', nominal: 'Cycles équivalents', change: 'Écart · équivalents − actuelle',
+    with: 'Avec recalcul', without: 'Sans recalcul', extra: 'Sur-risque sans recalcul',
+};
 const signedDecimals = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const NOISE = { normal: 'Normale', uniform: 'Uniforme', triangular: 'Triangulaire' };
 const LUT_SIZE = 1024;
@@ -1143,11 +1232,12 @@ const calendars = [
 const relativeScenarios = { relative2: 2, relative3: 3, relative4: 4 };
 
 let simulation;
+let otherSimulation;
 let pendingPaint = false;
 let selected = null;
 let history = null;
 let dirty = false;
-let analysisActive = false;
+let viewMode = 'simulation';
 let paintingAt = 0;
 const charts = [];
 const meshDraft = new Map();
@@ -1284,8 +1374,35 @@ function visitInputs({ current, timeline, transition } = timelineInputs()) {
     };
 }
 
+function recalculationInputs() {
+    const initial = read('initial', 'Cycle initial', visitLimits);
+    const current = read('current', 'Cycle actuel', visitLimits);
+    const period = read('period', 'Périodicité de contrôle', { min: 1, max: 300, integer: true });
+    const shortCycles = read('recalc-delay', 'Cycles courts avant la bascule', { max: period - 1, integer: true });
+    const previous = Math.max(initial, current - period);
+    const visitCycles = { initial, previous, current, next: current + period };
+    const { history, nominalHistory } = CMC.historyFromCycles(visitCycles);
+    return {
+        visitCycles, nominalHistory, recalculation: { shortCycles },
+        scenario: {
+            label: shortCycles ? 'Bascule après ' + shortCycles + (shortCycles === 1 ? ' court' : ' courts') : 'Bascule au départ',
+            startCycle: current, first: period, period, history,
+        },
+    };
+}
+
 function updateVisitSummary() {
     try {
+        if (viewMode === 'recalc') {
+            $('period-before-label').hidden = false;
+            $('period-name').textContent = 'Périodicité de contrôle';
+            $('period-after-label').hidden = $('transition-rule-label').hidden = $('transition-rule-hint').hidden = true;
+            const { visitCycles: { previous, current, next }, recalculation: { shortCycles } } = recalculationInputs();
+            $('visit-summary').textContent = 'Précédent C' + previous + ' · N à C' + current + ' · programmé C' + next
+                + '\nPremier cycle long C' + (current + shortCycles + 1) + ' · ' + shortCycles + ' court(s) + '
+                + (next - current - shortCycles) + ' long(s) jusqu’au programmé.';
+            return;
+        }
         const inputs = timelineInputs();
         const { transition } = inputs;
         const twoPeriods = Number.isFinite(transition) && transition > 0;
@@ -1321,16 +1438,18 @@ function updateVisitSummary() {
 function configFromForm() {
     const { x, y, draws } = dimensions();
     const increasing = axis => Array.from({ length: axis.length }, (_, i) => Number((axis.min + i * axis.step).toPrecision(13)));
-    const type = $('window-type').value;
-    const value = type === 'extended' ? null : read('window-limit', 'Horizon', { min: type === 'cycles' ? 1 : .0001, max: type === 'cycles' ? 30000 : 1000000, integer: type === 'cycles' });
-    const { scenario, visitCycles, nominalHistory } = visitInputs();
-    if (analysisActive && scenario.nominal && [...scenario.nominal, ...scenario.prefixNominal].some(duration => duration !== 12 && duration !== 16)) {
+    const inputs = viewMode === 'recalc' ? recalculationInputs() : visitInputs();
+    const type = inputs.recalculation ? 'cycles' : $('window-type').value;
+    const value = inputs.recalculation ? inputs.scenario.first
+        : type === 'extended' ? null : read('window-limit', 'Horizon', { min: type === 'cycles' ? 1 : .0001, max: type === 'cycles' ? 30000 : 1000000, integer: type === 'cycles' });
+    const { scenario, visitCycles, nominalHistory, recalculation } = inputs;
+    if (viewMode === 'analysis' && scenario.nominal && [...scenario.nominal, ...scenario.prefixNominal].some(duration => duration !== 12 && duration !== 16)) {
         throw new RangeError('Pour l’analyse, indique 12 pour un cycle nominal court et 16 pour un cycle nominal long.');
     }
     return {
         rates: increasing(x), margins: increasing(y), draws, window: { type, value },
         scenario, visitCycles, specials: $('specials').checked, mesh: meshFromForm(y.min),
-        nominalHistory: analysisActive ? nominalHistory : null,
+        nominalHistory: viewMode === 'simulation' ? null : nominalHistory, recalculation,
         threshold: read('threshold', 'Seuil d’épaisseur', { max: 1000000 }),
         sigma: read('sigma', 'Écart-type du bruit de mesure', { max: 10000 }),
         noiseLaw: $('noise-law').value,
@@ -1351,6 +1470,7 @@ function updateWorkload() {
     } catch (error) {
         $('workload').textContent = error.message;
     }
+    if (otherSimulation) otherSimulation.dirty = true;
     if (!simulation) return;
     dirty = true;
     updateStatus();
@@ -1410,7 +1530,8 @@ function instantiateCharts() {
     for (const article of document.querySelectorAll('.chart-card')) {
         const arm = Number(article.dataset.arm);
         const method = article.dataset.method;
-        const risk = article.dataset.metric === 'risk';
+        const view = article.dataset.view ?? (method ? 'analysis' : 'simulation');
+        const risk = article.dataset.metric === 'risk' || view === 'recalc';
         const delta = article.dataset.metric === 'delta';
         const label = risk ? 'Dépassement du seuil (%)' : 'Années perdues par refus';
         const title = method
@@ -1432,8 +1553,8 @@ function instantiateCharts() {
         const description = method ? METHOD_LABELS[method] + ', règle ' + (arm ? 'B' : 'A')
             : delta ? 'Écart d’années perdues entre B et A' : label + ', règle ' + (arm ? 'B' : 'A');
         canvas.setAttribute('aria-label', description + '. Utilise les flèches pour inspecter les cases.');
-        const scale = delta ? DELTA : risk ? RISK : LOSS;
-        const chart = { arm, method, risk, delta, scale, article, canvas, context: canvas.getContext('2d'),
+        const scale = view === 'recalc' ? (method === 'extra' ? RECALC_DELTA : RECALC_RISK) : delta ? DELTA : risk ? RISK : LOSS;
+        const chart = { arm, view, method, risk, delta, scale, article, canvas, context: canvas.getContext('2d'),
             selection: article.querySelector('.selection'), image: null };
         renderBar(article.querySelector('.colorbar'), scale);
         article.querySelector('.legend').innerHTML = '<span><i style="background:' + GRAY + '"></i>'
@@ -1471,7 +1592,7 @@ function renderBar(bar, scale) {
 }
 
 function visibleCharts() {
-    return charts.filter(chart => Boolean(chart.method) === analysisActive);
+    return charts.filter(chart => chart.view === viewMode);
 }
 
 function updateAnalysisIndicator() {
@@ -1479,14 +1600,14 @@ function updateAnalysisIndicator() {
     $('analysis-indicator-help').textContent = risk
         ? 'L’écart s’exprime en points de pourcentage. Une valeur positive indique plus de dépassements avec les cycles équivalents.'
         : 'La perte est bornée à la fenêtre et moyennée sur tous les tirages, avec zéro en l’absence de refus. Un écart positif indique plus d’années perdues avec les cycles équivalents.';
-    for (const chart of charts.filter(chart => chart.method)) {
+    for (const chart of charts.filter(chart => chart.view === 'analysis')) {
         chart.risk = risk;
         chart.scale = chart.method === 'change' ? (risk ? RISK_DELTA : DELTA) : (risk ? RISK : LOSS);
         renderBar(chart.article.querySelector('.colorbar'), chart.scale);
         chart.article.querySelector('.legend').innerHTML = risk
             ? '<span><i style="background:' + GRAY + '"></i>Hors fenêtre</span>' : '';
     }
-    if (analysisActive) requestPaint();
+    if (viewMode === 'analysis') requestPaint();
 }
 
 function axisTicks(values, reversed) {
@@ -1530,6 +1651,14 @@ function metric(state, index, chart, months, deltaMode) {
     const n = state.sampled[index];
     if (!n) return blankRGB;
     const base = index * CMC.CELL_STRIDE;
+    if (chart.view === 'recalc') {
+        if (!state.exposed[index]) return missingRGB;
+        const start = base + chart.arm * CMC.METRICS;
+        const withRecalc = state.data[start];
+        const withoutRecalc = state.nominalData[start];
+        const events = chart.method === 'with' ? withRecalc : chart.method === 'without' ? withoutRecalc : withoutRecalc - withRecalc;
+        return colorFor(100 * events / n, chart.scale);
+    }
     if (chart.method) {
         if (chart.risk && !state.exposed[index]) return missingRGB;
         const start = base + chart.arm * CMC.METRICS + (chart.risk ? 0 : 3);
@@ -1551,7 +1680,7 @@ function metric(state, index, chart, months, deltaMode) {
 
 function paint() {
     pendingPaint = false;
-    if (!simulation || (analysisActive && !simulation.nominalData)) return;
+    if (!simulation || (viewMode === 'analysis' && !simulation.nominalData)) return;
     paintingAt = performance.now();
     const state = simulation;
     const { width, height, size } = state;
@@ -1726,16 +1855,52 @@ function showError(message) {
     $('error').textContent = message;
 }
 
-function setAnalysisActive(active) {
-    analysisActive = active;
-    $('simulation-mode').setAttribute('aria-pressed', String(!active));
-    $('analysis-mode').setAttribute('aria-pressed', String(active));
-    $('results-title').textContent = active ? 'Comparaison des méthodes de calcul' : 'Dépassements et années perdues';
-    for (const id of ['analysis-display', 'analysis-charts']) $(id).hidden = !active;
-    for (const id of ['simulation-display', 'simulation-charts', 'simulation-readme']) $(id).hidden = active;
+const views = {
+    simulation: { hash: '', title: 'Dépassements et années perdues' },
+    analysis: { hash: '#analyse', title: 'Comparaison des méthodes de calcul' },
+    recalc: { hash: '#recalcul', title: 'Dépassements avec et sans recalcul' },
+};
+
+function resizeRecalculationDelay() {
+    const period = Number($('period').value.trim().replace(',', '.'));
+    if (!Number.isInteger(period) || period < 1 || period > 300) return;
+    const delay = $('recalc-delay');
+    delay.max = period - 1;
+    if (Number(delay.value) >= period) delay.value = period - 1;
+}
+
+function setView(mode) {
+    if ((mode === 'recalc') !== (viewMode === 'recalc')) {
+        if (simulation) simulation.dirty = dirty;
+        [simulation, otherSimulation] = [otherSimulation, simulation];
+        dirty = Boolean(simulation?.dirty);
+    }
+    viewMode = mode;
+    for (const name of Object.keys(views)) {
+        const active = name === mode;
+        $(name + '-mode').setAttribute('aria-pressed', String(active));
+        $(name + '-display').hidden = !active;
+        $(name + '-charts').hidden = !active;
+    }
+    const recalc = mode === 'recalc';
+    $('results-title').textContent = views[mode].title;
+    $('simulation-readme').hidden = mode !== 'simulation';
+    $('standard-scenario').hidden = $('past-settings').hidden = recalc;
+    $('recalc-scenario').hidden = !recalc;
+    $('visit-hint').textContent = recalc
+        ? 'L’étude part d’un contrôle à N, avec une périodicité exprimée en cycles. L’historique est en cycles courts.'
+        : 'C0 correspond au départ du scénario. Chaque périodicité est exprimée en nombre de cycles.';
+    if (recalc) resizeRecalculationDelay();
+    updateVisitSummary();
     selected = null;
     clearHistory();
     showError('');
+    if (simulation) setAxes(simulation.config);
+    else for (const chart of visibleCharts()) {
+        chart.context.clearRect(0, 0, chart.canvas.width, chart.canvas.height);
+        chart.article.querySelector('.axis-x').replaceChildren();
+        chart.article.querySelector('.axis-y').replaceChildren();
+    }
     markSelected();
     updateStatus();
     updateInspector();
@@ -1744,10 +1909,13 @@ function setAnalysisActive(active) {
 
 function updateStatus() {
     const state = simulation;
-    if (!state || (analysisActive && !state.nominalData)) {
-        $('result-context').textContent = analysisActive
-            ? 'Règle la planification des contrôles, puis lance la comparaison.'
-            : 'Règle les paramètres, puis lance le calcul. Clique ensuite sur une case pour explorer ses histoires.';
+    if (!state || (viewMode === 'analysis' && !state.nominalData)) {
+        const messages = {
+            recalc: 'Choisis la périodicité et le nombre de cycles courts avant la bascule, puis lance la comparaison.',
+            analysis: 'Règle la planification des contrôles, puis lance la comparaison.',
+            simulation: 'Règle les paramètres, puis lance le calcul. Clique ensuite sur une case pour explorer ses histoires.',
+        };
+        $('result-context').textContent = messages[viewMode];
         $('status').textContent = 'En attente du lancement';
         delete $('status').dataset.state;
         $('progress').value = 0;
@@ -1756,13 +1924,17 @@ function updateStatus() {
         $('coverage').textContent = '0 case calculée';
         $('runtime').textContent = '';
         $('run').textContent = 'Lancer le calcul';
+        $('run').disabled = false;
+        $('pause').disabled = $('stop').disabled = true;
         $('export-csv').disabled = $('export-png').disabled = true;
         return;
     }
     const running = state.mode === 'running';
     const paused = state.mode === 'paused';
     const { config, points } = state;
-    $('result-context').textContent = config.scenario.label + ' · ' + windowLabel(config)
+    $('result-context').textContent = config.scenario.label + ' · ' + (config.recalculation
+        ? 'Programmé C' + config.visitCycles.next + ' · P = ' + config.scenario.period
+        : windowLabel(config))
         + ' · ' + (config.specials ? 'spéciaux autorisés' : 'programmés seuls')
         + ' · ' + points + (points > 1 ? ' points' : ' point')
         + ' · N à C' + config.visitCycles.current;
@@ -1793,7 +1965,7 @@ function updateStatus() {
     $('pause').disabled = !(running || paused);
     $('pause').textContent = paused ? 'Reprendre' : 'Pause';
     $('stop').disabled = !(running || paused);
-    $('simulation-mode').disabled = $('analysis-mode').disabled = running || paused;
+    for (const name of Object.keys(views)) $(name + '-mode').disabled = running || paused;
     $('export-csv').disabled = !state.done;
     $('export-png').disabled = !state.done;
 }
@@ -1877,7 +2049,7 @@ function markSelected() {
 
 function updateInspector() {
     if (!selected || !simulation) {
-        $('cell-summary').innerHTML = '<h3>Détail d’une case</h3><p>' + (analysisActive
+        $('cell-summary').innerHTML = '<h3>Détail d’une case</h3><p>' + (viewMode !== 'simulation'
             ? 'Sélectionne une case pour comparer les méthodes sous A et B.'
             : 'Sélectionne une case pour afficher les résultats des deux règles et les histoires simulées.') + '</p>';
         return;
@@ -1899,7 +2071,11 @@ function updateInspector() {
         $('cell-summary').innerHTML = html + '<p>Cette case attend son premier lot de tirages.</p>';
         return;
     }
-    if (analysisActive) {
+    if (viewMode === 'recalc') {
+        $('cell-summary').innerHTML = html + recalculationTable(simulation, index, n, truth.exposed);
+        return;
+    }
+    if (viewMode === 'analysis') {
         $('cell-summary').innerHTML = html + analysisTable(simulation, index, n, truth.exposed);
         return;
     }
@@ -1942,6 +2118,24 @@ function analysisTable(state, index, n, exposed) {
     }
     return '<div class="table-scroll"><table><thead><tr><th>Indicateur</th><th>Méthode actuelle</th>'
         + '<th>Cycles équivalents</th><th>Écart</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+function recalculationTable(state, index, n, exposed) {
+    let rows = '';
+    const rate = value => labels.format(100 * value / n);
+    for (let arm = 0; arm < 2; arm++) {
+        const base = index * CMC.CELL_STRIDE + arm * CMC.METRICS;
+        const withRecalc = state.data[base];
+        const withoutRecalc = state.nominalData[base];
+        const name = arm ? 'B' : 'A';
+        rows += '<tr><th scope="row">' + name + ' · Dépassements</th>'
+            + (exposed ? '<td>' + rate(withRecalc) + ' %</td><td>' + rate(withoutRecalc) + ' %</td><td>'
+                + rate(withoutRecalc - withRecalc) + ' pts</td>' : '<td colspan="3">Hors fenêtre</td>') + '</tr>';
+        rows += '<tr><th scope="row">' + name + ' · Refus à N</th><td>' + rate(state.data[base + 1])
+            + ' %</td><td>' + rate(state.nominalData[base + 1]) + ' %</td><td>—</td></tr>';
+    }
+    return '<div class="table-scroll"><table><thead><tr><th>Indicateur</th><th>Avec recalcul</th>'
+        + '<th>Sans recalcul</th><th>Sur-risque</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 
 const HISTORY_PAGE_SIZE = 50;
@@ -2215,9 +2409,37 @@ function exportAnalysisCsv(state) {
     download(new Blob(lines, { type: 'text/csv;charset=utf-8' }), 'CMC_cycles_equivalents.csv');
 }
 
+function exportRecalculationCsv(state) {
+    const { config, sampled, exposed, data, nominalData, width, size } = state;
+    const short = config.recalculation.shortCycles;
+    const { initial, previous, current, next } = config.visitCycles;
+    const lines = ['\ufeffcinetique_mm_an;marge_vraie_mm;regle;tirages;cycle_initial;cycle_precedent;cycle_N;cycle_programme;periodicite;cycles_courts_avant_bascule;points;correlation_mesure;profils_points_ajoutes_json;graine;speciaux;u;sigma;loi_bruit;expose;depassements_avec_recalcul;depassements_sans_recalcul;taux_avec_recalcul_pct;taux_sans_recalcul_pct;sur_risque_pts;refus_avec_recalcul;refus_sans_recalcul;echeances_raccourcies_ou_refusees\n'];
+    const settings = [initial, previous, current, next, config.scenario.period, short, state.points,
+        csvNumber(config.mesh.correlation), quoteCsv(JSON.stringify(config.mesh.additional)), config.seed,
+        Number(config.specials), csvNumber(config.u), csvNumber(config.sigma), config.noiseLaw];
+    for (let index = 0; index < size; index++) {
+        const n = sampled[index];
+        const rate = config.rates[index % width];
+        const margin = config.margins[Math.floor(index / width)];
+        for (let arm = 0; arm < 2; arm++) {
+            const base = index * CMC.CELL_STRIDE + arm * CMC.METRICS;
+            const aware = data[base], late = nominalData[base];
+            const percentages = n ? [aware, late, late - aware].map(events => csvNumber(100 * events / n)) : ['', '', ''];
+            lines.push([csvNumber(rate), csvNumber(margin), arm ? 'B' : 'A', n, ...settings, exposed[index],
+                n ? aware : '', n ? late : '', ...percentages, n ? data[base + 1] : '', n ? nominalData[base + 1] : '',
+                n ? data[base + 2] : ''].join(';') + '\n');
+        }
+    }
+    download(new Blob(lines, { type: 'text/csv;charset=utf-8' }), 'CMC_analyse_recalcul.csv');
+}
+
 function exportCsv() {
     if (!simulation?.done) return;
-    if (analysisActive) {
+    if (viewMode === 'recalc') {
+        exportRecalculationCsv(simulation);
+        return;
+    }
+    if (viewMode === 'analysis') {
         exportAnalysisCsv(simulation);
         return;
     }
@@ -2321,7 +2543,8 @@ function exportPng() {
     ctx.fillRect(0, 0, output.width, output.height);
     ctx.fillStyle = '#142a38';
     ctx.font = 'bold 42px system-ui';
-    ctx.fillText(analysisActive ? 'CMC · Cycles longs équivalents' : 'CMC · Dépassements et années perdues', 70, 68);
+    const title = viewMode === 'recalc' ? 'Analyse recalcul' : viewMode === 'analysis' ? 'Cycles longs équivalents' : views.simulation.title;
+    ctx.fillText('CMC · ' + title, 70, 68);
     ctx.font = '21px system-ui';
     ctx.fillText($('result-context').textContent + ' · ' + counts.format(state.done) + ' tirages réalisés', 70, 104);
     ctx.font = '18px system-ui';
@@ -2350,7 +2573,10 @@ function exportPng() {
     ctx.fillStyle = '#4a6374';
     ctx.font = '18px system-ui';
     ctx.textAlign = 'left';
-    if (analysisActive) {
+    if (viewMode === 'recalc') {
+        ctx.fillText('Dépassements en pourcentage · Sur-risque en points de pourcentage · Gris hors fenêtre', 70, 1640);
+        ctx.fillText('Première échéance autorisée · Cycles courts de 12 mois, cycles longs de 16 mois', 70, 1666);
+    } else if (viewMode === 'analysis') {
         const summary = $('analysis-indicator').value === 'risk'
             ? 'Dépassements en pourcentage · Écarts en points de pourcentage · Gris hors fenêtre'
             : 'Années perdues par histoire, bornées à la fenêtre · Zéro en l’absence de refus';
@@ -2362,17 +2588,18 @@ function exportPng() {
         ctx.fillText('Gris : hors fenêtre, aucun refus ou écart indéfini. A : pente brute. B : +2u.', 70, 1640);
         ctx.fillText($('month-mode').value === 'window' ? 'Années perdues bornées à la fenêtre.' : 'Années perdues jusqu’à la dernière fin de cycle admissible.', 70, 1666);
     }
-    output.toBlob(blob => { if (blob) download(blob, analysisActive ? 'CMC_cycles_equivalents.png' : 'CMC_heatmaps.png'); });
+    const file = viewMode === 'recalc' ? 'CMC_analyse_recalcul.png' : viewMode === 'analysis' ? 'CMC_cycles_equivalents.png' : 'CMC_heatmaps.png';
+    output.toBlob(blob => { if (blob) download(blob, file); });
 }
 
 instantiateCharts();
 updateAnalysisIndicator();
-setAnalysisActive(location.hash === '#analyse');
-for (const [id, active] of [['simulation-mode', false], ['analysis-mode', true]]) {
-    $(id).addEventListener('click', () => {
-        if (analysisActive === active) return;
-        window.history.replaceState(null, '', location.pathname + location.search + (active ? '#analyse' : ''));
-        setAnalysisActive(active);
+setView(Object.keys(views).find(name => views[name].hash === location.hash) ?? 'simulation');
+for (const [name, { hash }] of Object.entries(views)) {
+    $(name + '-mode').addEventListener('click', () => {
+        if (viewMode === name) return;
+        window.history.replaceState(null, '', location.pathname + location.search + hash);
+        setView(name);
     });
 }
 selectedCalendar();
@@ -2388,7 +2615,8 @@ form.addEventListener('input', event => {
     }
     if (event.target.id === 'mesh-size') refreshMesh();
     if (event.target.id === 'sigma') noiseSummary();
-    if ($('visit-settings').contains(event.target)) updateVisitSummary();
+    if (viewMode === 'recalc' && event.target.id === 'period') resizeRecalculationDelay();
+    if ($('visit-settings').contains(event.target) || event.target.id === 'recalc-delay') updateVisitSummary();
     if (!['scenario', 'window-type'].includes(event.target.id)) updateWorkload();
 });
 $('scenario').addEventListener('change', () => { selectedCalendar(); updateWorkload(); });

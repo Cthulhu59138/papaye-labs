@@ -17,6 +17,55 @@ const app = () => ({
 
 const nominalHistory = { olderShort: 2, olderLong: 1, recentShort: 1, recentLong: 2 };
 
+function recalculationCase(period, shortCycles) {
+    const config = app();
+    const history = CMC.historyFromCycles({ initial: 0, previous: 12 - period, current: 12 });
+    return {
+        ...config, rates: [.1], margins: [.7], seed: 20261210,
+        scenario: { first: period, period, history: history.history },
+        window: { type: 'cycles', value: period }, recalculation: { shortCycles }, nominalHistory: history.nominalHistory,
+    };
+}
+
+test('a late switch keeps the justified rank and checks it against the longer realized interval', () => {
+    const config = { ...recalculationCase(6, 1), sigma: 0, u: 0 };
+    config.mesh.additional = [{ offset: -.025, factor: .5 }, { offset: .15, factor: 1.1 }];
+    const cal = CMC.calendar(config);
+    assert.deepEqual(array(cal.actual), [0, 12, 28, 44, 60, 76, 92]);
+    assert.deepEqual(array(cal.slopeHistory), [-9, -4.5]);
+    const ids = Uint32Array.of(0);
+    const withSpecials = CMC.recalculationBatch(config, cal, ids, 0, 20);
+    assert.deepEqual(array(withSpecials.out), [0, 0, 20, 0, 0, 0, 20, 0]);
+    assert.deepEqual(array(withSpecials.nominalOut), [20, 0, 0, 0, 20, 0, 0, 0]);
+    const programmedOnly = CMC.recalculationBatch({ ...config, specials: false }, cal, ids, 0, 20);
+    assert.deepEqual(array(programmedOnly.out), [0, 20, 20, 0, 0, 20, 20, 0]);
+    assert.deepEqual(programmedOnly.nominalOut, withSpecials.nominalOut);
+});
+
+test('the recalculation mode handles immediate and late transition dates and reproducible paired batches', () => {
+    for (const [period, shortCycles, duration] of [[1, 0, 16], [2, 1, 28], [4, 3, 52], [6, 1, 92]]) {
+        const config = recalculationCase(period, shortCycles);
+        config.rates = [.1475];
+        config.margins = [duration * config.rates[0] / 12 - .001, 2];
+        const cal = CMC.calendar(config);
+        assert.equal(cal.actual.at(-1), duration);
+        const ids = Uint32Array.of(0, 1);
+        const total = CMC.recalculationBatch(config, cal, ids, 0, 1000);
+        const head = CMC.recalculationBatch(config, cal, ids, 0, 400);
+        const tail = CMC.recalculationBatch(config, cal, ids, 400, 600);
+        assert.deepEqual(array(total.exposed), [1, 0]);
+        for (const field of ['out', 'nominalOut']) {
+            assert.deepEqual(array(total[field]), array(head[field]).map((count, i) => count + tail[field][i]));
+        }
+        for (const offset of [0, CMC.METRICS]) {
+            assert.ok(total.out[offset] <= total.nominalOut[offset]);
+            assert.ok(total.nominalOut[offset] > 0);
+            assert.equal(total.out[CMC.CELL_STRIDE + offset], 0);
+            assert.equal(total.nominalOut[CMC.CELL_STRIDE + offset], 0);
+        }
+    }
+});
+
 test('planification uses a single cycle cadence anchored on the initial reading', () => {
     assert.deepEqual({ ...CMC.controlPlan(0, 8, 6) }, { previous: 6, next: 12 });
     assert.deepEqual({ ...CMC.controlPlan(0, 12, 6) }, { previous: 6, next: 18 });
