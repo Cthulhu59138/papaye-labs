@@ -17,6 +17,36 @@ const app = () => ({
 
 const nominalHistory = { olderShort: 2, olderLong: 1, recentShort: 1, recentLong: 2 };
 
+test('visit cycle numbers reconstruct a historical transition and both calendars', () => {
+    const visits = { initial: 2, previous: 6, current: 10, lastShort: 7 };
+    const standard = CMC.historyFromCycles(visits);
+    const measured = CMC.historyFromCycles({ ...visits, actual: [11, 12, 13, 12, 12, 18, 18, 18] });
+    const counts = { olderShort: 4, olderLong: 0, recentShort: 1, recentLong: 3 };
+    assert.deepEqual({ ...standard.nominalHistory }, counts);
+    assert.deepEqual(measured.nominalHistory, standard.nominalHistory);
+    assert.deepEqual(array(standard.history), [-108, -60]);
+    assert.deepEqual(array(measured.history), [-114, -66]);
+    assert.deepEqual(array(CMC.equivalentHistory(measured.nominalHistory)), [-6.75, -3.75]);
+
+    const atPrevious = CMC.historyFromCycles({ ...visits, lastShort: visits.previous });
+    assert.deepEqual({ ...atPrevious.nominalHistory }, { olderShort: 4, olderLong: 0, recentShort: 0, recentLong: 4 });
+    const allLong = CMC.historyFromCycles({ ...visits, lastShort: 0 });
+    assert.deepEqual(array(allLong.history), [-128, -64]);
+    assert.throws(() => CMC.historyFromCycles({ ...visits, previous: 10 }), /numéros croissants/);
+    assert.throws(() => CMC.historyFromCycles({ ...visits, actual: [12] }), /8 durées réelles.*C3 à C10/);
+});
+
+test('the default visit cycle numbers preserve the real history of every preset', () => {
+    const longAtN = new Set(['s2', 'long16', 'long18', 'long20']);
+    for (const key of Object.keys(CMC.PRESETS)) {
+        const preset = CMC.preset(key);
+        const reconstructed = CMC.historyFromCycles({ initial: 0, previous: 4, current: longAtN.has(key) ? 9 : 8 });
+        assert.deepEqual(reconstructed.history, preset.history, key);
+        const [initial, previous] = CMC.equivalentHistory(reconstructed.nominalHistory);
+        assert.deepEqual(array(reconstructed.history), [initial * 16, previous * 16], key);
+    }
+});
+
 test('nominal slopes use weighted cycle counts and preserve the true calendar and readings', () => {
     const config = { ...app(), scenario: CMC.preset('s4'), rates: [.09], margins: [1.1] };
     config.mesh = { additional: [{ offset: 0, factor: 1 }], correlation: .3 };
