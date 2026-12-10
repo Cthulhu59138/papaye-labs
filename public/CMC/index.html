@@ -272,25 +272,21 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           </select>
           <p class="hint" id="calendar-summary"></p>
           <details id="scenario-preview" hidden>
-            <summary>Durées des 30 cycles du scénario</summary>
+            <summary>Durées des 30 cycles après N</summary>
             <p class="hint" id="scenario-cycles"></p>
             <p class="hint">Au-delà de 30 cycles, le motif des cycles 21 à 30 se répète. Les projections utilisent 12 mois nominaux pour un cycle court et 16 pour un long.</p>
           </details>
           <details id="calendar-details">
-            <summary>Durées, cadence et relevés passés</summary>
-            <p class="hint">Sépare les durées par des espaces. Les séquences répétées commencent après les cycles initiaux.</p>
+            <summary>Durées et cadence après N</summary>
+            <p class="hint">Sépare les durées par des espaces. Les séquences répétées commencent après les premiers cycles qui suivent N.</p>
             <div class="field-stack">
               <label>Durées réelles répétées (mois)<input id="real-pattern" type="text" value="20"></label>
               <label>Durées nominales répétées (mois)<input id="nom-pattern" type="text" value="16"></label>
               <label>Cycles réels initiaux (mois)<input id="real-prefix" type="text" placeholder="Facultatif"></label>
               <label>Cycles nominaux initiaux (mois)<input id="nom-prefix" type="text" placeholder="Facultatif"></label>
               <div class="two-fields">
-                <label>1er programmé <small>rang</small><input inputmode="numeric" id="first" value="3"></label>
+                <label>1er programmé <small>cycles après N</small><input inputmode="numeric" id="first" value="3"></label>
                 <label>Cadence <small>cycles</small><input inputmode="numeric" id="period" value="3"></label>
-              </div>
-              <div class="two-fields">
-                <label>Relevé initial <small>mois avant N</small><input inputmode="decimal" id="initial" value="108"></label>
-                <label>Relevé précédent <small>mois avant N</small><input inputmode="decimal" id="previous" value="60"></label>
               </div>
             </div>
           </details>
@@ -306,24 +302,24 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           <label class="checkbox"><input type="checkbox" id="specials" checked> Surveillances spéciales autorisées</label>
         </section>
 
-        <section class="setup-group" id="nominal-history" hidden>
-          <h2>Historique nominal</h2>
-          <p class="hint">Les nombres de cycles sont des valeurs d’exemple à adapter à l’historique étudié.</p>
-          <fieldset>
-            <legend>Visite initiale → relevé précédent</legend>
-            <div class="two-fields">
-              <label>Cycles courts<input inputmode="numeric" id="older-short" value="4"></label>
-              <label>Cycles longs<input inputmode="numeric" id="older-long" value="0"></label>
+        <section class="setup-group" id="visit-settings">
+          <h2>Relevés d’épaisseur</h2>
+          <p class="hint" id="visit-hint">Indique les numéros de fin de cycle. C0 correspond au départ, avant le premier cycle.</p>
+          <div class="triple">
+            <label>Initial<input inputmode="numeric" id="initial" value="0" aria-describedby="visit-hint"></label>
+            <label>Précédent (N−1)<input inputmode="numeric" id="previous" value="4" aria-describedby="visit-hint"></label>
+            <label>Actuel (N)<input inputmode="numeric" id="current" value="8" aria-describedby="visit-hint"></label>
+          </div>
+          <p class="hint" id="visit-summary" aria-live="polite"></p>
+          <details>
+            <summary>Cycles courts et longs avant N</summary>
+            <div class="field-stack">
+              <label>Dernier cycle court <small>facultatif</small><input inputmode="numeric" id="last-short"></label>
+              <p class="hint">Exemple avec 6, les cycles C1 à C6 sont courts et C7 est le premier long. Laisse vide si tous les cycles de l’historique sont courts.</p>
+              <label>Durées réelles de l’historique <small>facultatif, en mois</small><input type="text" inputmode="text" id="past-durations"></label>
+              <p class="hint">Si elles diffèrent du nominal, indique une durée par cycle écoulé entre le relevé initial et N, dans l’ordre et séparées par des espaces. Sinon, le calcul utilise 12 mois par cycle court et 16 par cycle long.</p>
             </div>
-          </fieldset>
-          <fieldset>
-            <legend>Relevé précédent → visite N</legend>
-            <div class="two-fields">
-              <label>Cycles courts<input inputmode="numeric" id="recent-short" value="4"></label>
-              <label>Cycles longs<input inputmode="numeric" id="recent-long" value="0"></label>
-            </div>
-          </fieldset>
-          <p class="hint" id="nominal-summary" aria-live="polite"></p>
+          </details>
         </section>
 
         <section class="setup-group">
@@ -566,6 +562,30 @@ function createCMC() {
 
     function durationAt(sequence, prefix, rank) {
         return rank < prefix.length ? prefix[rank] : sequence[(rank - prefix.length) % sequence.length];
+    }
+
+    function historyFromCycles({ initial, previous, current, lastShort = current, actual = [] }) {
+        if (!(initial < previous && previous < current)) {
+            throw new RangeError('Indique des numéros croissants pour le relevé initial, N−1 et N.');
+        }
+        const olderCount = previous - initial;
+        const recentCount = current - previous;
+        const shortBetween = (start, end) => Math.max(0, Math.min(end, lastShort) - start);
+        const olderShort = shortBetween(initial, previous);
+        const recentShort = shortBetween(previous, current);
+        const olderLong = olderCount - olderShort;
+        const recentLong = recentCount - recentShort;
+        const nominalHistory = { olderShort, olderLong, recentShort, recentLong };
+        let older = 12 * olderShort + 16 * olderLong;
+        let recent = 12 * recentShort + 16 * recentLong;
+        if (actual.length) {
+            if (actual.length !== current - initial) {
+                throw new RangeError('Indique ' + (current - initial) + ' durées réelles, une par cycle de C' + (initial + 1) + ' à C' + current + '.');
+            }
+            older = actual.slice(0, olderCount).reduce((sum, duration) => sum + duration, 0);
+            recent = actual.slice(olderCount).reduce((sum, duration) => sum + duration, 0);
+        }
+        return { history: [-older - recent, -recent], nominalHistory };
     }
 
     function equivalentHistory({ olderShort, olderLong, recentShort, recentLong }) {
@@ -969,7 +989,7 @@ function createCMC() {
         return values[start + METRICS + monthIndex] / refusedB - values[start + monthIndex] / refusedA;
     }
 
-    return { PRESETS, CELL_STRIDE, METRICS, STOP, PairedNoise, MeshNoise, preset, equivalentHistory, calendar, cell, decision, difference, batch, rankHistories, replay };
+    return { PRESETS, CELL_STRIDE, METRICS, STOP, PairedNoise, MeshNoise, preset, historyFromCycles, equivalentHistory, calendar, cell, decision, difference, batch, rankHistories, replay };
 }
 
 function bindSimulationWorker(scope, engine) {
@@ -1055,7 +1075,7 @@ const gradientRGB = Array.from({ length: LUT_SIZE }, (_, index) => {
         Math.round(value * (1 - fraction) + paletteRGB[next][channel] * fraction));
 });
 const calendars = [
-    'real-pattern', 'nom-pattern', 'real-prefix', 'nom-prefix', 'first', 'period', 'initial', 'previous',
+    'real-pattern', 'nom-pattern', 'real-prefix', 'nom-prefix', 'first', 'period',
 ];
 
 let simulation;
@@ -1064,6 +1084,7 @@ let selected = null;
 let history = null;
 let dirty = false;
 let analysisActive = false;
+let visitsCustomized = false;
 let paintingAt = 0;
 const charts = [];
 const meshDraft = new Map();
@@ -1083,12 +1104,12 @@ function read(id, name, limits = {}) {
     return value;
 }
 
-function pattern(id, name, optional = false) {
+function pattern(id, name, optional = false, maxLength = 300) {
     const text = $(id).value.trim();
     if (!text && optional) return [];
     const sequence = text.split(/[\s;]+/).map(piece => number(piece, name));
-    if (sequence.length > 300 || sequence.some(value => value <= 0 || value > 12000)) {
-        throw new RangeError(name + ' doit contenir au plus 300 durées positives (maximum 12 000 mois chacune).');
+    if (sequence.length > maxLength || sequence.some(value => value <= 0 || value > 12000)) {
+        throw new RangeError(name + ' doit contenir au plus ' + counts.format(maxLength) + ' durées positives (maximum 12 000 mois chacune).');
     }
     return sequence;
 }
@@ -1163,38 +1184,43 @@ function meshFromForm(minMargin) {
 function calendarInputs(scenario) {
     const prefixReal = pattern('real-prefix', 'Cycles réels initiaux', true);
     const prefixNominal = pattern('nom-prefix', 'Cycles nominaux initiaux', true);
-    const initial = read('initial', 'Relevé initial', { min: 1e-6 });
-    const previous = read('previous', 'Relevé précédent', { min: 1e-6 });
     if (prefixReal.length !== prefixNominal.length) throw new RangeError('Indique le même nombre de cycles initiaux réels et nominaux.');
-    if (previous >= initial) throw new RangeError('Le relevé initial doit être plus ancien que le relevé précédent.');
     return {
         label: CMC.PRESETS[scenario]?.label ?? 'Calendrier personnalisé',
         real: pattern('real-pattern', 'Durées réelles'),
         nominal: pattern('nom-pattern', 'Durées nominales'),
-        prefixReal, prefixNominal, history: [-initial, -previous],
-        first: read('first', 'Rang du premier programmé', { min: 1, max: 300, integer: true }),
+        prefixReal, prefixNominal,
+        first: read('first', 'Nombre de cycles jusqu’au premier programmé', { min: 1, max: 300, integer: true }),
         period: read('period', 'Cadence', { min: 1, max: 300, integer: true }),
     };
 }
 
-function nominalInputs() {
-    const limits = { max: 30000, integer: true };
-    const history = {
-        olderShort: read('older-short', 'Cycles courts avant le relevé précédent', limits),
-        olderLong: read('older-long', 'Cycles longs avant le relevé précédent', limits),
-        recentShort: read('recent-short', 'Cycles courts depuis le relevé précédent', limits),
-        recentLong: read('recent-long', 'Cycles longs depuis le relevé précédent', limits),
+const visitLimits = { max: 30000, integer: true };
+
+function visitInputs() {
+    const visitCycles = {
+        initial: read('initial', 'Cycle du relevé initial', visitLimits),
+        previous: read('previous', 'Cycle du relevé N−1', visitLimits),
+        current: read('current', 'Cycle du relevé N', visitLimits),
     };
-    return history;
+    const lastShort = $('last-short').value.trim() ? read('last-short', 'Dernier cycle court', visitLimits) : undefined;
+    const actual = pattern('past-durations', 'L’historique réel', true, visitLimits.max);
+    return { visitCycles, ...CMC.historyFromCycles({ ...visitCycles, lastShort, actual }) };
 }
 
-function updateNominalSummary() {
+function updateVisitSummary() {
     try {
-        const [initial, previous] = CMC.equivalentHistory(nominalInputs());
-        $('nominal-summary').textContent = 'À N, depuis l’initiale : ' + labels.format(-initial)
-            + ' · depuis le relevé précédent : ' + labels.format(-previous) + ' cycles longs équivalents.';
+        const { visitCycles, nominalHistory } = visitInputs();
+        const { initial, previous, current } = visitCycles;
+        const { olderShort, olderLong, recentShort, recentLong } = nominalHistory;
+        const interval = (from, to, short, long) => 'C' + from + ' → C' + to + ' · ' + [
+            short ? short + (short === 1 ? ' court' : ' courts') : '',
+            long ? long + (long === 1 ? ' long' : ' longs') : '',
+        ].filter(Boolean).join(' + ');
+        $('visit-summary').textContent = interval(initial, previous, olderShort, olderLong)
+            + ' | ' + interval(previous, current, recentShort, recentLong);
     } catch (error) {
-        $('nominal-summary').textContent = error.message;
+        $('visit-summary').textContent = error.message;
     }
 }
 
@@ -1204,13 +1230,14 @@ function configFromForm() {
     const type = $('window-type').value;
     const value = type === 'extended' ? null : read('window-limit', 'Horizon', { min: type === 'cycles' ? 1 : .0001, max: type === 'cycles' ? 30000 : 1000000, integer: type === 'cycles' });
     const scenario = calendarInputs($('scenario').value);
+    const { visitCycles, history, nominalHistory } = visitInputs();
     if (analysisActive && [...scenario.nominal, ...scenario.prefixNominal].some(duration => duration !== 12 && duration !== 16)) {
         throw new RangeError('Pour l’analyse, indique 12 pour un cycle nominal court et 16 pour un cycle nominal long.');
     }
     return {
         rates: increasing(x), margins: increasing(y), draws, window: { type, value },
-        scenario, specials: $('specials').checked, mesh: meshFromForm(y.min),
-        nominalHistory: analysisActive ? nominalInputs() : null,
+        scenario: { ...scenario, history }, visitCycles, specials: $('specials').checked, mesh: meshFromForm(y.min),
+        nominalHistory: analysisActive ? nominalHistory : null,
         threshold: read('threshold', 'Seuil d’épaisseur', { max: 1000000 }),
         sigma: read('sigma', 'Écart-type du bruit de mesure', { max: 10000 }),
         noiseLaw: $('noise-law').value,
@@ -1243,12 +1270,18 @@ function selectedCalendar() {
         for (const [id, value] of Object.entries({
             'real-pattern': p.real.join(' '), 'nom-pattern': p.nominal.join(' '),
             'real-prefix': p.prefixReal.join(' '), 'nom-prefix': p.prefixNominal.join(' '),
-            first: p.first, period: p.period, initial: -p.history[0], previous: -p.history[1],
+            first: p.first, period: p.period,
         })) $(id).value = value;
+        if (!visitsCustomized) {
+            $('initial').value = 0;
+            $('previous').value = (p.history[1] - p.history[0]) / 12;
+            $('current').value = -p.history[0] / 12;
+        }
     } else {
         $('calendar-details').open = true;
     }
     updateCalendarSummary();
+    updateVisitSummary();
 }
 
 function updateCalendarSummary() {
@@ -1261,14 +1294,11 @@ function updateCalendarSummary() {
     }
     try {
         const p = calendarInputs($('scenario').value);
-        let date = 0;
-        for (let rank = 0; rank < p.first; rank++) {
-            date += rank < p.prefixReal.length ? p.prefixReal[rank] : p.real[(rank - p.prefixReal.length) % p.real.length];
-        }
-        $('calendar-summary').textContent = 'Premier programmé à M' + labels.format(date)
+        const current = read('current', 'Cycle du relevé N', visitLimits);
+        $('calendar-summary').textContent = 'Premier programmé à C' + (current + p.first)
             + ' · puis tous les ' + counts.format(p.period) + ' cycles.';
     } catch {
-        $('calendar-summary').textContent = 'Renseigne les durées pour calculer le calendrier.';
+        $('calendar-summary').textContent = 'Renseigne le cycle N et le calendrier futur.';
     }
 }
 
@@ -1618,7 +1648,7 @@ function setAnalysisActive(active) {
     $('simulation-mode').setAttribute('aria-pressed', String(!active));
     $('analysis-mode').setAttribute('aria-pressed', String(active));
     $('results-title').textContent = active ? 'Comparaison des méthodes de calcul' : 'Dépassements et années perdues';
-    for (const id of ['nominal-history', 'analysis-display', 'analysis-charts']) $(id).hidden = !active;
+    for (const id of ['analysis-display', 'analysis-charts']) $(id).hidden = !active;
     for (const id of ['simulation-display', 'simulation-charts', 'simulation-readme']) $(id).hidden = active;
     selected = null;
     clearHistory();
@@ -1633,7 +1663,7 @@ function updateStatus() {
     const state = simulation;
     if (!state || (analysisActive && !state.nominalData)) {
         $('result-context').textContent = analysisActive
-            ? 'Renseigne l’historique nominal, puis lance la comparaison.'
+            ? 'Renseigne les relevés d’épaisseur, puis lance la comparaison.'
             : 'Règle les paramètres, puis lance le calcul. Clique ensuite sur une case pour explorer ses histoires.';
         $('status').textContent = 'En attente du lancement';
         delete $('status').dataset.state;
@@ -1651,7 +1681,8 @@ function updateStatus() {
     const { config, points } = state;
     $('result-context').textContent = config.scenario.label + ' · ' + windowLabel(config)
         + ' · ' + (config.specials ? 'spéciaux autorisés' : 'programmés seuls')
-        + ' · ' + points + (points > 1 ? ' points' : ' point');
+        + ' · ' + points + (points > 1 ? ' points' : ' point')
+        + ' · N à C' + config.visitCycles.current;
     const percentage = state.done / state.total;
     const elapsed = ((state.pauseAt ?? state.end ?? performance.now()) - state.start - state.pausedDuration) / 1000;
     const status = {
@@ -2253,7 +2284,6 @@ function exportPng() {
 
 instantiateCharts();
 updateAnalysisIndicator();
-updateNominalSummary();
 setAnalysisActive(location.hash === '#analyse');
 for (const [id, active] of [['simulation-mode', false], ['analysis-mode', true]]) {
     $(id).addEventListener('click', () => {
@@ -2274,7 +2304,11 @@ form.addEventListener('input', event => {
     }
     if (event.target.id === 'mesh-size') refreshMesh();
     if (event.target.id === 'sigma') noiseSummary();
-    if ($('nominal-history').contains(event.target)) updateNominalSummary();
+    if ($('visit-settings').contains(event.target)) {
+        visitsCustomized = true;
+        updateVisitSummary();
+        if (event.target.id === 'current') updateCalendarSummary();
+    }
     if (!['scenario', 'window-type'].includes(event.target.id)) updateWorkload();
 });
 $('scenario').addEventListener('change', () => { selectedCalendar(); updateWorkload(); });
