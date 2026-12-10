@@ -22,9 +22,58 @@ test('planification uses a single cycle cadence anchored on the initial reading'
     assert.deepEqual({ ...CMC.controlPlan(0, 12, 6) }, { previous: 6, next: 18 });
     assert.deepEqual({ ...CMC.controlPlan(2, 8, 6) }, { previous: 2, next: 14 });
     assert.deepEqual({ ...CMC.controlPlan(2, 6, 6) }, { previous: 2, next: 8 });
-    assert.deepEqual({ ...CMC.controlPlan(0, 1, 3, 2) }, { previous: 0, next: 4 });
-    assert.deepEqual({ ...CMC.controlPlan(0, 5, 3, 2) }, { previous: 4, next: 7 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 1, 4, { transition: 2, after: 3 }) }, { previous: 0, next: 4 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 1, 4, { transition: 2, after: 3, rule: 'apply' }) }, { previous: 0, next: 3 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 5, 4, { transition: 2, after: 3 }) }, { previous: 4, next: 7 });
     assert.throws(() => CMC.controlPlan(4, 4, 6), /postérieur/);
+});
+
+test('four short cycles change to three long cycles with both transition rules', () => {
+    const finish = { transition: 10, after: 3 };
+    const apply = { ...finish, rule: 'apply' };
+    assert.deepEqual({ ...CMC.controlPlan(0, 7, 4, finish) }, { previous: 4, next: 8 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 8, 4, finish) }, { previous: 4, next: 12 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 8, 4, apply) }, { previous: 4, next: 11 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 12, 4, finish) }, { previous: 8, next: 15 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 12, 4, apply) }, { previous: 11, next: 14 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 8, 4, { ...finish, transition: 8 }) }, { previous: 4, next: 11 });
+    assert.deepEqual({ ...CMC.controlPlan(0, 7, 4, { ...apply, transition: 7, after: 2 }) }, { previous: 4, next: 8 });
+    assert.deepEqual({ ...CMC.controlPlan(11, 16, 4, finish) }, { previous: 14, next: 17 });
+});
+
+test('relative transitions move with the current cycle and the worker changes the future cadence', () => {
+    for (const delay of [2, 3, 4]) {
+        for (const current of [7, 27, 38]) {
+            const config = app();
+            const initial = 0, period = 4;
+            const timeline = CMC.relativeCalendar(current, delay);
+            assert.equal(CMC.transitionCycle(timeline), current + delay);
+            const schedule = { initial, after: 3, transition: CMC.transitionCycle(timeline) };
+            const { previous, next } = CMC.controlPlan(initial, current, period, schedule);
+            const { history, nominalHistory } = CMC.historyFromCycles({ initial, previous, current, timeline });
+            assert.equal(nominalHistory.olderLong + nominalHistory.recentLong, 0);
+            config.scenario = { ...timeline, history, startCycle: current, first: next - current, period, schedule };
+            const actual = CMC.calendar(config);
+            const nominal = CMC.calendar(config, nominalHistory);
+            assert.deepEqual(array(actual.nominal.slice(0, delay + 2)), [...Array.from({ length: delay + 1 }, (_, i) => 12 * i), 12 * delay + 16]);
+            assert.equal(actual.actual[delay + 1] - actual.actual[delay], 16);
+            assert.deepEqual(actual.targets, nominal.targets);
+            if (current === 7 && delay === 3) {
+                assert.equal(actual.targets[0], 1); // C8
+                assert.equal(actual.targets[1], 5); // C12
+                assert.equal(actual.targets[5], 8); // C15
+            }
+        }
+    }
+});
+
+test('the cadence change is derived from the nominal scenario', () => {
+    assert.equal(CMC.transitionCycle(CMC.preset('s1')), Infinity);
+    assert.equal(CMC.transitionCycle(CMC.preset('s2')), 0);
+    assert.equal(CMC.transitionCycle(CMC.preset('s4')), 4);
+    assert.equal(CMC.transitionCycle(CMC.preset('s7')), 8);
+    assert.equal(CMC.transitionCycle(CMC.preset('mix18a')), 2);
+    assert.equal(CMC.transitionCycle({ nominal: [12, 16], prefixNominal: [] }), null);
 });
 
 test('the selected transition supplies durations on either side of the current cycle', () => {

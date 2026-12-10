@@ -73,6 +73,7 @@ input:not([type=checkbox]), select {
 select { appearance: none; padding-right: 1.65rem; background: #fff linear-gradient(45deg, transparent 50%, #496575 50%) calc(100% - 13px) 52% / 5px 5px no-repeat; background-image: linear-gradient(45deg,transparent 50%,#496575 50%),linear-gradient(135deg,#496575 50%,transparent 50%); background-position: calc(100% - 13px) 52%, calc(100% - 8px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
 .hint { color: var(--muted); font-size: .78rem; margin: .35rem 0 .55rem; }
 #visit-summary { white-space: pre-line; }
+#period-fields:has([hidden]) { grid-template-columns: minmax(0, 1fr); }
 .horizon-fields { display: grid; grid-template-columns: 1fr 4.5rem; gap: .5rem; }
 .horizon-fields:has([hidden]) { grid-template-columns: 1fr; }
 .spaced { margin-top: .65rem; }
@@ -260,6 +261,11 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
               <option value="s6">S6 · Transition C6</option>
               <option value="s7">S7 · Transition C8</option>
             </optgroup>
+            <optgroup label="Passage relatif aux cycles longs">
+              <option value="relative2">Passage dans 2 cycles</option>
+              <option value="relative3">Passage dans 3 cycles</option>
+              <option value="relative4">Passage dans 4 cycles</option>
+            </optgroup>
             <optgroup label="Calendriers précédents">
             <option value="long20">20 mois réels constants</option>
             <option value="long16">16 mois réels constants</option>
@@ -300,12 +306,22 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 
         <section class="setup-group" id="visit-settings">
           <h2>Planification des contrôles</h2>
-          <p class="hint" id="visit-hint">La périodicité se compte en cycles depuis le relevé initial. C0 correspond au départ du scénario.</p>
-          <div class="triple">
+          <p class="hint" id="visit-hint">C0 correspond au départ du scénario. Chaque périodicité est exprimée en nombre de cycles.</p>
+          <div class="two-fields">
             <label>Cycle initial<input inputmode="numeric" id="initial" value="0" aria-describedby="visit-hint"></label>
             <label>Cycle actuel (N)<input inputmode="numeric" id="current" value="8" aria-describedby="visit-hint"></label>
-            <label>Périodicité<input inputmode="numeric" id="period" value="3" aria-describedby="visit-hint"></label>
           </div>
+          <div class="two-fields spaced" id="period-fields">
+            <label id="period-before-label"><span id="period-name">Périodicité avant bascule</span><input inputmode="numeric" id="period" value="4"></label>
+            <label id="period-after-label"><span id="period-after-name">Périodicité après bascule</span><input inputmode="numeric" id="period-after" value="3"></label>
+          </div>
+          <label class="spaced" id="transition-rule-label" for="transition-rule">Intervalle à la bascule
+            <select id="transition-rule" aria-describedby="transition-rule-hint">
+              <option value="finish">Achever l’intervalle en cours</option>
+              <option value="apply">Appliquer la nouvelle périodicité</option>
+            </select>
+          </label>
+          <p class="hint" id="transition-rule-hint"></p>
           <p class="hint" id="visit-summary" aria-live="polite"></p>
           <details>
             <summary>Ajuster les durées réelles passées</summary>
@@ -558,14 +574,51 @@ function createCMC() {
         return rank < prefix.length ? prefix[rank] : sequence[(rank - prefix.length) % sequence.length];
     }
 
-    function controlPlan(initial, current, period, finishTransition = 0) {
+    function relativeCalendar(current, delay) {
+        return { label: 'Passage dans ' + delay + ' cycles', relativeTransition: current + delay };
+    }
+
+    function transitionCycle(timeline) {
+        if (timeline.relativeTransition !== undefined) return timeline.relativeTransition;
+        const { nominal, prefixNominal } = timeline;
+        if ([...prefixNominal, ...nominal].every(duration => duration === 12)) return Infinity;
+        if (!nominal.every(duration => duration === 16)) return null;
+        const firstLong = prefixNominal.findIndex(duration => duration !== 12);
+        if (firstLong < 0) return prefixNominal.length;
+        return prefixNominal.slice(firstLong).every(duration => duration === 16) ? firstLong : null;
+    }
+
+    function cycleDuration(timeline, rank, nominal) {
+        const transition = timeline.relativeTransition;
+        if (transition === undefined) {
+            return nominal ? durationAt(timeline.nominal, timeline.prefixNominal, rank)
+                : durationAt(timeline.real, timeline.prefixReal, rank);
+        }
+        if (rank < transition) return nominal ? 12 : SHORT[rank % SHORT.length];
+        return nominal ? 16 : LONG[(rank - transition) % LONG.length];
+    }
+
+    function regularControls(initial, current, period) {
+        return {
+            previous: initial + Math.floor((current - initial - 1) / period) * period,
+            next: initial + (Math.floor((current - initial) / period) + 1) * period,
+        };
+    }
+
+    function controlPlan(initial, current, before, { after = before, transition = Infinity, rule = 'finish' } = {}) {
         if (current <= initial) throw new RangeError('Le cycle actuel doit être postérieur au cycle initial.');
-        const firstRegular = initial + period;
-        // The legacy Achever scenarios kept one extra cycle in the initial interval crossing C2.
-        const first = firstRegular + Number(initial < finishTransition && firstRegular > finishTransition);
-        const previous = current <= first ? initial : first + Math.floor((current - first - 1) / period) * period;
-        const next = current < first ? first : first + (Math.floor((current - first) / period) + 1) * period;
-        return { previous, next };
+        if (transition === Infinity) return regularControls(initial, current, before);
+        if (transition <= initial) return regularControls(initial, current, after);
+
+        const lastShortControl = initial + Math.floor((transition - initial) / before) * before;
+        const crosses = lastShortControl < transition;
+        const interval = crosses && rule === 'finish' ? before : after;
+        const firstLongControl = Math.max(transition + 1, lastShortControl + interval);
+        if (current < lastShortControl) return regularControls(initial, current, before);
+        if (current === lastShortControl) return { previous: lastShortControl - before, next: firstLongControl };
+        if (current < firstLongControl) return { previous: lastShortControl, next: firstLongControl };
+        if (current === firstLongControl) return { previous: lastShortControl, next: current + after };
+        return regularControls(firstLongControl, current, after);
     }
 
     function historyFromCycles({ initial, previous, current, timeline, lastShort = current, actual = [] }) {
@@ -579,9 +632,9 @@ function createCMC() {
         const recent = { short: 0, long: 0, months: 0 };
         for (let cycle = initial + 1; cycle <= current; cycle++) {
             const interval = cycle <= previous ? older : recent;
-            const nominal = timeline ? durationAt(timeline.nominal, timeline.prefixNominal, cycle - 1)
+            const nominal = timeline ? cycleDuration(timeline, cycle - 1, true)
                 : cycle <= lastShort ? 12 : 16;
-            const duration = timeline ? durationAt(timeline.real, timeline.prefixReal, cycle - 1) : nominal;
+            const duration = timeline ? cycleDuration(timeline, cycle - 1, false) : nominal;
             interval.short += Number(nominal === 12);
             interval.long += Number(nominal === 16);
             interval.months += actual[cycle - initial - 1] ?? duration;
@@ -607,20 +660,24 @@ function createCMC() {
         const actual = [0];
         const nominal = [0];
         const targets = [];
-        const minExtra = Math.max(scenario.first, scenario.period) + 1;
+        const { schedule } = scenario;
+        const minExtra = Math.max(scenario.first, scenario.period, schedule?.after ?? 0) + 1;
         const startCycle = scenario.startCycle ?? 0;
         let finalRank = Infinity;
         let next = scenario.first;
 
         for (let rank = 0; rank <= finalRank; rank++) {
             if (rank > 30000) throw new RangeError('Le calendrier dépasse 30 000 cycles. Réduisez la fenêtre ou augmentez la cinétique minimale.');
-            if (rank === next) next += scenario.period;
+            if (rank === next) {
+                next = schedule ? controlPlan(schedule.initial, startCycle + rank, scenario.period, schedule).next - startCycle
+                    : next + scenario.period;
+            }
             targets.push(next);
             if (finalRank === Infinity && rank >= minimumRank && actual[rank] > lastMonth + EPS) finalRank = rank + minExtra;
             if (rank === finalRank) break;
             const cycleIndex = startCycle + rank;
-            actual.push(actual[rank] + durationAt(scenario.real, scenario.prefixReal, cycleIndex));
-            nominal.push(nominal[rank] + durationAt(scenario.nominal, scenario.prefixNominal, cycleIndex));
+            actual.push(actual[rank] + cycleDuration(scenario, cycleIndex, false));
+            nominal.push(nominal[rank] + cycleDuration(scenario, cycleIndex, true));
         }
         const projectionDates = nominalHistory ? nominal.map(month => month / 16) : nominal;
         return {
@@ -995,7 +1052,7 @@ function createCMC() {
         return values[start + METRICS + monthIndex] / refusedB - values[start + monthIndex] / refusedA;
     }
 
-    return { PRESETS, CELL_STRIDE, METRICS, STOP, PairedNoise, MeshNoise, preset, controlPlan, historyFromCycles, equivalentHistory, calendar, cell, decision, difference, batch, rankHistories, replay };
+    return { PRESETS, CELL_STRIDE, METRICS, STOP, PairedNoise, MeshNoise, preset, relativeCalendar, transitionCycle, controlPlan, historyFromCycles, equivalentHistory, calendar, cell, decision, difference, batch, rankHistories, replay };
 }
 
 function bindSimulationWorker(scope, engine) {
@@ -1083,6 +1140,7 @@ const gradientRGB = Array.from({ length: LUT_SIZE }, (_, index) => {
 const calendars = [
     'real-pattern', 'nom-pattern', 'real-prefix', 'nom-prefix',
 ];
+const relativeScenarios = { relative2: 2, relative3: 3, relative4: 4 };
 
 let simulation;
 let pendingPaint = false;
@@ -1186,7 +1244,8 @@ function meshFromForm(minMargin) {
     };
 }
 
-function calendarInputs(scenario) {
+function calendarInputs(scenario, current) {
+    if (relativeScenarios[scenario]) return CMC.relativeCalendar(current, relativeScenarios[scenario]);
     const prefixReal = pattern('real-prefix', 'Cycles réels initiaux', true);
     const prefixNominal = pattern('nom-prefix', 'Cycles nominaux initiaux', true);
     if (prefixReal.length !== prefixNominal.length) throw new RangeError('Indique le même nombre de cycles initiaux réels et nominaux.');
@@ -1196,29 +1255,50 @@ function calendarInputs(scenario) {
         real: pattern('real-pattern', 'Durées réelles'),
         nominal: pattern('nom-pattern', 'Durées nominales'),
         prefixReal, prefixNominal,
-        finishTransition: preset?.short && preset.first === 4 ? prefixNominal.length : 0,
     };
 }
 
 const visitLimits = { max: 30000, integer: true };
 
-function visitInputs(timeline) {
-    const initial = read('initial', 'Cycle initial', visitLimits);
+function timelineInputs() {
     const current = read('current', 'Cycle actuel', visitLimits);
-    const period = read('period', 'Périodicité', { min: 1, max: 300, integer: true });
-    const { previous, next } = CMC.controlPlan(initial, current, period, timeline.finishTransition);
+    const timeline = calendarInputs($('scenario').value, current);
+    return { current, timeline, transition: CMC.transitionCycle(timeline) };
+}
+
+function visitInputs({ current, timeline, transition } = timelineInputs()) {
+    const initial = read('initial', 'Cycle initial', visitLimits);
+    const twoPeriods = Number.isFinite(transition) && transition > 0;
+    const limits = { min: 1, max: 300, integer: true };
+    const period = transition === 0 ? read('period-after', 'Périodicité', limits) : read('period', 'Périodicité avant bascule', limits);
+    const after = twoPeriods ? read('period-after', 'Périodicité après bascule', limits) : period;
+    const rule = $('transition-rule').value;
+    const schedule = { initial, after, transition: transition ?? Infinity, rule };
+    const { previous, next } = CMC.controlPlan(initial, current, period, schedule);
     const actual = pattern('past-durations', 'L’historique réel', true, visitLimits.max);
     const visitCycles = { initial, previous, current, next };
     const { history, nominalHistory } = CMC.historyFromCycles({ ...visitCycles, timeline, actual });
     return {
         visitCycles, nominalHistory,
-        scenario: { ...timeline, history, startCycle: current, first: next - current, period },
+        scenario: { ...timeline, history, startCycle: current, first: next - current, period, schedule },
     };
 }
 
 function updateVisitSummary() {
     try {
-        const { visitCycles, nominalHistory } = visitInputs(calendarInputs($('scenario').value));
+        const inputs = timelineInputs();
+        const { transition } = inputs;
+        const twoPeriods = Number.isFinite(transition) && transition > 0;
+        $('period-before-label').hidden = transition === 0;
+        $('period-after-label').hidden = !twoPeriods && transition !== 0;
+        $('period-name').textContent = twoPeriods ? 'Périodicité avant bascule' : 'Périodicité';
+        $('period-after-name').textContent = twoPeriods ? 'Périodicité après bascule' : 'Périodicité';
+        $('transition-rule-label').hidden = $('transition-rule-hint').hidden = !twoPeriods;
+        $('transition-rule-hint').textContent = twoPeriods ? 'Dernier cycle court C' + transition
+            + ' · premier cycle long C' + (transition + 1) + '. '
+            + ($('transition-rule').value === 'finish' ? 'L’intervalle qui chevauche la bascule garde la périodicité des cycles courts.'
+                : 'La cadence des cycles longs se compte depuis le dernier contrôle, avec une échéance au plus tôt à la fin du premier cycle long.') : '';
+        const { visitCycles, nominalHistory } = visitInputs(inputs);
         const { initial, previous, current, next } = visitCycles;
         const { olderShort, olderLong, recentShort, recentLong } = nominalHistory;
         const interval = (from, to, short, long) => {
@@ -1243,8 +1323,8 @@ function configFromForm() {
     const increasing = axis => Array.from({ length: axis.length }, (_, i) => Number((axis.min + i * axis.step).toPrecision(13)));
     const type = $('window-type').value;
     const value = type === 'extended' ? null : read('window-limit', 'Horizon', { min: type === 'cycles' ? 1 : .0001, max: type === 'cycles' ? 30000 : 1000000, integer: type === 'cycles' });
-    const { scenario, visitCycles, nominalHistory } = visitInputs(calendarInputs($('scenario').value));
-    if (analysisActive && [...scenario.nominal, ...scenario.prefixNominal].some(duration => duration !== 12 && duration !== 16)) {
+    const { scenario, visitCycles, nominalHistory } = visitInputs();
+    if (analysisActive && scenario.nominal && [...scenario.nominal, ...scenario.prefixNominal].some(duration => duration !== 12 && duration !== 16)) {
         throw new RangeError('Pour l’analyse, indique 12 pour un cycle nominal court et 16 pour un cycle nominal long.');
     }
     return {
@@ -1278,13 +1358,15 @@ function updateWorkload() {
 
 function selectedCalendar() {
     const key = $('scenario').value;
-    if (key !== 'custom') {
+    const preset = CMC.PRESETS[key];
+    if (preset) {
         const p = CMC.preset(key);
         for (const [id, value] of Object.entries({
             'real-pattern': p.real.join(' '), 'nom-pattern': p.nominal.join(' '),
             'real-prefix': p.prefixReal.join(' '), 'nom-prefix': p.prefixNominal.join(' '),
         })) $(id).value = value;
-    } else {
+        if (preset.short) $('transition-rule').value = preset.first === 4 ? 'finish' : 'apply';
+    } else if (key === 'custom') {
         $('calendar-details').open = true;
     }
     updateCalendarPreview();
@@ -1292,7 +1374,9 @@ function selectedCalendar() {
 }
 
 function updateCalendarPreview() {
-    const preset = CMC.PRESETS[$('scenario').value];
+    const key = $('scenario').value;
+    const preset = CMC.PRESETS[key];
+    $('calendar-details').hidden = Boolean(relativeScenarios[key]);
     $('scenario-preview').hidden = !preset?.prefixReal;
     if (preset?.prefixReal) {
         $('scenario-cycles').textContent = [0, 10, 20].map(start =>
