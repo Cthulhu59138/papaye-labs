@@ -66,6 +66,25 @@ test('the recalculation mode handles immediate and late transition dates and rep
     }
 });
 
+test('a replay extends the last projection to the programmed control after a crossing at a special control', () => {
+    const config = { ...app(), rates: [.15], margins: [.23], sigma: 0, u: 0 };
+    for (const additional of [[], [{ offset: 0, factor: 1 }, { offset: 0, factor: 1 }]]) {
+        config.mesh.additional = additional;
+        const cal = CMC.calendar(config);
+        const trace = CMC.replay(config, cal, 0, 0, 0);
+        assert.equal(trace.stop, CMC.STOP.CROSSING);
+        assert.equal(trace.end, 20);
+        assert.ok(trace.truth.trueTime < trace.end);
+        assert.equal(trace.programmedEnd, 60);
+        assert.equal(trace.decisions.length, 1);
+        assert.equal(trace.decisions[0].special, true);
+        assert.equal(trace.visits.at(-1).time, 0);
+        assert.deepEqual(array(trace.continuation.map(([time]) => time)), [20, 40, 60]);
+        assert.equal(trace.continuation[0], trace.decisions[0].projection.at(-1));
+        assert.ok(Math.abs(trace.continuation.at(-1)[1] - (6.23 - .15 * 48 / 12)) < 1e-10);
+    }
+});
+
 test('planification uses a single cycle cadence anchored on the initial reading', () => {
     assert.deepEqual({ ...CMC.controlPlan(0, 8, 6) }, { previous: 6, next: 12 });
     assert.deepEqual({ ...CMC.controlPlan(0, 12, 6) }, { previous: 6, next: 18 });
