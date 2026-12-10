@@ -123,6 +123,13 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .display-controls select { margin: 0; width: auto; font-size: .82rem; min-height: 2.1rem; }
 .charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; align-items: start; }
 #recalc-charts { grid-template-columns: repeat(2,minmax(17rem,1fr)); overflow-x: auto; padding-bottom: .35rem; }
+.campaign-summary { margin: 0 0 .85rem; }
+.campaign-summary h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.campaign-summary .active-case { background: #e6f4f4; }
+.campaign-summary tbody tr { cursor: pointer; }
+.campaign-summary tbody tr:hover { background: #eef7f7; }
+.campaign-summary .table-scroll { margin-top: .5rem; }
+.campaign-summary .text-button { font-weight: 680; }
 .chart-card { padding: .78rem .75rem .68rem; border: 1px solid var(--line); border-radius: .75rem; background: #fff; min-width: 0; }
 .chart-card h3 { margin: 0; font-size: .94rem; font-weight: 740; display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
 .arm-tag { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: .39rem; background: #e2eff1; color: #25535d; font-size: .86rem; }
@@ -184,6 +191,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .trace-chart .axis-line { stroke: #86a1aa; }
 .trace-chart .series { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .trace-chart .event-line { stroke: #a92d49; stroke-dasharray: 4 3; }
+.trace-chart .programmed-line { stroke: #255a76; stroke-dasharray: 5 3; }
 .trace-outcome { color: var(--ink) !important; padding: .45rem .6rem; background: #edf4f6; border-radius: .35rem; }
 .trace-slope-history { color: #15598e; font-weight: 690; }
 .trace-slope-previous { color: #93440e; font-weight: 690; }
@@ -307,10 +315,19 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           </div>
           <div id="recalc-scenario" hidden>
             <h2>Bascule dans l’intervalle</h2>
-            <label for="recalc-delay">Cycles courts après N avant la bascule
-              <input id="recalc-delay" type="number" inputmode="numeric" min="0" max="4" step="1" value="1">
+            <label for="recalc-kind">Mode de calcul
+              <select id="recalc-kind">
+                <option value="single">Une configuration</option>
+                <option value="campaign">Comparer les périodicités 1, 2, 4 et 6</option>
+              </select>
             </label>
-            <p class="hint">Avec 0, le premier cycle après N est long. L’échéance programmée est à N + périodicité.</p>
+            <div class="spaced" id="recalc-single-settings">
+              <label for="recalc-delay">Cycles courts après N avant la bascule
+                <input id="recalc-delay" type="number" inputmode="numeric" min="0" max="4" step="1" value="1">
+              </label>
+              <p class="hint">Avec 0, le premier cycle après N est long. L’échéance programmée est à N + périodicité.</p>
+            </div>
+            <p class="hint" id="recalc-campaign-hint" hidden>Un lancement teste les 13 combinaisons. Pour chaque périodicité, la bascule peut aller du premier au dernier cycle de l’intervalle.</p>
           </div>
           <label class="checkbox"><input type="checkbox" id="specials" checked> Surveillances spéciales autorisées</label>
         </section>
@@ -460,6 +477,25 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
         <p><strong>Sans recalcul.</strong> On garde le rang de contrôle justifié comme si les cycles restaient courts. Les deux cartes constatent les dépassements dans le même calendrier mixte, jusqu’au premier contrôle autorisé.</p>
         <p>A utilise la pente brute. B majore la perte mesurée de 2u. En multipoint, on applique la pente maximale au relevé minimal minoré.</p>
       </div>
+      <section class="analysis-notes campaign-summary" id="campaign-summary" aria-labelledby="campaign-title" hidden>
+        <h3 id="campaign-title">Comparaison des configurations</h3>
+        <label for="campaign-indicator">Indicateur du tableau
+          <select id="campaign-indicator">
+            <option value="extra">Sur-risque sans recalcul</option>
+            <option value="with">Taux avec recalcul</option>
+            <option value="without">Taux sans recalcul</option>
+          </select>
+        </label>
+        <p id="campaign-scope"></p>
+        <button type="button" class="text-button" id="campaign-clear-cell" hidden>Revenir à toute la grille</button>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Période</th><th>Courts avant bascule</th><th>Règle A</th><th>Règle B</th><th>Calcul</th></tr></thead>
+            <tbody id="campaign-rows"></tbody>
+          </table>
+        </div>
+        <p>Choisis une ligne pour afficher ses cartes. Le CSV regroupe les configurations et le PNG exporte les cartes affichées.</p>
+      </section>
 
       <div class="display-controls" id="simulation-display">
         <div class="column-key"><span class="key-dot risk-key"></span>Dépassement <span class="key-dot loss-key"></span>Années perdues <span class="key-dot delta-key"></span><a href="#ecart">Écart B − A</a></div>
@@ -1123,7 +1159,20 @@ function createCMC() {
         const deficit = stop === STOP.CROSSING
             ? Math.max(...truth.points.map(p => p.rate * end / 12 - p.margin))
             : 0;
-        return { trial, arm, truth, threshold: config.threshold, visits, decisions, end, stop, deficit, loss: out[2], boundedLoss: out[3] };
+        const last = decisions.at(-1);
+        const programmedRank = cal.targets[last?.rank ?? 0];
+        const programmedEnd = cal.actual[programmedRank] ?? end;
+        const continuation = [];
+        if (last && programmedEnd > last.projection.at(-1)[0] + EPS) {
+            const lastPoint = last.projection.at(-1);
+            continuation.push(lastPoint);
+            for (let rank = upperBound(cal.actual, lastPoint[0]); rank <= programmedRank; rank++) {
+                const span = (cal.projectionDates[rank] - cal.projectionDates[last.rank]) / cal.slopeScale;
+                continuation.push([cal.actual[rank], last.start - last.slope * span]);
+            }
+        }
+        return { trial, arm, truth, threshold: config.threshold, visits, decisions, end, programmedEnd, continuation,
+            stop, deficit, loss: out[2], boundedLoss: out[3] };
     }
 
     function difference(values, start, count, monthIndex, mode) {
@@ -1230,6 +1279,7 @@ const calendars = [
     'real-pattern', 'nom-pattern', 'real-prefix', 'nom-prefix',
 ];
 const relativeScenarios = { relative2: 2, relative3: 3, relative4: 4 };
+const campaignPairs = [1, 2, 4, 6].flatMap(period => Array.from({ length: period }, (_, short) => [period, short]));
 
 let simulation;
 let otherSimulation;
@@ -1374,11 +1424,16 @@ function visitInputs({ current, timeline, transition } = timelineInputs()) {
     };
 }
 
-function recalculationInputs() {
+function campaignRequested() {
+    return viewMode === 'recalc' && $('recalc-kind').value === 'campaign';
+}
+
+function recalculationInputs(
+    period = read('period', 'Périodicité de contrôle', { min: 1, max: 300, integer: true }),
+    shortCycles = read('recalc-delay', 'Cycles courts avant la bascule', { max: period - 1, integer: true }),
+) {
     const initial = read('initial', 'Cycle initial', visitLimits);
     const current = read('current', 'Cycle actuel', visitLimits);
-    const period = read('period', 'Périodicité de contrôle', { min: 1, max: 300, integer: true });
-    const shortCycles = read('recalc-delay', 'Cycles courts avant la bascule', { max: period - 1, integer: true });
     const previous = Math.max(initial, current - period);
     const visitCycles = { initial, previous, current, next: current + period };
     const { history, nominalHistory } = CMC.historyFromCycles(visitCycles);
@@ -1392,11 +1447,19 @@ function recalculationInputs() {
 }
 
 function updateVisitSummary() {
+    const campaign = campaignRequested();
+    $('recalc-single-settings').hidden = $('period-fields').hidden = campaign;
+    $('recalc-campaign-hint').hidden = !campaign;
     try {
         if (viewMode === 'recalc') {
             $('period-before-label').hidden = false;
             $('period-name').textContent = 'Périodicité de contrôle';
             $('period-after-label').hidden = $('transition-rule-label').hidden = $('transition-rule-hint').hidden = true;
+            if (campaign) {
+                const { visitCycles: { current } } = recalculationInputs(1, 0);
+                $('visit-summary').textContent = 'N à C' + current + ' · 13 configurations sur la même grille.';
+                return;
+            }
             const { visitCycles: { previous, current, next }, recalculation: { shortCycles } } = recalculationInputs();
             $('visit-summary').textContent = 'Précédent C' + previous + ' · N à C' + current + ' · programmé C' + next
                 + '\nPremier cycle long C' + (current + shortCycles + 1) + ' · ' + shortCycles + ' court(s) + '
@@ -1435,10 +1498,9 @@ function updateVisitSummary() {
     }
 }
 
-function configFromForm() {
+function configFromForm(inputs = viewMode === 'recalc' ? recalculationInputs() : visitInputs()) {
     const { x, y, draws } = dimensions();
     const increasing = axis => Array.from({ length: axis.length }, (_, i) => Number((axis.min + i * axis.step).toPrecision(13)));
-    const inputs = viewMode === 'recalc' ? recalculationInputs() : visitInputs();
     const type = inputs.recalculation ? 'cycles' : $('window-type').value;
     const value = inputs.recalculation ? inputs.scenario.first
         : type === 'extended' ? null : read('window-limit', 'Horizon', { min: type === 'cycles' ? 1 : .0001, max: type === 'cycles' ? 30000 : 1000000, integer: type === 'cycles' });
@@ -1462,9 +1524,11 @@ function updateWorkload() {
     try {
         const { x, y, size, draws } = dimensions();
         const points = pointsRequested();
-        const total = size * draws;
+        const configurations = campaignRequested() ? campaignPairs.length : 1;
+        const total = size * draws * configurations;
         $('workload').textContent = counts.format(x.length) + ' × ' + counts.format(y.length)
-            + ' cases · ' + counts.format(total) + ' histoires'
+            + ' cases' + (configurations > 1 ? ' × ' + configurations + ' configurations' : '')
+            + ' · ' + counts.format(total) + ' histoires'
             + (points > 1 ? ' · ' + points + ' points' : '')
             + (total * points >= 100000000 ? ' · calcul long' : '');
     } catch (error) {
@@ -1682,7 +1746,7 @@ function paint() {
     pendingPaint = false;
     if (!simulation || (viewMode === 'analysis' && !simulation.nominalData)) return;
     paintingAt = performance.now();
-    const state = simulation;
+    const state = displayedResult(simulation);
     const { width, height, size } = state;
     const months = monthIndex();
     const deltaMode = $('delta-mode').value;
@@ -1741,6 +1805,10 @@ function release(state) {
     state.inFlight = 0;
 }
 
+function displayedResult(state) {
+    return state?.campaign?.results[state.campaign.shown] ?? state;
+}
+
 function dispatch(state) {
     if (state !== simulation || state.mode !== 'running') return;
     if (state.cursor === state.size && state.inFlight === 0) {
@@ -1764,6 +1832,15 @@ function dispatch(state) {
     }
 }
 
+function advanceCampaign(state) {
+    state.campaign.running++;
+    const { config } = state.campaign.results[state.campaign.running];
+    const { firstPass } = state;
+    state.cursor = state.offset = 0;
+    state.pass = firstPass;
+    for (const { worker } of state.pool) worker.postMessage({ kind: 'init', config });
+}
+
 function merge(state, slot, message) {
     if (state !== simulation || (state.mode !== 'running' && state.mode !== 'paused')) return;
     if (message.error) {
@@ -1771,23 +1848,36 @@ function merge(state, slot, message) {
         return;
     }
     const { ids, count, out, nominalOut, exposed } = message;
+    const result = state.campaign?.results[state.campaign.running] ?? state;
     for (let slot = 0; slot < ids.length; slot++) {
         const index = ids[slot];
-        if (!state.sampled[index]) state.covered++;
-        state.sampled[index] += count;
-        state.exposed[index] = exposed[slot];
+        if (!result.sampled[index]) result.covered++;
+        result.sampled[index] += count;
+        result.exposed[index] = exposed[slot];
         const src = slot * CMC.CELL_STRIDE;
         const dst = index * CMC.CELL_STRIDE;
-        for (let j = 0; j < CMC.CELL_STRIDE; j++) state.data[dst + j] += out[src + j];
+        for (let j = 0; j < CMC.CELL_STRIDE; j++) result.data[dst + j] += out[src + j];
         if (nominalOut) {
-            for (let j = 0; j < CMC.CELL_STRIDE; j++) state.nominalData[dst + j] += nominalOut[src + j];
+            for (let j = 0; j < CMC.CELL_STRIDE; j++) result.nominalData[dst + j] += nominalOut[src + j];
+        }
+        if (state.campaign) {
+            for (let arm = 0; arm < 2; arm++) {
+                const base = src + arm * CMC.METRICS;
+                result.events[arm * 2] += out[base];
+                result.events[arm * 2 + 1] += nominalOut[base];
+            }
         }
     }
-    state.done += ids.length * count;
+    const completed = ids.length * count;
+    result.done += completed;
+    if (result !== state) state.done += completed;
     state.inFlight--;
     slot.busy = false;
     if (state.done === state.total) phaseComplete(state);
-    else dispatch(state);
+    else {
+        if (state.campaign && result.done === state.caseTotal) advanceCampaign(state);
+        dispatch(state);
+    }
     requestPaint();
 }
 
@@ -1802,24 +1892,36 @@ function fail(state, message) {
 
 function start() {
     try {
-        const config = configFromForm();
-        const cal = CMC.calendar(config);
-        if (config.nominalHistory) CMC.equivalentHistory(config.nominalHistory);
         if (simulation && ['running', 'paused'].includes(simulation.mode)) return;
+        const runCampaign = campaignRequested();
+        const configs = runCampaign
+            ? campaignPairs.map(([period, short]) => configFromForm(recalculationInputs(period, short)))
+            : [configFromForm()];
+        const [config] = configs;
         showError('');
         const width = config.rates.length;
         const height = config.margins.length;
         const size = width * height;
         const points = 1 + config.mesh.additional.length;
         const maxPass = Math.max(32, Math.floor(2048 / points));
+        const Values = config.recalculation ? Uint32Array : Float64Array;
+        const results = configs.map(caseConfig => {
+            if (caseConfig.nominalHistory) CMC.equivalentHistory(caseConfig.nominalHistory);
+            return {
+                config: caseConfig, cal: CMC.calendar(caseConfig), width, height, size, points, done: 0, covered: 0,
+                sampled: new Uint32Array(size), exposed: new Uint8Array(size),
+                data: new Values(size * CMC.CELL_STRIDE), events: [0, 0, 0, 0],
+                nominalData: caseConfig.nominalHistory ? new Values(size * CMC.CELL_STRIDE) : null,
+            };
+        });
+        const caseTotal = config.draws * size;
+        const firstPass = Math.min(config.draws, size > 20000 ? 32 : 96, maxPass);
         const state = {
-            config, cal, width, height, size, points, maxPass, total: config.draws * size, done: 0, covered: 0,
-            sampled: new Uint32Array(size), exposed: new Uint8Array(size),
-            data: new Float64Array(size * CMC.CELL_STRIDE), start: performance.now(), end: null,
-            nominalData: config.nominalHistory ? new Float64Array(size * CMC.CELL_STRIDE) : null,
+            ...results[0], maxPass, caseTotal, total: caseTotal * results.length, start: performance.now(), end: null,
             pauseAt: null, pausedDuration: 0,
             mode: 'running', pool: [], cursor: 0, offset: 0, inFlight: 0, order: shuffle(size),
-            pass: Math.min(config.draws, size > 20000 ? 32 : 96, maxPass),
+            firstPass, pass: firstPass,
+            campaign: runCampaign ? { results, running: 0, shown: 0 } : null,
         };
         clearHistory();
         simulation = state;
@@ -1909,6 +2011,7 @@ function setView(mode) {
 
 function updateStatus() {
     const state = simulation;
+    updateCampaignSummary(state?.campaign);
     if (!state || (viewMode === 'analysis' && !state.nominalData)) {
         const messages = {
             recalc: 'Choisis la périodicité et le nombre de cycles courts avant la bascule, puis lance la comparaison.',
@@ -1931,7 +2034,8 @@ function updateStatus() {
     }
     const running = state.mode === 'running';
     const paused = state.mode === 'paused';
-    const { config, points } = state;
+    const result = displayedResult(state);
+    const { config, points } = result;
     $('result-context').textContent = config.scenario.label + ' · ' + (config.recalculation
         ? 'Programmé C' + config.visitCycles.next + ' · P = ' + config.scenario.period
         : windowLabel(config))
@@ -1949,7 +2053,9 @@ function updateStatus() {
     $('progress').value = percentage;
     $('progress-pct').textContent = decimals.format(percentage * 100) + ' %';
     $('progress-label').textContent = counts.format(state.done) + ' / ' + counts.format(state.total) + ' tirages';
-    $('coverage').textContent = counts.format(state.covered) + ' / ' + counts.format(state.size) + ' cases avec tirages'
+    const completedCases = state.campaign?.results.filter(item => item.done === state.caseTotal).length;
+    $('coverage').textContent = (state.campaign ? completedCases + ' / ' + state.campaign.results.length + ' configurations terminées · ' : '')
+        + counts.format(result.covered) + ' / ' + counts.format(state.size) + ' cases avec tirages'
         + (dirty ? ' · paramètres modifiés' : '');
     const timeLabel = seconds => seconds >= 60
         ? counts.format(Math.floor(seconds / 60)) + ' min ' + counts.format(Math.floor(seconds % 60)) + ' s'
@@ -1967,7 +2073,40 @@ function updateStatus() {
     $('stop').disabled = !(running || paused);
     for (const name of Object.keys(views)) $(name + '-mode').disabled = running || paused;
     $('export-csv').disabled = !state.done;
-    $('export-png').disabled = !state.done;
+    $('export-png').disabled = !result.done;
+}
+
+function updateCampaignSummary(campaign) {
+    $('campaign-summary').hidden = !campaign;
+    if (!campaign) return;
+    const index = selected ? selected.y * simulation.width + selected.x : null;
+    const { config } = simulation;
+    const indicator = $('campaign-indicator').value;
+    const unit = indicator === 'extra' ? ' pts' : ' %';
+    $('campaign-clear-cell').hidden = index === null;
+    $('campaign-scope').textContent = index === null
+        ? 'Moyennes sur la même grille, y compris les cases hors fenêtre. Sélectionne une case pour comparer cette marge et cette cinétique.'
+        : 'Case sélectionnée · ' + labels.format(config.rates[selected.x]) + ' mm/an · marge ' + labels.format(config.margins[selected.y]) + ' mm.';
+    const rows = $('campaign-rows');
+    if (!rows.rows.length) {
+        rows.innerHTML = campaignPairs.map(([period, short], i) => '<tr data-case="' + i + '"><th scope="row"><button type="button" class="text-button"'
+            + ' aria-label="' + period + ' cycles, ' + short + ' courts avant la bascule">' + period
+            + '</button></th><td>' + short + '</td><td>—</td><td>—</td><td>En attente</td></tr>').join('');
+    }
+    for (const [i, result] of campaign.results.entries()) {
+        const row = rows.rows[i];
+        row.classList.toggle('active-case', i === campaign.shown);
+        row.querySelector('button').setAttribute('aria-pressed', String(i === campaign.shown));
+        const n = index === null ? result.done : result.sampled[index];
+        for (let arm = 0; arm < 2; arm++) {
+            const base = (index ?? 0) * CMC.CELL_STRIDE + arm * CMC.METRICS;
+            const aware = index === null ? result.events[arm * 2] : result.data[base];
+            const late = index === null ? result.events[arm * 2 + 1] : result.nominalData[base];
+            const events = indicator === 'with' ? aware : indicator === 'without' ? late : late - aware;
+            row.cells[arm + 2].textContent = n ? labels.format(100 * events / n) + unit : '—';
+        }
+        row.cells[4].textContent = result.done ? decimals.format(100 * result.done / simulation.caseTotal) + ' %' : 'En attente';
+    }
 }
 
 function togglePause() {
@@ -2030,6 +2169,7 @@ function selectCell(x, y, arm) {
         selected = { x, y, arm };
     }
     markSelected();
+    if (simulation.campaign) updateCampaignSummary(simulation.campaign);
     updateInspector();
 }
 
@@ -2054,7 +2194,8 @@ function updateInspector() {
             : 'Sélectionne une case pour afficher les résultats des deux règles et les histoires simulées.') + '</p>';
         return;
     }
-    const { config, cal, width, sampled, data } = simulation;
+    const result = displayedResult(simulation);
+    const { config, cal, width, sampled, data } = result;
     const { x, y } = selected;
     const index = y * width + x;
     const n = sampled[index];
@@ -2072,7 +2213,7 @@ function updateInspector() {
         return;
     }
     if (viewMode === 'recalc') {
-        $('cell-summary').innerHTML = html + recalculationTable(simulation, index, n, truth.exposed);
+        $('cell-summary').innerHTML = html + recalculationTable(result, index, n, truth.exposed);
         return;
     }
     if (viewMode === 'analysis') {
@@ -2140,10 +2281,10 @@ function recalculationTable(state, index, n, exposed) {
 
 const HISTORY_PAGE_SIZE = 50;
 const HISTORY_SOURCE = { history: 'Historique · visite initiale', previous: 'Visite précédente · N−1' };
-const TRACE_COLOR = { truth: '#167357', measured: '#455d70', history: '#1b66a8', previous: '#a85316', limit: '#a92d49' };
+const TRACE_COLOR = { truth: '#167357', measured: '#455d70', history: '#1b66a8', previous: '#a85316', limit: '#a92d49', programmed: '#255a76' };
 const POINT_COLORS = ['#455d70', '#713c87', '#277c7c', '#a04766', '#595baf', '#63753a'];
 const STOP_LABEL = ['Fin de fenêtre', 'Refus', 'Dépassement'];
-const monthLabel = time => 'M' + decimals.format(time);
+const traceTimeLabel = time => years.format(toYears(time));
 const historyLabel = trial => 'Tirage ' + counts.format(trial + 1);
 
 function clearHistory() {
@@ -2231,7 +2372,7 @@ function showHistoryPage(preferred) {
     const first = history.page * HISTORY_PAGE_SIZE;
     const last = Math.min(history.count, first + HISTORY_PAGE_SIZE);
     const options = Array.from(order.slice(first, last), (trial, i) => new Option(
-        counts.format(first + i + 1) + ' · ' + STOP_LABEL[stop[trial]] + ' à ' + monthLabel(end[trial]) + ' · ' + historyLabel(trial), trial
+        counts.format(first + i + 1) + ' · ' + STOP_LABEL[stop[trial]] + ' à ' + traceTimeLabel(end[trial]) + ' · ' + historyLabel(trial), trial
     ));
     const select = $('history-select');
     select.replaceChildren(...options);
@@ -2272,12 +2413,12 @@ function traceChart(title, unit, domain, range, body) {
     for (let i = 0; i <= xticks; i++) {
         const t = domain[0] + (domain[1] - domain[0]) * i / xticks;
         axes += `<line class="axis-line" x1="${x(t)}" x2="${x(t)}" y1="${bottom}" y2="${bottom + 4}"/>
-          <text x="${x(t)}" y="${bottom + 16}" text-anchor="middle">${decimals.format(t)}</text>`;
+          <text x="${x(t)}" y="${bottom + 16}" text-anchor="middle">${decimals.format(toYears(t))}</text>`;
     }
     return `<figure class="trace-chart"><figcaption>${title} (${unit})</figcaption>
         <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${title} en ${unit}, selon le temps réel">
           ${axes}<path class="axis-line" fill="none" d="M${left} ${top}V${bottom}H${right}"/>
-          ${body(x, y, top, bottom)}<text x="${(left + right) / 2}" y="${height - 5}" text-anchor="middle">Mois réels depuis N</text>
+          ${body(x, y, top, bottom)}<text x="${(left + right) / 2}" y="${height - 5}" text-anchor="middle">Années réelles depuis N</text>
         </svg></figure>`;
 }
 
@@ -2285,9 +2426,12 @@ function plotLine(d, color, width = 2, dash = '', tip = '') {
     return `<path class="series" d="${d}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}">${tip ? '<title>' + tip + '</title>' : ''}</path>`;
 }
 
-function crossingMark(trace, x, top, bottom) {
+function traceMarks(trace, domain, x, top, bottom) {
     const t = trace.truth.trueTime;
-    return t <= trace.end ? `<line class="event-line" x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${bottom}"><title>Seuil vrai à ${monthLabel(t)}</title></line>` : '';
+    const programmed = trace.programmedEnd;
+    const marker = (time, css, name) => `<line class="${css}" x1="${x(time)}" x2="${x(time)}" y1="${top}" y2="${bottom}"><title>${name} à ${traceTimeLabel(time)}</title></line>`;
+    return (t <= domain[1] ? marker(t, 'event-line', 'Seuil vrai') : '')
+        + marker(programmed, 'programmed-line', 'Contrôle programmé');
 }
 
 function thicknessChart(trace, scope, domain) {
@@ -2300,6 +2444,7 @@ function thicknessChart(trace, scope, domain) {
         for (const v of trace.visits) extent(v.values[p]);
     }
     for (const d of trace.decisions) for (const [, value] of d.projection) extent(value);
+    for (const [, value] of trace.continuation) extent(value);
     const pad = Math.max(.005, (max - min) * .06);
     return traceChart('Épaisseur vraie, mesurée et projetée', 'mm', domain, [min - pad, max + pad], (x, y, top, bottom) => {
         let series = plotLine(seriesPath(domain.map(t => [t, trace.threshold]), x, y), TRACE_COLOR.limit, 1, '4 3', 'Seuil de calcul');
@@ -2311,14 +2456,18 @@ function thicknessChart(trace, scope, domain) {
             const stride = Math.max(1, Math.ceil(trace.visits.length / 300));
             for (let i = 0; i < trace.visits.length; i += stride) {
                 const v = trace.visits[i];
-                series += `<circle cx="${x(v.time)}" cy="${y(v.values[p])}" r="2.6" fill="${color}"><title>${name} · ${monthLabel(v.time)} · ${labels.format(v.values[p])} mm</title></circle>`;
+                series += `<circle cx="${x(v.time)}" cy="${y(v.values[p])}" r="2.6" fill="${color}"><title>${name} · ${traceTimeLabel(v.time)} · ${labels.format(v.values[p])} mm</title></circle>`;
             }
         }
         for (const source of Object.keys(HISTORY_SOURCE)) {
             const pieces = trace.decisions.filter(d => d.source === source && d.projection.length > 1);
             series += plotLine(pieces.map(d => seriesPath(d.projection, x, y)).join(''), TRACE_COLOR[source], 2.2, '', 'Projection · ' + HISTORY_SOURCE[source]);
         }
-        return series + crossingMark(trace, x, top, bottom);
+        if (trace.continuation.length > 1) {
+            const last = trace.decisions.at(-1);
+            series += plotLine(seriesPath(trace.continuation, x, y), TRACE_COLOR[last.source], 1.8, '5 3', 'Projection prolongée jusqu’au programmé');
+        }
+        return series + traceMarks(trace, domain, x, top, bottom);
     });
 }
 
@@ -2335,24 +2484,30 @@ function slopeChart(trace, scope, domain) {
                 .map(d => [[d.time, d.slope], [Math.min(d.destination ?? d.time, trace.end), d.slope]]);
             series += plotLine(segments.map(points => seriesPath(points, x, y)).join(''), TRACE_COLOR[source], 2.5, '', HISTORY_SOURCE[source]);
         }
+        if (trace.continuation.length > 1) {
+            const last = parts.at(-1);
+            const from = trace.continuation[0][0];
+            series += plotLine(seriesPath([[from, last.slope], [trace.programmedEnd, last.slope]], x, y),
+                TRACE_COLOR[last.source], 1.8, '5 3', 'Dernière cinétique retenue, prolongée');
+        }
         const stride = Math.max(1, Math.ceil(parts.length / 500));
         for (let i = 0; i < parts.length; i += stride) {
             const d = parts[i];
-            series += `<circle cx="${x(d.time)}" cy="${y(d.slope)}" r="3" fill="${TRACE_COLOR[d.source]}"><title>${monthLabel(d.time)} · P${d.driver + 1} · ${HISTORY_SOURCE[d.source]} · ${labels.format(d.slope)} mm/an</title></circle>`;
+            series += `<circle cx="${x(d.time)}" cy="${y(d.slope)}" r="3" fill="${TRACE_COLOR[d.source]}"><title>${traceTimeLabel(d.time)} · P${d.driver + 1} · ${HISTORY_SOURCE[d.source]} · ${labels.format(d.slope)} mm/an</title></circle>`;
         }
-        return series + crossingMark(trace, x, top, bottom);
+        return series + traceMarks(trace, domain, x, top, bottom);
     });
 }
 
 function decisionTable(trace) {
-    const rows = trace.decisions.map(d => `<tr><th scope="row">${monthLabel(d.time)}</th>
-        <td>${d.destination === null ? 'Refus' : monthLabel(d.destination) + (d.special ? ' · spécial' : ' · programmé')}</td>
-        <td>${d.nominalSpan === null ? '—' : labels.format(d.nominalSpan) + ' m'}</td>
+    const rows = trace.decisions.map(d => `<tr><th scope="row">${traceTimeLabel(d.time)}</th>
+        <td>${d.destination === null ? 'Refus' : traceTimeLabel(d.destination) + (d.special ? ' · spécial' : ' · programmé')}</td>
+        <td>${d.nominalSpan === null ? '—' : labels.format(d.nominalSpan) + ' mois'}</td>
         <td>${labels.format(d.slope)} · P${d.driver + 1}</td>
-        <td class="trace-slope-${d.source}">${d.source === 'history' ? 'Initiale' : 'Précédente à ' + monthLabel(d.previousDate)}</td>
+        <td class="trace-slope-${d.source}">${d.source === 'history' ? 'Initiale' : 'Précédente à ' + traceTimeLabel(d.previousDate)}</td>
         <td>${labels.format(d.start)} · P${d.minPoint + 1}</td></tr>`).join('');
     return `<details><summary>Détail des décisions (${counts.format(trace.decisions.length)})</summary><div class="table-scroll"><table>
-        <thead><tr><th>Visite</th><th>Échéance réelle</th><th>Durée nominale</th><th>Pente (mm/an)</th><th>Référence</th><th>Départ minoré (mm)</th></tr></thead>
+        <thead><tr><th>Visite depuis N</th><th>Échéance réelle depuis N</th><th>Durée nominale</th><th>Pente (mm/an)</th><th>Référence</th><th>Départ minoré (mm)</th></tr></thead>
         <tbody>${rows}</tbody></table></div></details>`;
 }
 
@@ -2361,14 +2516,15 @@ function drawHistory() {
     if (!trace || !trace.visits.length) return;
     const value = $('history-point').value;
     const scope = value === 'all' ? trace.truth.points.map((_, i) => i) : [Number(value)];
-    const domain = [trace.visits[0].time, trace.end];
+    const domain = [trace.visits[0].time, Math.max(trace.end, trace.programmedEnd)];
     const outcome = trace.stop === CMC.STOP.CROSSING ? ' · déficit vrai ' + labels.format(trace.deficit) + ' mm'
         : trace.stop === CMC.STOP.REFUSAL ? ' · Durée vraie perdue ' + years.format(toYears(trace.loss)) + ' ('
             + years.format(toYears(trace.boundedLoss)) + ' dans la fenêtre)' : '';
     const legend = [['truth', 'Valeur vraie'], ['measured', scope.length > 1 ? 'Relevés · couleur par point' : 'Relevés mesurés'],
-        ['history', HISTORY_SOURCE.history], ['previous', HISTORY_SOURCE.previous], ['limit', 'Seuil vrai']];
+        ['history', HISTORY_SOURCE.history], ['previous', HISTORY_SOURCE.previous], ['limit', 'Seuil vrai'], ['programmed', 'Contrôle programmé']];
     $('history-trace').innerHTML = `<p class="trace-outcome"><strong>${historyLabel(trace.trial)} · règle ${trace.arm ? 'B' : 'A'}</strong>
-        · ${STOP_LABEL[trace.stop]} à ${monthLabel(trace.end)}${outcome}</p>
+        · ${STOP_LABEL[trace.stop]} à ${traceTimeLabel(trace.end)}${outcome}</p>
+        <p>Contrôle programmé à ${traceTimeLabel(trace.programmedEnd)} depuis N. Les pointillés après la fin de l’histoire prolongent la dernière projection.</p>
         <ul class="trace-legend">${legend.map(([key, title]) => `<li><i style="--trace-color:${TRACE_COLOR[key]}"></i>${title}</li>`).join('')}</ul>
         ${thicknessChart(trace, scope, domain)}${slopeChart(trace, scope, domain)}
         <p>En multipoint, la projection part du relevé minimal minoré et utilise la pente maximale du maillage.
@@ -2409,11 +2565,11 @@ function exportAnalysisCsv(state) {
     download(new Blob(lines, { type: 'text/csv;charset=utf-8' }), 'CMC_cycles_equivalents.csv');
 }
 
-function exportRecalculationCsv(state) {
+function recalculationCsvRows(state) {
     const { config, sampled, exposed, data, nominalData, width, size } = state;
     const short = config.recalculation.shortCycles;
     const { initial, previous, current, next } = config.visitCycles;
-    const lines = ['\ufeffcinetique_mm_an;marge_vraie_mm;regle;tirages;cycle_initial;cycle_precedent;cycle_N;cycle_programme;periodicite;cycles_courts_avant_bascule;points;correlation_mesure;profils_points_ajoutes_json;graine;speciaux;u;sigma;loi_bruit;expose;depassements_avec_recalcul;depassements_sans_recalcul;taux_avec_recalcul_pct;taux_sans_recalcul_pct;sur_risque_pts;refus_avec_recalcul;refus_sans_recalcul;echeances_raccourcies_ou_refusees\n'];
+    const lines = [];
     const settings = [initial, previous, current, next, config.scenario.period, short, state.points,
         csvNumber(config.mesh.correlation), quoteCsv(JSON.stringify(config.mesh.additional)), config.seed,
         Number(config.specials), csvNumber(config.u), csvNumber(config.sigma), config.noiseLaw];
@@ -2430,7 +2586,15 @@ function exportRecalculationCsv(state) {
                 n ? data[base + 2] : ''].join(';') + '\n');
         }
     }
-    download(new Blob(lines, { type: 'text/csv;charset=utf-8' }), 'CMC_analyse_recalcul.csv');
+    return new Blob(lines);
+}
+
+function exportRecalculationCsv(state) {
+    const header = '\ufeffcinetique_mm_an;marge_vraie_mm;regle;tirages;cycle_initial;cycle_precedent;cycle_N;cycle_programme;periodicite;cycles_courts_avant_bascule;points;correlation_mesure;profils_points_ajoutes_json;graine;speciaux;u;sigma;loi_bruit;expose;depassements_avec_recalcul;depassements_sans_recalcul;taux_avec_recalcul_pct;taux_sans_recalcul_pct;sur_risque_pts;refus_avec_recalcul;refus_sans_recalcul;echeances_raccourcies_ou_refusees\n';
+    const results = state.campaign?.results ?? [state];
+    const parts = results.filter(result => result.done).map(recalculationCsvRows);
+    download(new Blob([header, ...parts], { type: 'text/csv;charset=utf-8' }),
+        state.campaign ? 'CMC_campagne_recalcul.csv' : 'CMC_analyse_recalcul.csv');
 }
 
 function exportCsv() {
@@ -2532,9 +2696,9 @@ function drawExportBar(ctx, scale, x, y, height) {
 }
 
 function exportPng() {
-    if (!simulation?.done) return;
+    const state = displayedResult(simulation);
+    if (!state?.done) return;
     paint();
-    const state = simulation;
     const output = document.createElement('canvas');
     output.width = 1600;
     output.height = 1710;
@@ -2616,7 +2780,7 @@ form.addEventListener('input', event => {
     if (event.target.id === 'mesh-size') refreshMesh();
     if (event.target.id === 'sigma') noiseSummary();
     if (viewMode === 'recalc' && event.target.id === 'period') resizeRecalculationDelay();
-    if ($('visit-settings').contains(event.target) || event.target.id === 'recalc-delay') updateVisitSummary();
+    if ($('visit-settings').contains(event.target) || ['recalc-delay', 'recalc-kind'].includes(event.target.id)) updateVisitSummary();
     if (!['scenario', 'window-type'].includes(event.target.id)) updateWorkload();
 });
 $('scenario').addEventListener('change', () => { selectedCalendar(); updateWorkload(); });
@@ -2630,6 +2794,19 @@ $('pause').addEventListener('click', togglePause);
 $('stop').addEventListener('click', stop);
 $('month-mode').addEventListener('change', requestPaint);
 $('analysis-indicator').addEventListener('change', updateAnalysisIndicator);
+$('campaign-indicator').addEventListener('change', () => updateCampaignSummary(simulation?.campaign));
+$('campaign-rows').addEventListener('click', event => {
+    const row = event.target.closest('tr[data-case]');
+    if (!row || !simulation?.campaign) return;
+    simulation.campaign.shown = Number(row.dataset.case);
+    paint();
+});
+$('campaign-clear-cell').addEventListener('click', () => {
+    selected = null;
+    markSelected();
+    updateStatus();
+    updateInspector();
+});
 $('noise-law').addEventListener('change', () => { noiseSummary(); updateWorkload(); });
 $('delta-mode').addEventListener('change', requestPaint);
 $('export-csv').addEventListener('click', exportCsv);
