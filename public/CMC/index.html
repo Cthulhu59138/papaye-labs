@@ -241,59 +241,21 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .vb-cell:focus-visible { outline:2px solid #142d3c; outline-offset:-2px; }
 #vb-detail { min-height:2.8em; margin:.6rem 0 0; }
 @media (max-width: 1010px) { .vb-cards { grid-template-columns:minmax(0,1fr); } }
-/* Cycle variability study: separate form and results, with the original views left intact. */
-.var-study { max-width: 91rem; margin: auto; }
-.var-study h2 { margin: 0 0 .4rem; letter-spacing: -.025em; }
-.var-study .settings, .var-study .results { min-width: 0; }
-.var-group { margin: 1.05rem 0; padding-top: .8rem; border-top: 1px solid var(--line); }
-.var-group h2 { font-size: .99rem; }
-.var-group label + label:not(.checkbox) { margin-top: .18rem; }
-.var-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
-.var-card { background: var(--paper); border: 1px solid var(--line); border-radius: .74rem; margin: .85rem 0; padding: clamp(.65rem, 2vw, 1rem); }
-.var-card > p, #var-status, #var-snapshot { color: var(--muted); font-size: .86rem; }
-.var-tools { display: flex; gap: .7rem; flex-wrap: wrap; align-items: end; margin-bottom: .6rem; }
-.var-tools select { width: auto; max-width: 100%; }
-.var-tools .checkbox { margin-bottom: .5rem; }
-.var-table { overflow: auto; }
-.var-table table { width: 100%; border-collapse: collapse; font-size: .82rem; }
-.var-table caption { text-align: left; color: var(--muted); padding: 0 0 .4rem; }
-.var-table th, .var-table td { padding: .38rem .42rem; text-align: left; border-bottom: 1px solid var(--line); }
-.var-table th:not(:first-child), .var-table td:not(:first-child) { white-space: nowrap; text-align: right; }
-.var-table tr[data-selected] { background: #e7f3f2; }
-.var-row { text-align: left; font-weight: 650; color: var(--accent-dark); background: transparent; padding: .28rem .12rem; border: 0; text-decoration: underline; text-underline-offset: .15em; min-height: 2rem; }
-.var-pages { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-top: .55rem; font-size: .8rem; }
-.var-bar { position: relative; display: flex; height: 2.2rem; border-radius: .38rem; background: #e9f2f2; margin: 2.25rem 0 1.45rem; }
-.var-seg { min-width: 0; display: grid; place-items: center; color: #10373d; font-size: clamp(.55rem,1.4vw,.8rem); font-weight: 700; border-right: 1px solid white; }
-.var-seg.short { background: #d3ebe5; }
-.var-seg.long { background: #b6dce9; }
-.var-mark { position:absolute; top:-.28rem; bottom:-.28rem; transform:translateX(-1px); border-left:2px solid #173d86; }
-.var-mark.true { top:-.65rem; bottom:-.65rem; border-left:2px dashed #982b42; }
-.var-timeline-labels { display:flex; justify-content:space-between; color:var(--muted); font-size:.78rem; margin-top:-1.1rem; }
-.var-key { font-size: .79rem; color: var(--muted); }
-.var-key b { color:#173d86; } .var-key strong { color:#982b42; }
-.var-table button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 480px) { .var-table th,.var-table td { padding-inline:.28rem; } .var-tools { display:grid; } }
-
-.var-cross .var-tools { align-items: end; }
-.var-cross .var-tools label { flex: 1 1 13rem; }
-.var-cross .var-tools select { width: 100%; }
-.cross-scroll { overflow-x: auto; margin: .55rem 0; border: 1px solid var(--line); border-radius: .55rem; }
-.cross-grid { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .79rem; }
-.cross-grid th { background: #f5f9fa; color: #26444f; padding: .38rem .45rem; line-height: 1.25; }
-.cross-grid th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; min-width: 6rem; border-right: 1px solid var(--line); }
-.cross-grid thead th:not(:first-child) { min-width: 6.5rem; }
-.cross-grid td { padding: .12rem; }
-.cross-tile { width: 100%; min-height: 2.45rem; padding: .22rem .32rem; font-size: .81rem; font-weight: 720; border: 1px solid transparent; border-radius: .36rem; cursor: pointer; }
-.cross-tile[aria-pressed=true] { outline: 2px solid #142a38; outline-offset: -2px; }
-.cross-tile:focus-visible { outline: 3px solid #172e83; outline-offset: -3px; }
-.cross-tools { display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; }
-.cross-legend { display:flex; flex-wrap:wrap; margin:.48rem 0; gap:.25rem .55rem; color:var(--muted); font-size:.72rem; }
-.cross-legend span { display:inline-flex; gap:.23rem; align-items:center; }
-.cross-legend i { width:.85rem; height:.85rem; border:1px solid #acbcc2; border-radius:.18rem; }
-.cross-figure { margin: .75rem 0 .25rem; }
-.cross-figure figcaption { color:var(--muted); font-size:.8rem; }
-.cross-svg { display:block; width:100%; max-width:42rem; height:auto; }
-
+/* Projection bias workbench, scoped to the Variability tab. */
+.var-study { max-width:91rem; margin:auto; padding:0 clamp(.55rem,2vw,1.1rem); }
+.var-study h2 { margin:0 0 .4rem; letter-spacing:-.025em; }
+.var-card { background:var(--paper); border:1px solid var(--line); border-radius:.74rem; margin:.85rem 0; padding:clamp(.65rem,2vw,1rem); }
+.var-card > p { color:var(--muted); font-size:.86rem; }
+.var-tools, .var-actions { display:flex; flex-wrap:wrap; gap:.65rem; align-items:end; margin:.65rem 0; }
+.var-tools select { width:auto; max-width:100%; }
+.var-key { font-size:.79rem; color:var(--muted); }
+.vb-stepper { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; font-weight:700; }
+.vb-stepper .button { min-height:2.75rem; min-width:2.75rem; font-size:1.15rem; }
+.vb-stepper output { min-width:5.2rem; text-align:center; }
+#vb-form details { max-width:54rem; }
+#vb-mm-panel .var-tools label { min-width:0; max-width:100%; }
+#vb-mm-panel .vb-map { max-width:46rem; }
+#vb-mm-detail { min-height:2.8em; margin:.6rem 0 0; }
 </style>
 </head>
 <body>
@@ -617,108 +579,25 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
       </details>
     </section>
   </main>
-<main id="var-study" class="workbench var-study" hidden>
-  <aside class="settings" aria-label="Paramètres de variabilité">
-    <form id="var-form" novalidate>
-      <div class="settings-title">
-        <h1>Variabilité des cycles</h1>
-        <p>Comparer les calendriers futurs à N. Réglages de départ fictifs, modifiables.</p>
-      </div>
-      <section class="var-group">
-        <h2>Calendrier</h2>
-        <label for="var-kind">Scénario</label>
-        <select id="var-kind">
-          <option value="short">Cycles courts uniquement</option>
-          <option value="long">Cycles longs uniquement</option>
-          <option value="transition" selected>Bascule cycles courts → longs</option>
-        </select>
-        <div class="two-fields spaced">
-          <label>Cycles à observer après N<input id="var-horizon" inputmode="numeric" value="20"></label>
-          <label id="var-delay-label">Cycles courts avant la bascule<input id="var-delay" inputmode="numeric" value="3"></label>
-        </div>
-        <p class="hint">Les cycles courts durent 12 mois. Les durées d’arrêt ne sont pas ajoutées.</p>
-        <fieldset id="var-longs">
-          <legend>Durées réelles des cycles longs <small>mois</small></legend>
-          <div class="triple">
-            <label>Minimum<input id="var-min" inputmode="decimal" value="14"></label>
-            <label>Maximum<input id="var-max" inputmode="decimal" value="20"></label>
-            <label>Pas testé<input id="var-step" inputmode="decimal" value="1"></label>
-          </div>
-          <label class="spaced">Durée longue nominale pour la justification <small>mois</small><input id="var-nominal" inputmode="decimal" value="16"></label>
-          <p class="hint">Le nominal sert à projeter les prochains cycles. Il est distinct de la durée réelle et du nombre de cycles observés.</p>
-        </fieldset>
-      </section>
-      <section class="var-group">
-        <h2>Contrôles</h2>
-        <label>Cycle actuel N <small>relevé initial en C0</small><input id="var-current" inputmode="numeric" value="10"></label>
-        <div class="two-fields spaced">
-          <label id="var-period-short-label">Périodicité courte <small>cycles</small><input id="var-period-short" inputmode="numeric" value="4"></label>
-          <label id="var-period-long-label">Périodicité longue <small>cycles</small><input id="var-period-long" inputmode="numeric" value="4"></label>
-        </div>
-        <label id="var-rule-label" class="spaced">Intervalle à la bascule
-          <select id="var-rule">
-            <option value="apply">Appliquer la nouvelle périodicité</option>
-            <option value="finish">Achever l’intervalle engagé</option>
-          </select>
-        </label>
-        <label class="checkbox"><input type="checkbox" id="var-specials" checked> Autoriser les surveillances spéciales</label>
-      </section>
-      <section class="var-group">
-        <h2>Équipement et tirages</h2>
-        <div class="two-fields">
-          <label>Cinétique vraie <small>mm/an</small><input id="var-rate" inputmode="decimal" value="0,2"></label>
-          <label>Marge vraie à N <small>mm</small><input id="var-margin" inputmode="decimal" value="2"></label>
-        </div>
-        <div class="two-fields spaced">
-          <label>Points de mesure identiques<input id="var-points" inputmode="numeric" value="4"></label>
-          <label>Tirages par enchaînement<input id="var-draws" inputmode="numeric" value="2000"></label>
-        </div>
-        <details class="spaced">
-          <summary>Bruit, graine et limite de calcul</summary>
-          <div class="two-fields spaced">
-            <label>Minoration u <small>mm</small><input id="var-u" inputmode="decimal" value="0,25"></label>
-            <label>Écart-type σ <small>mm</small><input id="var-sigma" inputmode="decimal" value="0,125"></label>
-            <label>Corrélation entre points<input id="var-correlation" inputmode="decimal" value="0"></label>
-            <label>Graine<input id="var-seed" inputmode="numeric" value="20261208"></label>
-            <label>Enchaînements testés au maximum<input id="var-cap" inputmode="numeric" value="4096"></label>
-          </div>
-          <p class="hint">Bruit normal centré, indépendant d’une visite à l’autre. A utilise les pertes brutes, B ajoute 2u aux mêmes pertes.</p>
-        </details>
-        <details class="spaced" id="var-wide-controls">
-          <summary>Explorer au-delà de 4 096 enchaînements</summary>
-          <label class="checkbox"><input type="checkbox" id="var-wide"> Exploration en deux passes</label>
-          <div class="triple spaced" id="var-wide-fields" hidden>
-            <label>Ordres au repérage<input id="var-wide-cap" inputmode="numeric" value="32768"></label>
-            <label>Tirages par ordre au repérage<input id="var-wide-pilot" inputmode="numeric" value="128"></label>
-            <label>Ordres à confirmer au maximum<input id="var-wide-confirm" inputmode="numeric" value="160"></label>
-          </div>
-          <p class="hint">La première passe varie le lot et l’ordre des durées. La seconde rejoue une sélection, dont les cas à risque et des cas près du seuil, avec des tirages distincts. Elle ne confirme pas tous les ordres testés.</p>
-        </details>
-      </section>
-      <p class="hint workload" id="var-workload"></p>
-      <div class="var-actions">
-        <button type="submit" class="button primary" id="var-run">Comparer les enchaînements</button>
-        <button type="button" class="button quiet" id="var-stop" disabled>Arrêter</button>
-      </div>
-    </form>
-  </aside>
-  <section class="results" aria-labelledby="var-title">
-    <h2 id="var-title">Quels enchaînements sont les plus pénalisants ?</h2>
-    <p id="var-status" role="status">Choisis le calendrier et lance le calcul. Rien ne démarre à l’ouverture.</p>
-    <progress id="var-progress" value="0" max="1" aria-label="Enchaînements calculés" hidden></progress>
-    <p id="var-snapshot" hidden></p>
+<main id="var-study" class="var-study" hidden>
     <section class="var-card" id="var-bias" aria-labelledby="var-bias-title">
       <h2 id="var-bias-title">Biais de projection : périodicité × historique</h2>
       <p>Compare A (pertes brutes) et B (pertes majorées de 2u), avec le même bruit de mesure. Chaque calcul projette le futur en mois nominaux. La durée réelle future sert uniquement à évaluer l’écart.</p>
+      <div class="vb-stepper" role="group" aria-label="Nombre de points du maillage">
+        <span>Points de mesure</span>
+        <button type="button" class="button quiet" id="vb-minus" aria-label="Moins de points" disabled>−</button>
+        <output id="vb-points" aria-live="polite">1 point</output>
+        <button type="button" class="button quiet" id="vb-plus" aria-label="Plus de points">+</button>
+      </div>
       <form id="vb-form" novalidate>
-        <div class="two-fields">
-          <label>Périodicités Y <small>cycles</small><input id="vb-periods" value="2 4 6 8 10"></label>
-          <label>Âges de la référence <small>cycles avant N</small><input id="vb-depths" value="4 8 12 16 20 24 32 40"></label>
-          <label>Points de mesure identiques<input id="vb-points" inputmode="numeric" value="1"></label>
-          <label>Tirages par case<input id="vb-draws" inputmode="numeric" value="10000"></label>
-        </div>
         <details class="spaced">
-          <summary>Durées, cinétique et bruit de cette étude</summary>
+          <summary>Paramètres des cartes</summary>
+          <div class="two-fields">
+            <label>Périodicités Y <small>cycles</small><input id="vb-periods" value="2 4 6 8 10"></label>
+            <label>Âges de la référence <small>cycles avant N</small><input id="vb-depths" value="4 8 12 16 20 24 32 40"></label>
+            <label>Tirages par case<input id="vb-draws" inputmode="numeric" value="10000"></label>
+          </div>
+
           <label class="spaced">Régime historique
             <select id="vb-regime"><option value="long">Même régime long, durées variables</option><option value="short">Vrais cycles courts de 12 mois → longs</option></select>
           </label>
@@ -727,26 +606,22 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
             <label id="vb-older-label">Cycle plus ancien <small>mois réels</small><input id="vb-older" inputmode="decimal" value="16"></label>
             <label>Cycle futur testé <small>mois réels</small><input id="vb-future" inputmode="decimal" value="20"></label>
             <label>Cycle long de calcul <small>mois nominaux</small><input id="vb-nominal" inputmode="decimal" value="16"></label>
-            <label>Cinétique vraie <small>mm/an</small><input id="vb-rate" inputmode="decimal" value="0,30"></label>
+            <label>Cinétique de référence des cartes en % <small>mm/an</small><input id="vb-rate" inputmode="decimal" value="0,30"></label>
             <label>Incertitude u <small>mm</small><input id="vb-u" inputmode="decimal" value="0,25"></label>
             <label>Écart-type σ <small>mm</small><input id="vb-sigma" inputmode="decimal" value="0,125"></label>
             <label>Corrélation des erreurs à une visite<input id="vb-correlation" inputmode="decimal" value="0"></label>
             <label>Graine<input id="vb-seed" inputmode="numeric" value="20261212"></label>
           </div>
           <p class="hint">Les Y derniers cycles ont la durée passée récente ; l’historique supplémentaire prend la durée plus ancienne. Les points ont la même cinétique vraie. La pente retenue est le maximum des pentes calculées sur les visites et les points. On compare la perte seule, sans seuil d’épaisseur, minoration du relevé de départ ni surveillance spéciale.</p>
+          <div class="var-actions">
+            <button type="submit" class="button primary" id="vb-run">Recalculer avec ces paramètres</button>
+            <button type="button" class="button quiet" id="vb-stop" disabled>Arrêter</button>
+          </div>
         </details>
-        <div class="var-actions">
-          <button type="submit" class="button primary" id="vb-run">Tracer les quatre cartes</button>
-          <button type="button" class="button quiet" id="vb-stop" disabled>Arrêter</button>
-        </div>
       </form>
-      <p id="vb-status" role="status">Réglages indépendants de la comparaison des enchaînements.</p>
+      <p id="vb-status" role="status">Calcul prêt à démarrer.</p>
       <section id="vb-output" hidden>
         <div class="var-tools">
-          <label>Mesure affichée <select id="vb-metric">
-            <option value="pct">Sous-estimation moyenne (%)</option>
-            <option value="mm">Sous-estimation moyenne (mm)</option>
-          </select></label>
           <button type="button" class="button quiet" id="vb-csv">Exporter les cartes (CSV)</button>
         </div>
         <p id="vb-legend" class="var-key"></p>
@@ -754,83 +629,21 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
         <p id="vb-detail" class="hint" aria-live="polite">Choisis une case pour lire le détail.</p>
       </section>
     </section>
-    <section class="var-card var-cross" id="var-cross" aria-labelledby="var-cross-title">
-      <h2 id="var-cross-title">Carte croisée : historique × enchaînement</h2>
-      <p>Lis une colonne de haut en bas pour isoler l’effet de l’historique, ou une ligne de gauche à droite pour comparer les calendriers futurs.</p>
+    <section class="var-card" id="vb-mm-panel" aria-labelledby="vb-mm-title">
+      <h2 id="vb-mm-title">À combien de mm correspond le biais ?</h2>
+      <p>Saisis la cinétique de ton cas. Le calcul conserve le calendrier, le bruit et le maillage choisis plus haut. La cinétique de référence des cartes en % ne change pas.</p>
       <div class="var-tools">
-        <label>Profondeurs d’historique <small>cycles avant N, séparés par des espaces</small><input type="text" id="var-cross-depths" placeholder="Automatique si vide" inputmode="text"></label>
-        <label>Enchaînements comparés
-          <select id="var-cross-kind">
-            <option value="overview">Panorama d’enchaînements types</option>
-            <option value="order">Même lot de durées que la ligne choisie dans le classement</option>
-          </select>
-        </label>
+        <label>Cinétique vraie <small>mm/an</small><input id="vb-mm-rate" inputmode="decimal" value="0,30"></label>
+        <label>Carte à afficher <select id="vb-mm-arm">
+          <option value="0">A · passé en mois nominaux</option><option value="1">A · passé en mois réels</option>
+          <option value="2">B · passé en mois nominaux</option><option value="3">B · passé en mois réels</option>
+        </select></label>
       </div>
-      <div class="cross-tools">
-        <button type="button" class="button primary" id="var-cross-run">Tracer la carte croisée</button>
-        <button type="button" class="button quiet" id="var-cross-stop" disabled>Arrêter</button>
-      </div>
-      <p id="var-cross-hint">Seul le premier relevé est déplacé. N, N−1 et les contrôles à venir ne bougent pas ; les mêmes tirages sont rejoués dans chaque case.</p>
-      <p id="var-cross-status" role="status"></p>
-      <section id="var-cross-output" hidden>
-        <div class="var-tools">
-          <label>Carte des dépassements
-            <select id="var-cross-arm"><option value="a">Méthode A · pente brute</option><option value="b">Méthode B · avec +2u</option></select>
-          </label>
-          <button type="button" class="button quiet" id="var-cross-csv">Exporter la carte en CSV</button>
-        </div>
-        <div id="var-cross-legend" class="cross-legend" aria-label="Échelle fixe du taux de dépassement"></div>
-        <div class="cross-scroll">
-          <table class="cross-grid" id="var-cross-grid" aria-label="Taux de dépassement par profondeur historique et ordre des cycles"></table>
-        </div>
-        <p id="var-cross-cell"></p>
-        <figure class="cross-figure">
-          <figcaption id="var-cross-figure-label"></figcaption>
-          <svg id="var-cross-svg" class="cross-svg" viewBox="0 0 510 218" role="img" aria-labelledby="var-cross-figure-label"></svg>
-        </figure>
-      </section>
+      <p id="vb-mm-status" role="status"></p>
+      <p id="vb-mm-legend" class="var-key"></p>
+      <div id="vb-mm-cards"></div>
+      <p id="vb-mm-detail" class="hint" aria-live="polite"></p>
     </section>
-    <section class="var-card" id="var-result" hidden>
-      <h2>Classement par risque simulé</h2>
-      <p>Chaque taux est la part des tirages où la règle autorise une fin de cycle située après le seuil vrai, dans la fenêtre. Il ne mesure pas la probabilité que cet enchaînement se réalise.</p>
-      <div class="var-tools">
-        <label id="var-stage-label" hidden>Résultats affichés
-          <select id="var-stage"><option value="confirm">Confirmation indépendante</option><option value="pilot">Repérage (tous les ordres)</option></select>
-        </label>
-        <label>Classer par<select id="var-sort"><option value="a">Dépassements A</option><option value="b">Dépassements B</option></select></label>
-        <label class="checkbox"><input id="var-same" type="checkbox"> Mêmes durées que la sélection, dans un autre ordre</label>
-        <button type="button" class="button quiet" id="var-export">Exporter tous les résultats CSV</button>
-      </div>
-      <div class="var-table">
-        <table>
-          <caption id="var-table-caption"></caption>
-          <thead><tr><th scope="col">Durées après N (mois)</th><th scope="col">Total</th><th scope="col">Risque A</th><th scope="col">Risque B</th></tr></thead>
-          <tbody id="var-rows"></tbody>
-        </table>
-      </div>
-      <div class="var-pages">
-        <button type="button" class="button quiet" id="var-back">Précédents</button>
-        <span id="var-page"></span>
-        <button type="button" class="button quiet" id="var-next">Suivants</button>
-      </div>
-    </section>
-    <section class="var-card" id="var-detail" aria-labelledby="var-detail-title" hidden>
-      <h2 id="var-detail-title">Enchaînement sélectionné</h2>
-      <p id="var-sequence"></p>
-      <div id="var-timeline" class="var-bar" aria-hidden="true"></div>
-      <div class="var-timeline-labels" aria-hidden="true"><span>Départ à N</span><span id="var-end"></span></div>
-      <p class="var-key"><b>Trait bleu : contrôle programmé</b> · <strong>Pointillé rouge : seuil vrai</strong></p>
-      <p id="var-dates"></p>
-      <p id="var-decision"></p>
-    </section>
-    <details class="readme">
-      <summary>Hypothèses et lecture des résultats</summary>
-      <p>Pour un scénario donné, toutes les comparaisons partent du même historique à N et réutilisent les mêmes erreurs de mesure par rang de cycle. Les pentes sont recalculées à partir des intervalles réellement écoulés entre relevés ; les échéances futures sont projetées à partir des durées nominales. Un contrôle spécial n’efface pas le calendrier programmé.</p>
-      <p>L’historique avant N est fixe : cycles courts de 12 mois ou cycles longs à leur durée nominale dans le scénario long pur. En multipoint, les points ont la même marge et la même cinétique vraies ; la pente maximale est appliquée au plus petit relevé minoré.</p>
-      <p>La fenêtre s’arrête à la fin du dernier cycle testé. « Hors fenêtre » signifie qu’aucune fin de cycle testée ne se situe après le seuil vrai, pas que le risque est nul au-delà. Seuls les contrôles effectivement autorisés peuvent produire un dépassement.</p>
-      <p>Si le nombre d’ordres dépasse la limite, le calcul explore un sous-ensemble reproductible : durées constantes, alternances, blocs aux extrêmes, puis d’autres ordres et leurs inverses. Le classement ne prouve alors pas qu’on a trouvé le pire cas parmi les ordres non testés. Les intervalles affichés reflètent uniquement l’incertitude Monte-Carlo pour l’ordre sélectionné.</p>
-    </details>
-  </section>
 </main>
 
 <script id="cmc-engine">
@@ -3427,528 +3240,6 @@ function bindVariabilityWorker(scope, engine) {
     };
 }
 </script>
-<script>
-(() => {
-    'use strict';
-    const v = createVariability(CMC);
-    const $v = id => document.getElementById('var-' + id);
-    const legacy = document.querySelector('main.workbench');
-    const headerDownloads = document.querySelector('.exports');
-    const oldTabs = [...document.querySelectorAll('.mode-tabs button:not(#var-mode)')];
-    const fmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
-    const pc = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 2 });
-    const count = new Intl.NumberFormat('fr-FR');
-    const pageSize = 12;
-    let running, result, choice, filterKey, page = 0, stale = false, previousTab = 'simulation-mode';
-
-    function show(open) {
-        if (open && $v('study').hidden) {
-            previousTab = oldTabs.find(tab => tab.getAttribute('aria-pressed') === 'true')?.id ?? previousTab;
-        }
-        legacy.hidden = open;
-        headerDownloads.hidden = open;
-        $v('study').hidden = !open;
-        $v('mode').setAttribute('aria-pressed', String(open));
-        for (const tab of oldTabs) tab.setAttribute('aria-pressed', String(!open && tab.id === previousTab));
-    }
-
-    $v('mode').addEventListener('click', () => {
-        window.history.replaceState(null, '', location.pathname + location.search + '#variabilite');
-        show(true);
-    });
-    for (const tab of oldTabs) {
-        tab.addEventListener('click', () => {
-            if ($v('study').hidden) return;
-            previousTab = tab.id;
-            const hashes = { 'simulation-mode': '', 'analysis-mode': '#analyse', 'recalc-mode': '#recalcul' };
-            window.history.replaceState(null, '', location.pathname + location.search + hashes[tab.id]);
-            show(false);
-        });
-    }
-    if (location.hash === '#variabilite') show(true);
-
-    function read(id, min, max, integer = true) {
-        const field = $v(id);
-        const raw = field.value.trim().replace(',', '.');
-        const n = Number(raw);
-        if (!raw || !Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n))) {
-            throw new RangeError((field.labels[0]?.textContent.trim() || id) + ' : valeur attendue entre ' + min + ' et ' + max + (integer ? ' (entier).' : '.'));
-        }
-        return n;
-    }
-
-    function settings() {
-        const kind = $v('kind').value;
-        const real = id => Math.round(read(id, 1, 120, false) * 1000) / 1000;
-        const s = {
-            kind, horizon: read('horizon', 1, 60), delay: kind === 'transition' ? read('delay', 0, 59) : 0,
-            min: kind === 'short' ? 12 : real('min'), max: kind === 'short' ? 12 : real('max'),
-            step: kind === 'short' ? 1 : Math.round(read('step', .001, 120, false) * 1000) / 1000, nominal: kind === 'short' ? 12 : real('nominal'),
-            current: read('current', 1, 300),
-            shortPeriod: kind === 'long' ? null : read('period-short', 1, 60),
-            longPeriod: kind === 'short' ? null : read('period-long', 1, 60),
-            rule: kind === 'transition' ? $v('rule').value : 'apply', specials: $v('specials').checked,
-            rate: read('rate', .001, 5, false), margin: read('margin', .001, 30, false),
-            points: read('points', 1, 32), draws: read('draws', 1, 50000),
-            u: read('u', 0, 5, false), sigma: read('sigma', 0, 5, false),
-            correlation: read('correlation', 0, 1, false), seed: read('seed', 0, 4294967295), cap: $v('wide').checked ? read('wide-cap', 1, 200000) : read('cap', 32, 4096),
-        };
-        if ($v('wide').checked) {
-            s.sweep = { pilot: read('wide-pilot', 16, 512), confirm: read('wide-confirm', 1, 1024) };
-        }
-        return { s, plan: v.plan(s) };
-    }
-
-    const effortFor = (s, plan) => s.sweep
-        ? plan.total * s.sweep.pilot + Math.min(plan.total, s.sweep.confirm) * s.draws
-        : plan.total * s.draws;
-
-    function updateForm() {
-        const kind = $v('kind').value;
-        $v('longs').hidden = $v('period-long-label').hidden = kind === 'short';
-        $v('period-short-label').hidden = kind === 'long';
-        $v('delay-label').hidden = $v('rule-label').hidden = kind !== 'transition';
-        $v('wide-fields').hidden = !$v('wide').checked;
-        $v('cap').disabled = $v('wide').checked;
-        try {
-            const { s, plan } = settings();
-            const scope = plan.exhaustive
-                ? count.format(plan.total) + (plan.total === 1 ? ' enchaînement' : ' enchaînements · exhaustif sur la grille')
-                : count.format(plan.total) + ' sur ' + count.format(plan.possible) + ' enchaînements · exploration partielle';
-            const effort = effortFor(s, plan);
-            $v('workload').textContent = scope + ' · ' + (s.sweep ? 'jusqu’à ' : '') + count.format(effort) + ' histoires appariées'
-                + (s.sweep ? ' en deux passes' : '')
-                + (effort * s.points > 12000000 ? ' · calcul long' : '')
-                + (plan.length && (s.nominal < s.min || s.nominal > s.max)
-                    ? ' · Attention : le nominal de ' + fmt.format(s.nominal) + ' mois est hors de la plage réelle ('
-                        + fmt.format(s.min) + ' à ' + fmt.format(s.max) + ' mois).' : '');
-        } catch (error) {
-            $v('workload').textContent = error.message;
-        }
-    }
-
-    function status(message) { $v('status').textContent = message; }
-
-    $v('form').addEventListener('input', () => {
-        updateForm();
-        if (result || running) {
-            stale = true;
-            status(running ? 'Calcul en cours avec les réglages au lancement.' : 'Réglages modifiés. Les résultats restent ceux du dernier calcul.');
-        }
-    });
-
-    function stop(complete, error) {
-        if (!running) return;
-        const job = running;
-        running = null;
-        job.worker.terminate();
-        URL.revokeObjectURL(job.url);
-        $v('stop').disabled = true;
-        $v('run').disabled = false;
-        if (!job.rows.length) {
-            status(error || 'Calcul arrêté avant le premier enchaînement.');
-            return;
-        }
-        result = { ...job, complete };
-        page = 0;
-        choice = filterKey = null;
-        $v('same').checked = false;
-        const confirmed = job.rows.filter(row => row.confirm).length;
-        $v('stage-label').hidden = !job.s.sweep;
-        $v('stage').options[0].disabled = !confirmed;
-        $v('stage').value = confirmed ? 'confirm' : 'pilot';
-        $v('result').hidden = $v('snapshot').hidden = false;
-        const { s, plan, rows } = result;
-        const label = { short: 'Courts purs', long: 'Longs purs', transition: 'Bascule après ' + s.delay + ' courts' };
-        const long = plan.length ? ' · Long nominal ' + fmt.format(s.nominal) + ' mois · Durées testées : ' + plan.values.map(x => fmt.format(x)).join(' / ') + ' mois' : '';
-        $v('snapshot').textContent = label[s.kind] + ' · N = C' + s.current + ' · ' + s.horizon + ' cycles après N'
-            + long + ' · ' + fmt.format(s.rate) + ' mm/an · Marge ' + fmt.format(s.margin) + ' mm · ' + s.points + ' point(s) · '
-            + (s.sweep ? count.format(s.sweep.pilot) + ' tirages au repérage · ' + count.format(s.draws) + ' à la confirmation'
-                : count.format(s.draws) + ' tirages par enchaînement');
-        const scope = count.format(rows.length) + ' ordres sur ' + count.format(plan.possible) + ' possibles';
-        const progress = s.sweep ? 'Repérage : ' + scope + '. Confirmation indépendante : ' + count.format(confirmed)
-            + ' ordre(s). ' + (complete ? '' : 'Calcul arrêté. ') : (complete && plan.exhaustive
-                ? 'Grille exhaustive : ' : 'Exploration partielle : ') + scope + '. ';
-        status(progress + (error ? error + ' ' : '') + (stale ? 'Réglages modifiés depuis le lancement.' : ''));
-        render();
-    }
-
-    $v('stop').addEventListener('click', () => stop(false));
-    $v('form').addEventListener('submit', event => {
-        event.preventDefault();
-        if (running) return;
-        let url;
-        try {
-            const { s, plan } = settings();
-            if (effortFor(s, plan) * s.points > 80000000) {
-                throw new RangeError('Calcul trop volumineux : réduis les tirages, les points ou le nombre maximal d’enchaînements.');
-            }
-            const code = [createCMC, createVariability, bindVariabilityWorker].map(fn => fn.toString()).join('\n')
-                + '\nbindVariabilityWorker(self, createCMC());';
-            url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-            const worker = new Worker(url);
-            stale = false;
-            const job = running = { worker, url, rows: [], s, plan };
-            $v('run').disabled = true;
-            $v('stop').disabled = false;
-            $v('progress').hidden = false;
-            $v('progress').max = plan.total;
-            $v('progress').value = 0;
-            status('Comparaison en cours…');
-            worker.onmessage = ({ data }) => {
-                if (job !== running) return;
-                if (data.error) stop(false, data.error);
-                else if (data.complete) stop(true);
-                else if (data.scanned) {
-                    job.rows.push(...data.scanned);
-                    $v('progress').value = data.done;
-                    status('Repérage : ' + count.format(data.done) + ' / ' + count.format(plan.total) + ' ordres.');
-                } else if (data.confirming !== undefined) {
-                    job.confirmTarget = data.confirming;
-                    $v('progress').max = plan.total + job.confirmTarget;
-                    status('Confirmation indépendante : ' + count.format(job.confirmTarget) + ' ordre(s).');
-                } else if (data.confirmed) {
-                    for (const { index, row } of data.confirmed) job.rows[index].confirm = row;
-                    $v('progress').value = plan.total + data.done;
-                    status('Confirmation indépendante : ' + count.format(data.done) + ' / ' + count.format(job.confirmTarget) + ' ordres.');
-                } else {
-                    job.rows.push(data.row);
-                    $v('progress').value = data.done;
-                }
-            };
-            worker.onerror = () => { if (running === job) stop(false, 'Le calcul en arrière-plan n’a pas abouti.'); };
-            worker.postMessage(s);
-        } catch (error) {
-            if (running) stop(false, error.message);
-            else { if (url) URL.revokeObjectURL(url); status(error.message); }
-        }
-    });
-
-    const percent = (v, n) => pc.format(v / n);
-    const orderLabel = row => row.sequence.map(x => fmt.format(x)).join(' → ');
-    const risk = (row, arm, n) => row.exposed ? percent(row[arm], n) : 'Hors fenêtre';
-
-    function rowSelect(row) {
-        choice = row;
-        for (const tr of $v('rows').children) {
-            const selected = tr.firstElementChild.firstElementChild.value === String(result.rows.indexOf(row));
-            tr.toggleAttribute('data-selected', selected);
-            tr.firstElementChild.firstElementChild.setAttribute('aria-pressed', String(selected));
-        }
-        renderDetail(row);
-    }
-
-    const showConfirmation = () => result.s.sweep && $v('stage').value === 'confirm';
-    const displayedRow = row => showConfirmation() ? row.confirm : row;
-    const displayedDraws = () => result.s.sweep && !showConfirmation() ? result.s.sweep.pilot : result.s.draws;
-
-    function render() {
-        const { rows, s } = result;
-        const arm = $v('sort').value;
-        const ranked = rows.filter(row => displayedRow(row) && (filterKey === null || row.key === filterKey))
-            .sort((a,b) => Number(b.exposed) - Number(a.exposed) || displayedRow(b)[arm] - displayedRow(a)[arm] || a.total - b.total);
-        const pages = Math.ceil(ranked.length / pageSize);
-        page = Math.min(page, pages - 1);
-        $v('table-caption').textContent = count.format(ranked.length) + ' enchaînement(s)'
-            + (filterKey !== null ? ' avec le même lot de durées ; seul l’ordre varie.' : '. Sélectionne une ligne pour voir son calendrier.')
-            + (s.sweep ? (showConfirmation() ? ' Taux estimés sur les tirages de confirmation uniquement.'
-                : ' Résultats de repérage, à ne pas lire comme une confirmation.') : '');
-        $v('page').textContent = 'Page ' + (page + 1) + ' / ' + pages;
-        $v('back').disabled = page === 0;
-        $v('next').disabled = page >= pages - 1;
-        $v('rows').replaceChildren(...ranked.slice(page * pageSize, (page + 1) * pageSize).map(row => {
-            const tr = document.createElement('tr');
-            const td = tr.insertCell();
-            const btn = document.createElement('button');
-            btn.type = 'button'; btn.className = 'var-row'; btn.textContent = orderLabel(row); btn.value = result.rows.indexOf(row);
-            btn.addEventListener('click', () => rowSelect(row));
-            td.append(btn);
-            for (const val of [fmt.format(row.total) + ' m', risk(displayedRow(row), 'a', displayedDraws()), risk(displayedRow(row), 'b', displayedDraws())]) {
-                tr.insertCell().textContent = val;
-            }
-            return tr;
-        }));
-        rowSelect(choice ?? ranked[0]);
-    }
-
-    function renderDetail(row) {
-        const { s, plan } = result;
-        const n = displayedDraws();
-        row = displayedRow(row);
-        $v('detail').hidden = false;
-        $v('sequence').textContent = orderLabel(row) + ' mois · N−1 = C' + row.previous;
-        $v('end').textContent = fmt.format(row.total) + ' mois';
-        const segments = row.sequence.map((months, i) => {
-            const e = document.createElement('span');
-            e.className = 'var-seg ' + (i < plan.short ? 'short' : 'long');
-            e.style.width = (months / row.total * 100) + '%';
-            if (row.sequence.length <= 18) e.textContent = fmt.format(months);
-            e.title = 'C' + (s.current + i + 1) + ' : ' + fmt.format(months) + ' mois';
-            return e;
-        });
-        const mark = (month, type, title) => {
-            const e = document.createElement('i');
-            e.className = 'var-mark' + type;
-            e.style.left = (month / row.total * 100) + '%';
-            e.title = title;
-            return e;
-        };
-        const markers = row.controls.map(c => mark(c.month, '', 'Programmé C' + c.cycle + ' : ' + fmt.format(c.month) + ' mois'));
-        if (row.threshold <= row.total) markers.push(mark(row.threshold, ' true', 'Seuil vrai à ' + fmt.format(row.threshold) + ' mois'));
-        $v('timeline').replaceChildren(...segments, ...markers);
-        $v('dates').textContent = 'Seuil vrai à ' + fmt.format(row.threshold) + ' mois après N. '
-            + (row.controls.length ? 'Contrôles programmés dans la fenêtre : ' + row.controls.map(c => 'C' + c.cycle + ' à ' + fmt.format(c.month) + ' mois').join(' ; ') : 'Aucun contrôle programmé dans la fenêtre') + '.';
-        const interval = arm => v.wilson(row[arm], n).map(x => pc.format(x)).join(' à ');
-        $v('decision').textContent = (row.exposed
-            ? 'Dépassements : A ' + row.a + '/' + n + ' (IC 95 % : ' + interval('a') + '), B '
-                + row.b + '/' + n + ' (IC 95 % : ' + interval('b') + ').'
-            : 'Hors fenêtre : aucune fin de cycle au-delà du seuil vrai.') + ' Refus dans la fenêtre : A '
-            + percent(row.ar, n) + ' ; B ' + percent(row.br, n) + '.';
-    }
-
-    $v('same').addEventListener('change', () => { filterKey = $v('same').checked ? choice.key : null; page = 0; render(); });
-    $v('sort').addEventListener('change', () => { page = 0; render(); });
-    $v('stage').addEventListener('change', () => {
-        choice = filterKey = null; page = 0; $v('same').checked = false; render();
-    });
-    $v('back').addEventListener('click', () => { page--; render(); });
-    $v('next').addEventListener('click', () => { page++; render(); });
-    $v('export').addEventListener('click', () => {
-        if (!result) return;
-        const { s, plan, rows } = result;
-        if (s.sweep) {
-            const columns = ['sequence_mois','total_mois','seuil_vrai_mois','expose','controles_programmes_cycle_mois',
-                'tirages_reperage','depassements_A_reperage','depassements_B_reperage','refus_A_reperage','refus_B_reperage',
-                'tirages_confirmation','depassements_A_confirmation','depassements_B_confirmation','refus_A_confirmation','refus_B_confirmation',
-                'risque_A_confirmation_pct','risque_B_confirmation_pct','possibles','ordres_reperes','parametres_json'];
-            const esc = val => '"' + String(val ?? '').replaceAll('"','""') + '"';
-            const lines = rows.map(r => [r.sequence.join(' / '), r.total, r.threshold, Number(r.exposed),
-                r.controls.map(c => 'C' + c.cycle + ':' + c.month).join(' / '), s.sweep.pilot, r.a, r.b, r.ar, r.br,
-                r.confirm ? s.draws : '', r.confirm?.a, r.confirm?.b, r.confirm?.ar, r.confirm?.br,
-                r.confirm && r.exposed ? 100 * r.confirm.a / s.draws : '', r.confirm && r.exposed ? 100 * r.confirm.b / s.draws : '',
-                plan.possible, rows.length, JSON.stringify(s)].map(esc).join(';'));
-            const url = URL.createObjectURL(new Blob(['\ufeff' + columns.join(';') + '\n' + lines.join('\n') + '\n'], {type:'text/csv;charset=utf-8'}));
-            const a = document.createElement('a'); a.href=url; a.download='CMC_exploration_en_deux_passes.csv'; a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            return;
-        }
-        const params = ['kind','horizon','delay','min','max','step','nominal','current','shortPeriod','longPeriod','rule','specials','rate','margin','points','u','sigma','correlation','draws','seed','cap'];
-        const columns = ['sequence_mois','total_mois','seuil_vrai_mois','expose','controles_programmes_cycle_mois','depassements_A','depassements_B','refus_A','refus_B',
-            'risque_A_pct','risque_B_pct','possibles','calcules','exhaustif', ...params];
-        const esc = val => '"' + String(val ?? '').replaceAll('"','""') + '"';
-        const lines = rows.map(r => [r.sequence.join(' / '), r.total, r.threshold, Number(r.exposed),
-            r.controls.map(c => 'C' + c.cycle + ':' + c.month).join(' / '), r.a, r.b, r.ar, r.br,
-            r.exposed ? 100 * r.a / s.draws : '', r.exposed ? 100 * r.b / s.draws : '',
-            plan.possible, rows.length, Number(result.complete && plan.exhaustive), ...params.map(key => s[key])].map(esc).join(';'));
-        const url = URL.createObjectURL(new Blob(['\ufeff' + columns.join(';') + '\n' + lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' }));
-        const a = document.createElement('a');
-        a.href = url; a.download = 'CMC_variabilite_cycles.csv'; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
-
-    const crossBands = [
-        [0, '#f3f8fb', '0 observé', '#162a3b'],
-        [.001, '#d6e8f4', '>0 à <0,1 %', '#162a3b'],
-        [.005, '#add0e7', '0,1 à <0,5 %', '#162a3b'],
-        [.01, '#7bb2d4', '0,5 à <1 %', '#142a38'],
-        [.05, '#4d8dbb', '1 à <5 %', '#0b2233'],
-        [.10, '#286492', '5 à <10 %', '#fff'],
-        [Infinity, '#173e67', '10 % et plus', '#fff'],
-    ];
-    const outside = [0, '#d5dde2', 'Hors fenêtre', '#263c46'];
-    const tones = { a:'#156889', b:'#a43b58' };
-    const crossPc = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 3 });
-    let cross, crossJob, crossPick = { row: 0, col: 0 };
-
-    function legend() {
-        $v('cross-legend').replaceChildren(...crossBands.concat([outside]).map(([, bg, label]) => {
-            const item = document.createElement('span'), color = document.createElement('i');
-            color.style.background = bg; color.setAttribute('aria-hidden', 'true');
-            item.append(color, label); return item;
-        }));
-    }
-
-    function finishCross(message, complete) {
-        const job = crossJob;
-        if (!job) return;
-        crossJob = null;
-        job.worker.terminate();
-        URL.revokeObjectURL(job.url);
-        $v('cross-stop').disabled = true;
-        $v('cross-run').disabled = false;
-        if (!job.rows.length) { $v('cross-status').textContent = message; return; }
-        cross = { ...job, complete };
-        const { profiles, rows, s, recent } = cross;
-        const history = s.kind === 'long' ? 'long' : 'court';
-        $v('cross-status').textContent = (complete ? 'Carte calculée' : message + ' Carte partielle') + ' : '
-            + rows.length + ' profondeur(s) × ' + profiles.length + ' enchaînement(s) · '
-            + count.format(s.draws) + ' tirages par case · historique ' + history
-            + (s.kind !== 'short' ? ' · Nominal long ' + fmt.format(s.nominal) + ' mois' : '')
-            + ' · N = C' + s.current + ' et N−1 = C' + (s.current - recent) + ' fixes · '
-            + fmt.format(s.rate) + ' mm/an · marge ' + fmt.format(s.margin) + ' mm · ' + s.points + ' point(s).';
-        const arm = $v('cross-arm').value;
-        const spread = col => {
-            const v = rows.map(r => r.cells[col][arm]);
-            return Math.max(...v) - Math.min(...v);
-        };
-        let col = 0;
-        for (let i = 1; i < profiles.length; i++) if (spread(i) > spread(col)) col = i;
-        crossPick = { row: rows.length - 1, col };
-        $v('cross-output').hidden = false;
-        renderCross();
-    }
-
-    function selectedCell(row, col) {
-        const { s, profiles, rows } = cross, data = rows[row], cell = data.cells[col];
-        const intervals = arm => v.wilson(cell[arm], s.draws).map(x => crossPc.format(x)).join(' à ');
-        $v('cross-cell').textContent = profiles[col].name + ' · ' + orderLabel(cell) + ' mois après N. '
-            + 'Premier relevé C' + (s.current - data.depth) + ' : ' + data.depth + ' cycles avant N ('
-            + fmt.format(data.depth * (s.kind === 'long' ? s.nominal : 12)) + ' mois). '
-            + (cell.exposed
-                ? 'A : ' + crossPc.format(cell.a / s.draws) + ' (' + cell.a + '/' + s.draws + ', IC 95 % ' + intervals('a') + '). B : '
-                    + crossPc.format(cell.b / s.draws) + ' (' + cell.b + '/' + s.draws + ', IC 95 % ' + intervals('b') + ').'
-                : 'Hors fenêtre : aucune fin de cycle ne dépasse le seuil vrai.')
-            + (cell.controls.length ? ' Programmés après N : ' + cell.controls.map(c => 'C' + c.cycle + ' à ' + fmt.format(c.month) + ' mois').join(' ; ') + '.' : '');
-    }
-
-    function drawCrossProfile(col) {
-        const { profiles, rows, s } = cross;
-        const svg = $v('cross-svg');
-        svg.replaceChildren();
-        const ns = 'http://www.w3.org/2000/svg';
-        const add = (tag, attrs, content) => {
-            const el = document.createElementNS(ns, tag);
-            for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, String(val));
-            if (content !== undefined) el.textContent = content;
-            svg.append(el);
-            return el;
-        };
-        const draw = (x1,y1,x2,y2,stroke) => add('line',{x1,y1,x2,y2,stroke,'stroke-width':1});
-        const text = (x,y,label,anchor='middle',fill='#35525f') => add('text',{x,y,'text-anchor':anchor,fill,'font-size':12},label);
-        const first = rows[0].depth, last = rows.at(-1).depth;
-        const max = Math.max(...rows.flatMap(r => r.cells.map(cell => Math.max(cell.a, cell.b)))) / s.draws;
-        const top = [.01,.02,.05,.10,.20,.50,1].find(x => x >= max) ?? 1;
-        const x = d => first === last ? 270 : 59 + 420 * (d - first) / (last - first);
-        const y = r => 166 - 128 * r / top;
-        $v('cross-figure-label').textContent = 'Profil de la colonne « ' + profiles[col].name
-            + ' » : dépassements A et B selon la profondeur. L’axe vertical est commun aux colonnes.';
-        add('title', {}, 'Dépassements selon la profondeur de l’historique pour ' + profiles[col].name);
-        text(59,19,'Dépassements','start');
-        for (let i = 0; i <= 4; i++) {
-            const rate = i * top / 4, ordinate = y(rate);
-            draw(59,ordinate,479,ordinate,'#d7e4ea');
-            text(52,ordinate+4,pc.format(rate),'end');
-        }
-        for (const { depth } of rows) {
-            if (rows.length > 7 && depth !== last && rows.findIndex(r => r.depth === depth) % 2 !== 0) continue;
-            const x1 = x(depth);
-            draw(x1,166,x1,171,'#7d98a4');
-            text(x1,186,String(depth));
-        }
-        text(269,207,'Historique avant N (cycles)');
-        for (const [arm, color] of Object.entries(tones)) {
-            const points = rows.map(r => r.cells[col].exposed ? [x(r.depth), y(r.cells[col][arm] / s.draws)] : null);
-            const path = points.map((p,i) => p ? (i && points[i-1] ? 'L' : 'M') + p.join(' ') : '').join(' ');
-            if (path.trim()) add('path',{d:path,fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':arm==='b'?'5 3':'none'});
-            for (const p of points) if (p) add('circle',{cx:p[0],cy:p[1],r:3,fill:color});
-            text(arm==='a'?416:455,19,arm.toUpperCase(),'start',color);
-        }
-        if (!rows[0].cells[col].exposed) text(269,104,'Hors fenêtre pour cette colonne');
-    }
-
-    function renderCross() {
-        const arm = $v('cross-arm').value, grid = $v('cross-grid');
-        const { profiles, rows, s } = cross;
-        grid.replaceChildren();
-        const head = grid.createTHead().insertRow();
-        const th = (row, label, scope) => {
-            const cell = document.createElement('th');
-            cell.textContent = label; cell.scope = scope; row.append(cell); return cell;
-        };
-        th(head, 'Historique avant N', 'col');
-        for (const profile of profiles) th(head, profile.name, 'col').title = profile.sequence.map(x=>fmt.format(x)).join(' → ') + ' mois';
-        const body = grid.createTBody();
-        for (const [ri, entry] of rows.entries()) {
-            const row = body.insertRow();
-            th(row, entry.depth + ' cycles', 'row');
-            for (const [ci, cell] of entry.cells.entries()) {
-                const button = document.createElement('button');
-                const rate = cell[arm] / s.draws;
-                const band = !cell.exposed ? outside : !rate ? crossBands[0] : crossBands.slice(1).find(bin => rate < bin[0]);
-                button.type = 'button'; button.className = 'cross-tile';
-                button.style.background = band[1]; button.style.color = band[3];
-                button.textContent = cell.exposed ? crossPc.format(rate) : 'Hors fenêtre';
-                button.setAttribute('aria-label', entry.depth + ' cycles, ' + profiles[ci].name + ', ' + button.textContent);
-                button.dataset.row = ri; button.dataset.col = ci;
-                button.setAttribute('aria-pressed', String(crossPick.row===ri && crossPick.col===ci));
-                button.addEventListener('click', () => {
-                    crossPick = { row: ri, col: ci };
-                    for (const tile of grid.querySelectorAll('button')) tile.setAttribute('aria-pressed', String(tile === button));
-                    selectedCell(ri,ci); drawCrossProfile(ci);
-                });
-                row.insertCell().append(button);
-            }
-        }
-        selectedCell(crossPick.row,crossPick.col);
-        drawCrossProfile(crossPick.col);
-    }
-
-    $v('cross-run').addEventListener('click', () => {
-        if (crossJob) return;
-        let url;
-        try {
-            const same = $v('cross-kind').value === 'order';
-            if (same && (!choice || !result)) {
-                throw new RangeError('Lance d’abord le classement et sélectionne l’enchaînement à réordonner.');
-            }
-            const s = same ? result.s : settings().s;
-            const raw = $v('cross-depths').value.trim();
-            const list = raw ? raw.split(/[\s;]+/).map(x => /^\d+$/.test(x) ? Number(x) : NaN) : [];
-            const { depths, recent } = v.historyDepths(s, list);
-            const profiles = v.profiles(s, same ? choice.sequence : null);
-            if (depths.length * profiles.length * s.draws * s.points > 80000000) {
-                throw new RangeError('Carte trop volumineuse : réduis les profondeurs, les points ou les tirages par case.');
-            }
-            const code = [createCMC,createVariability,bindVariabilityWorker].map(fn => fn.toString()).join('\n')
-                + '\nbindVariabilityWorker(self, createCMC());';
-            url = URL.createObjectURL(new Blob([code], { type:'text/javascript' }));
-            const worker = new Worker(url);
-            const job = crossJob = { s, profiles, depths, recent, rows:[], worker, url };
-            $v('cross-run').disabled = true; $v('cross-stop').disabled = false;
-            $v('cross-status').textContent = 'Comparaison de ' + depths.length + ' profondeur(s) et ' + profiles.length + ' enchaînement(s)…';
-            worker.onmessage = ({ data }) => {
-                if (crossJob !== job) return;
-                if (data.error) finishCross(data.error, false);
-                else if (data.complete) finishCross('', true);
-                else job.rows.push({ depth:data.depth, cells:data.row });
-            };
-            worker.onerror = () => { if (crossJob === job) finishCross('Calcul interrompu.', false); };
-            worker.postMessage({ depthStudy:true,s,profiles,depths });
-        } catch (error) {
-            if (crossJob) finishCross(error.message, false);
-            else { if (url) URL.revokeObjectURL(url); $v('cross-status').textContent = error.message; }
-        }
-    });
-    $v('cross-stop').addEventListener('click', () => finishCross('Arrêt demandé.', false));
-    $v('cross-arm').addEventListener('change', renderCross);
-    $v('cross-csv').addEventListener('click', () => {
-        if (!cross) return;
-        const { s, profiles, rows, recent } = cross;
-        const columns = ['profondeur_cycles','releve_initial','precedent','N','profil','sequence_mois','total_mois','seuil_vrai_mois','programmations_cycle_mois','tirages','expose','depassements_A','depassements_B','risque_A_pct','risque_B_pct','refus_A','refus_B','parametres_json'];
-        const esc = val => '"' + String(val).replaceAll('"','""') + '"';
-        const data = rows.flatMap(r=>r.cells.map((c,i)=>[r.depth,s.current-r.depth,s.current-recent,s.current,profiles[i].name,
-            c.sequence.join(' / '),c.total,c.threshold,c.controls.map(d=>'C'+d.cycle+':'+d.month).join(' / '),
-            s.draws,Number(c.exposed),c.a,c.b,c.exposed?100*c.a/s.draws:'',c.exposed?100*c.b/s.draws:'',c.ar,c.br,JSON.stringify(s)].map(esc).join(';')));
-        const url = URL.createObjectURL(new Blob(['\ufeff'+columns.join(';')+'\n'+data.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}));
-        const a = document.createElement('a'); a.href=url; a.download='CMC_historique_ordre.csv'; a.click();
-        setTimeout(() => URL.revokeObjectURL(url),1000);
-    });
-
-    legend();
-
-    updateForm();
-})();
-</script>
 <script id="cmc-projection-bias">
 function createProjectionBias(engine) {
     function validate(s) {
@@ -3976,7 +3267,7 @@ function createProjectionBias(engine) {
         const trueMonths = y * s.future, projectedMonths = y * s.nominal;
         const truth = s.rate * trueMonths / 12;
         const noise = new engine.MeshNoise(capacity, s.points, s.correlation);
-        const rateKey = Math.round(s.rate * 1e9) >>> 0;
+        const rateKey = Math.round((s.referenceRate ?? s.rate) * 1e9) >>> 0;
         const effectiveDraws = s.sigma === 0 ? 1 : s.draws;
         const cells = depths.map(d => {
             const real = realRecent + (d - y) * (s.pastShort ? 12 : s.older);
@@ -4027,141 +3318,207 @@ function createProjectionBias(engine) {
     'use strict';
     const $ = id => document.getElementById('vb-' + id);
     const study = createProjectionBias(CMC);
-    const format = (n, digits = 1) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(Math.abs(n) < 1e-10 ? 0 : n);
+    const points = [1,2,4,8,16,32];
     const labels = ['A · passé en mois nominaux', 'A · passé en mois réels', 'B · passé en mois nominaux', 'B · passé en mois réels'];
-    let job = null, result = null, dirty = false, picked = null;
-    const err = text => { $('status').textContent = text; };
-    function number(id) {
-        const input = $(id).value.trim();
-        return input ? Number(input.replace(',', '.')) : NaN;
-    }
-    function list(id) {
-        return [...new Set($(id).value.trim().split(/[\s,;]+/).filter(Boolean).map(Number))].sort((a,b) => a-b);
-    }
+    const legacy = document.querySelector('main.workbench');
+    const headerDownloads = document.querySelector('.exports');
+    const ownTab = document.getElementById('var-mode');
+    const ownView = document.getElementById('var-study');
+    const oldTabs = [...document.querySelectorAll('.mode-tabs button:not(#var-mode)')];
+    const cache = new Map(), visible = {};
+    let slot = 0, pending, job = null;
+    const format = (n, digits = 1) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(Math.abs(n) < 1e-10 ? 0 : n);
+    const number = id => $(id).value.trim() ? Number($(id).value.trim().replace(',', '.')) : NaN;
+    const list = id => [...new Set($(id).value.trim().split(/[\s,;]+/).filter(Boolean).map(Number))].sort((a,b) => a-b);
+    const status = (kind, message) => $(kind === 'pct' ? 'status' : 'mm-status').textContent = message;
+    const unit = kind => kind === 'pct' ? '%' : 'mm';
+
     function read() {
-        const s = { periods: list('periods'), depths: list('depths'), pastShort: $('regime').value === 'short' };
-        for (const id of ['recent','older','future','nominal','rate','u','sigma','correlation','seed','points','draws']) s[id] = number(id);
+        const s = { periods: list('periods'), depths: list('depths'), pastShort: $('regime').value === 'short', points: points[slot] };
+        for (const id of ['recent','older','future','nominal','rate','u','sigma','correlation','seed','draws']) s[id] = number(id);
         if (s.pastShort) s.recent = s.older = 12;
         study.validate(s);
-        return s;
+        return {...s, referenceRate: s.rate};
     }
-    function background(value, max) {
-        const alpha = Math.min(1, Math.abs(value) / max) * .54;
-        return value >= 0 ? 'rgba(204,66,34,' + alpha + ')' : 'rgba(32,118,173,' + alpha + ')';
-    }
-    function showCell(arm, row, col) {
+    function showCell(kind, arm, row, col) {
+        const result = visible[kind];
         if (!result) return;
-        picked = [arm, row, col];
         const r = result.rows[row], c = r.cells[col], z = c.arms[arm];
-        $('cards').children[arm].append($('detail'));
-        $('detail').textContent = labels[arm] + ' · Y = ' + r.y + ' cycles · ' +
+        const mm = kind === 'mm';
+        const detail = $(mm ? 'mm-detail' : 'detail');
+        const panel = $(mm ? 'mm-cards' : 'cards');
+        panel.children[mm ? 0 : arm].append(detail);
+        detail.textContent = labels[arm] + ' · Y = ' + r.y + ' cycles · ' +
             (col === 0 ? 'pente récente seule' : 'référence à ' + c.depth + ' cycles') +
             ' · passé récent ' + format(r.realRecent,3) + ' mois réels ; référence ' + format(c.realMonths,3) +
             ' mois réels / ' + format(c.nominalMonths,3) + ' mois nominaux' +
             ' · futur ' + format(r.projectedMonths,3) + ' mois projetés / ' + format(r.trueMonths,3) + ' mois réalisés' +
             ' · pente moyenne ' + format(z.rate,5) + ' mm/an · perte projetée ' + format(z.loss,5) +
-            ' mm contre ' + format(r.truth,5) + ' mm réels · déficit moyen ' + format(z.mm,5) + ' mm (' + format(z.pct,3) + ' %)' +
+            ' mm contre ' + format(r.truth,5) + ' mm réels · écart moyen ' + format(z.mm,5) + ' mm (' + format(z.pct,3) + ' %)' +
             (result.s.sigma ? ' · perte sous-estimée dans ' + format(100 * z.share,2) + ' % des tirages.' : '.');
     }
-    function render() {
-        if (!result) return;
-        const { s, rows } = result, k = $('metric').value, unit = k === 'mm' ? 'mm' : '%';
-        const largest = Math.max(0, ...rows.flatMap(r => r.cells.flatMap(c => c ? c.arms.map(a => Math.abs(a[k])) : [])));
-        const max = k === 'pct' ? Math.max(10, Math.ceil(largest / 10) * 10) :
-            Math.max(.1, Math.ceil(largest * 10) / 10);
-        $('legend').textContent = 'Échelle commune : −' + format(max,3) + ' ' + unit + ' (bleu, surestimée), 0 (neutre), +' +
-            format(max,3) + ' ' + unit + ' (rouge, sous-estimée). Réc. = pente récente seule. Case grise : référence plus récente que N−1.';
-        const detail = $('detail');
-        $('output').append(detail);
-        $('cards').innerHTML = labels.map((label, arm) => '<section class="vb-map"><h3>' + label +
-            '</h3><div class="vb-scroll" role="region" aria-label="Carte '+ label +'" tabindex="0"><table aria-label="Périodicité Y par âge de la référence"><thead><tr><th scope="col">Y / âge</th><th scope="col">Réc.</th>' +
+    function render(kind, result) {
+        visible[kind] = result;
+        const { s, rows } = result, mm = kind === 'mm', u = unit(kind);
+        const arms = mm ? [Number($('mm-arm').value)] : [0,1,2,3];
+        const largest = Math.max(0, ...rows.flatMap(r => r.cells.flatMap(c => c ? c.arms.map(a => Math.abs(a[kind])) : [])));
+        const max = mm ? Math.max(.1, Math.ceil(largest * 10) / 10) : Math.max(10, Math.ceil(largest / 10) * 10);
+        const bg = n => (n >= 0 ? 'rgba(204,66,34,' : 'rgba(32,118,173,') + Math.min(1,Math.abs(n)/max)*.54 + ')';
+        const legend = $(mm ? 'mm-legend' : 'legend');
+        legend.textContent = 'Échelle : −' + format(max,3) + ' ' + u + ' (bleu, perte surestimée), 0 (neutre), +' +
+            format(max,3) + ' ' + u + ' (rouge, perte sous-estimée). Réc. = pente récente seule. Case grise : référence plus récente que N−1.';
+        const detail = $(mm ? 'mm-detail' : 'detail');
+        const panel = $(mm ? 'mm-cards' : 'cards');
+        panel.after(detail);
+        detail.textContent = 'Choisis une case pour lire le détail.';
+        panel.innerHTML = arms.map(arm => '<section class="vb-map"><h3>' + labels[arm] +
+            '</h3><div class="vb-scroll" role="region" aria-label="Carte '+ labels[arm] +'" tabindex="0"><table aria-label="Périodicité Y par âge de la référence"><thead><tr><th scope="col">Y / âge</th><th scope="col">Réc.</th>' +
             s.depths.map(d => '<th scope="col">' + d + '</th>').join('') + '</tr></thead><tbody>' +
             rows.map((r,i) => '<tr><th scope="row">' + r.y + '</th>' + r.cells.map((c,j) => {
                 if (!c) return '<td>·</td>';
-                const n = c.arms[arm][k], labelValue = format(n, k === 'mm' ? 3 : 1);
-                return '<td><button class="vb-cell" type="button" style="--vb-bg:' + background(n,max) +
+                const n = c.arms[arm][kind], val = format(n, mm ? 3 : 1);
+                return '<td><button class="vb-cell" type="button" style="--vb-bg:' + bg(n) +
                     '" data-cell="' + [arm,i,j].join(',') + '" aria-label="Y ' + r.y +
-                    ', ' + (j ? 'référence ' + c.depth : 'pente récente seule') + ', ' + labelValue + ' ' + unit +
-                    '">' + labelValue + '</button></td>';
+                    ', ' + (j ? 'référence ' + c.depth : 'pente récente seule') + ', ' + val + ' ' + u +
+                    '">' + val + '</button></td>';
             }).join('') + '</tr>').join('') + '</tbody></table></div></section>').join('');
-        $('output').hidden = false;
-        if (picked) showCell(...picked);
+        if (!mm) $('output').hidden = false;
+        status(kind, s.points + (s.points === 1 ? ' point' : ' points') + ' · ' + format(s.rate,3) + ' mm/an · ' +
+            (s.sigma ? format(s.draws,0) + ' tirages appariés par case' : 'calcul sans bruit') + '.');
     }
-    function finish(message, success) {
-        if (!job) return;
-        const run = job;
-        job = null;
-        run.worker.terminate();
-        URL.revokeObjectURL(run.url);
-        $('run').disabled = false;
-        $('stop').disabled = true;
-        if (success) {
-            result = { s: run.s, rows: run.rows };
-            picked = null;
-            $('detail').textContent = 'Choisis une case pour lire le détail.';
-            render();
+    function cancel() {
+        if (job) {
+            job.worker.terminate();
+            URL.revokeObjectURL(job.url);
+            job = null;
         }
-        err(message + (dirty || (!success && result) ? ' Les cartes affichées restent celles du dernier calcul terminé.' : ''));
+        $('stop').disabled = true;
     }
-    $('form').addEventListener('submit', event => {
-        event.preventDefault();
-        if (job) return;
+    function schedule(delay = 0) {
+        clearTimeout(pending);
+        pending = setTimeout(refresh, delay);
+    }
+    function refresh() {
+        cancel();
+        if (ownView.hidden) return;
+        let base;
+        try { base = read(); }
+        catch (e) { status('pct',e.message); status('mm','Les paramètres communs sont à corriger.'); return; }
+        const groups = new Map();
+        for (const [kind,s] of [['pct',base],['mm',{...base,rate:number('mm-rate')} ]]) {
+            try { study.validate(s); }
+            catch (e) { status(kind,kind === 'mm' ? 'Indique une cinétique entre 0,001 et 5 mm/an.' : e.message); continue; }
+            const key = JSON.stringify(s);
+            const saved = cache.get(key);
+            if (saved) {
+                if (visible[kind] !== saved) render(kind,saved);
+                else status(kind,s.points + (s.points === 1 ? ' point' : ' points') + ' · ' + format(s.rate,3) + ' mm/an · ' +
+                    (s.sigma ? format(s.draws,0) + ' tirages appariés par case' : 'calcul sans bruit') + '.');
+                continue;
+            }
+            if (!groups.has(key)) groups.set(key,{ key,s,kinds:[] });
+            groups.get(key).kinds.push(kind);
+            status(kind,'Calcul pour ' + s.points + (s.points === 1 ? ' point…' : ' points…') +
+                (visible[kind] ? ' La carte précédente reste affichée pendant le calcul.' : ''));
+        }
+        if (!groups.size) return;
         let url;
         try {
-            const s = read();
             const script = createCMC.toString() + '\n' + createProjectionBias.toString() + '\n' +
-                'const study = createProjectionBias(createCMC()); self.onmessage = ({ data:s }) => { try {' +
-                'study.validate(s); for (const y of s.periods) self.postMessage({ row:study.computeRow(s,y) }); self.postMessage({ complete:true });' +
-                '} catch (e) { self.postMessage({ error:e.message }); } };';
-            url = URL.createObjectURL(new Blob([script], { type:'text/javascript' }));
+                'const study = createProjectionBias(createCMC()); self.onmessage = ({ data:groups }) => { for (const {key,s} of groups) {' +
+                'try { study.validate(s); self.postMessage({key,result:{s,rows:s.periods.map(y=>study.computeRow(s,y))}}); }' +
+                'catch(e) { self.postMessage({key,error:e.message}); } } self.postMessage({complete:true}); };';
+            url = URL.createObjectURL(new Blob([script], {type:'text/javascript'}));
             const worker = new Worker(url);
-            job = { s, rows: [], worker, url };
-            dirty = false;
-            $('run').disabled = true;
+            job = {worker,url};
             $('stop').disabled = false;
-            err('Calcul des cartes en cours…');
-            worker.onmessage = ({ data }) => {
+            worker.onmessage = ({data}) => {
                 if (job?.worker !== worker) return;
-                if (data.error) finish(data.error, false);
-                else if (data.complete) finish(s.points + ' point' + (s.points === 1 ? '' : 's') + ' · ' +
-                    (s.sigma ? format(s.draws,0) + ' tirages appariés par case' : 'calcul sans bruit') + ' · quatre cartes sur la même échelle.', true);
-                else {
-                    job.rows.push(data.row);
-                    err('Calcul : ' + job.rows.length + ' / ' + s.periods.length + ' périodicités…');
-                }
+                if (data.complete) { cancel(); return; }
+                const group = groups.get(data.key);
+                if (data.error) { group.kinds.forEach(kind => status(kind,data.error)); return; }
+                cache.set(data.key,data.result);
+                if (cache.size > 14) cache.delete(cache.keys().next().value);
+                group.kinds.forEach(kind => render(kind,data.result));
             };
-            worker.onerror = () => finish('Le calcul des cartes a échoué.', false);
-            worker.postMessage(s);
-        } catch (error) {
-            if (job) finish(error.message, false);
-            else { if (url) URL.revokeObjectURL(url); err(error.message); }
+            worker.onerror = () => {
+                for (const g of groups.values()) for (const kind of g.kinds) status(kind,'Le calcul n’a pas abouti.');
+                cancel();
+            };
+            worker.postMessage([...groups.values()]);
+        } catch (e) {
+            if (job) cancel();
+            else if (url) URL.revokeObjectURL(url);
+            for (const g of groups.values()) for (const kind of g.kinds) status(kind,e.message);
         }
+    }
+    function activate(open) {
+        legacy.hidden = open;
+        headerDownloads.hidden = open;
+        ownView.hidden = !open;
+        ownTab.setAttribute('aria-pressed',String(open));
+        if (open) {
+            for (const tab of oldTabs) tab.setAttribute('aria-pressed','false');
+            schedule();
+        } else {
+            clearTimeout(pending);
+            cancel();
+        }
+    }
+    ownTab.addEventListener('click', () => {
+        window.history.replaceState(null,'',location.pathname + location.search + '#variabilite');
+        activate(true);
     });
+    for (const tab of oldTabs) tab.addEventListener('click',() => {
+        if (!ownView.hidden) activate(false);
+    });
+    if (location.hash === '#variabilite') activate(true);
+
+    function step(delta) {
+        const next = slot + delta;
+        if (next < 0 || next >= points.length) return;
+        slot = next;
+        $('points').textContent = points[slot] + (slot === 0 ? ' point' : ' points');
+        $('minus').disabled = slot === 0;
+        $('plus').disabled = slot === points.length - 1;
+        schedule();
+    }
+    $('minus').addEventListener('click',() => step(-1));
+    $('plus').addEventListener('click',() => step(1));
+    $('form').addEventListener('submit',e => { e.preventDefault(); schedule(); });
     function updateRegime() {
         $('recent-label').hidden = $('older-label').hidden = $('regime').value === 'short';
     }
     $('form').addEventListener('input', () => {
         updateRegime();
-        dirty = true;
-        if (result && !job) err('Réglages modifiés. Relance le calcul pour actualiser les cartes.');
+        clearTimeout(pending);
+        cancel();
+        status('pct','Paramètres modifiés. Relance le calcul pour actualiser les cartes.');
+        status('mm','Paramètres communs modifiés : les résultats affichés ne sont pas encore actualisés.');
     });
     updateRegime();
-    $('stop').addEventListener('click', () => finish('Calcul arrêté.', false));
-    $('cards').addEventListener('click', e => {
-        const cell = e.target.closest('[data-cell]');
-        if (cell) showCell(...cell.dataset.cell.split(',').map(Number));
+    $('mm-rate').addEventListener('input',() => schedule(280));
+    $('mm-arm').addEventListener('change',() => { if (visible.mm) render('mm',visible.mm); });
+    $('stop').addEventListener('click', () => {
+        clearTimeout(pending); cancel();
+        for (const k of ['pct','mm']) status(k,'Calcul arrêté. Les cartes affichées sont celles du dernier calcul terminé.');
     });
-    $('metric').addEventListener('change', render);
+    for (const [kind,id] of [['pct','cards'],['mm','mm-cards']]) $(id).addEventListener('click',e => {
+        const cell = e.target.closest('[data-cell]');
+        if (cell) showCell(kind,...cell.dataset.cell.split(',').map(Number));
+    });
     $('csv').addEventListener('click', () => {
-        if (!result) return;
-        const headers = 'periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres';
-        const settings = '"' + JSON.stringify(result.s).replaceAll('"','""') + '"';
-        const data = result.rows.flatMap(r => r.cells.flatMap((c,j) => c ? c.arms.map((z,a) => [r.y,c.depth,Number(!j),
-            a < 2 ? 'A':'B',a%2 ? 'reel':'nominal',r.realRecent,c.realMonths,c.nominalMonths,r.trueMonths,r.projectedMonths,
-            r.truth,z.loss,z.rate,z.mm,z.pct,100*z.share,result.s.points,settings].join(';')) : []));
-        const url = URL.createObjectURL(new Blob(['\ufeff'+headers+'\n'+data.join('\n')+'\n'], { type:'text/csv;charset=utf-8' }));
-        const a = document.createElement('a'); a.href = url; a.download = 'CMC_biais_cadence_historique.csv'; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const headers = 'vue;periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres';
+        const data = Object.entries(visible).flatMap(([kind,result]) => {
+            const settings = '"' + JSON.stringify(result.s).replaceAll('"','""') + '"';
+            return result.rows.flatMap(r => r.cells.flatMap((c,j) => c ? c.arms.map((z,a) => [kind,r.y,c.depth,Number(!j),
+                a < 2 ? 'A':'B',a%2 ? 'reel':'nominal',r.realRecent,c.realMonths,c.nominalMonths,r.trueMonths,r.projectedMonths,
+                r.truth,z.loss,z.rate,z.mm,z.pct,100*z.share,result.s.points,settings].join(';')) : []));
+        });
+        if (!data.length) return;
+        const url = URL.createObjectURL(new Blob(['\ufeff'+headers+'\n'+data.join('\n')+'\n'], {type:'text/csv;charset=utf-8'}));
+        const a = document.createElement('a'); a.href=url; a.download='CMC_biais_cadence_historique.csv'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url),1000);
     });
 })();
 </script>
