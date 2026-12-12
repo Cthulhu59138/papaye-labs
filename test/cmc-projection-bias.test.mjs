@@ -120,3 +120,19 @@ test('multiples of three have no calendar bias at a 16 month nominal when both i
     assert.throws(()=>v.validate({...rolling,sequence:{mode:'rolling',min:17,max:20}}),/16 mois/);
     assert.throws(()=>v.validate({...rolling,sequence:{mode:'rolling',min:14.5,max:20}}),/bornes entières/);
 });
+
+test('kinetic and projection maps retain distinct denominators and deltas compare paired estimates', () => {
+    const r = v.computeRow(s,4), c = r.cells[0];
+    near(v.mapValue(c,s.rate,'kinetic',0),12.5);
+    near(v.mapValue(c,s.rate,'kinetic',1),0);
+    near(v.mapValue(c,s.rate,'projection',0),30);
+    near(v.mapValue(c,s.rate,'projection',1),20);
+    near(v.mapValue(c,s.rate,'kinetic',4),-12.5);
+    near(v.mapValue(c,s.rate,'projection',4),-10);
+    near(v.mapValue(c,s.rate,'lossMm',4),-.2);
+    near(v.mapValue(c,s.rate,'lossMm',5),c.arms[2].loss-c.arms[3].loss);
+    const match = v.computeRow({...s,recent:16,older:16},4).cells[3];
+    for (const m of ['kinetic','projection','lossMm']) {
+        for (const a of [4,5]) near(v.mapValue(match,s.rate,m,a),0);
+    }
+});
