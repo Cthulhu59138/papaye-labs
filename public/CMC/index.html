@@ -621,24 +621,24 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           <option value="transition" selected>Bascule cycles courts → longs</option>
         </select>
         <div class="two-fields spaced">
-          <label>Cycles à observer après N<input id="var-horizon" inputmode="numeric" value="9"></label>
+          <label>Cycles à observer après N<input id="var-horizon" inputmode="numeric" value="20"></label>
           <label id="var-delay-label">Cycles courts avant la bascule<input id="var-delay" inputmode="numeric" value="3"></label>
         </div>
         <p class="hint">Les cycles courts durent 12 mois. Les durées d’arrêt ne sont pas ajoutées.</p>
         <fieldset id="var-longs">
           <legend>Durées réelles des cycles longs <small>mois</small></legend>
           <div class="triple">
-            <label>Minimum<input id="var-min" inputmode="decimal" value="16"></label>
+            <label>Minimum<input id="var-min" inputmode="decimal" value="14"></label>
             <label>Maximum<input id="var-max" inputmode="decimal" value="20"></label>
-            <label>Pas testé<input id="var-step" inputmode="decimal" value="2"></label>
+            <label>Pas testé<input id="var-step" inputmode="decimal" value="1"></label>
           </div>
           <label class="spaced">Durée longue nominale pour la justification <small>mois</small><input id="var-nominal" inputmode="decimal" value="16"></label>
-          <p class="hint">Le pas fixe les durées comparées, bornes incluses. Le calcul ne connaît pas la durée réelle du prochain cycle.</p>
+          <p class="hint">Le nominal sert à projeter les prochains cycles. Il est distinct de la durée réelle et du nombre de cycles observés.</p>
         </fieldset>
       </section>
       <section class="var-group">
         <h2>Contrôles</h2>
-        <label>Cycle actuel N <small>relevé initial en C0</small><input id="var-current" inputmode="numeric" value="20"></label>
+        <label>Cycle actuel N <small>relevé initial en C0</small><input id="var-current" inputmode="numeric" value="10"></label>
         <div class="two-fields spaced">
           <label id="var-period-short-label">Périodicité courte <small>cycles</small><input id="var-period-short" inputmode="numeric" value="4"></label>
           <label id="var-period-long-label">Périodicité longue <small>cycles</small><input id="var-period-long" inputmode="numeric" value="4"></label>
@@ -654,8 +654,8 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
       <section class="var-group">
         <h2>Équipement et tirages</h2>
         <div class="two-fields">
-          <label>Cinétique vraie <small>mm/an</small><input id="var-rate" inputmode="decimal" value="0,40"></label>
-          <label>Marge vraie à N <small>mm</small><input id="var-margin" inputmode="decimal" value="4,133"></label>
+          <label>Cinétique vraie <small>mm/an</small><input id="var-rate" inputmode="decimal" value="0,2"></label>
+          <label>Marge vraie à N <small>mm</small><input id="var-margin" inputmode="decimal" value="2"></label>
         </div>
         <div class="two-fields spaced">
           <label>Points de mesure identiques<input id="var-points" inputmode="numeric" value="4"></label>
@@ -668,7 +668,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
             <label>Écart-type σ <small>mm</small><input id="var-sigma" inputmode="decimal" value="0,125"></label>
             <label>Corrélation entre points<input id="var-correlation" inputmode="decimal" value="0"></label>
             <label>Graine<input id="var-seed" inputmode="numeric" value="20261208"></label>
-            <label>Enchaînements testés au maximum<input id="var-cap" inputmode="numeric" value="1024"></label>
+            <label>Enchaînements testés au maximum<input id="var-cap" inputmode="numeric" value="4096"></label>
           </div>
           <p class="hint">Bruit normal centré, indépendant d’une visite à l’autre. A utilise les pertes brutes, B ajoute 2u aux mêmes pertes.</p>
         </details>
@@ -3319,7 +3319,10 @@ function bindVariabilityWorker(scope, engine) {
                 : count.format(plan.total) + ' sur ' + count.format(plan.possible) + ' enchaînements · exploration partielle';
             const effort = plan.total * s.draws;
             $v('workload').textContent = scope + ' · ' + count.format(effort) + ' histoires appariées'
-                + (effort * s.points > 12000000 ? ' · calcul long' : '');
+                + (effort * s.points > 12000000 ? ' · calcul long' : '')
+                + (plan.length && (s.nominal < s.min || s.nominal > s.max)
+                    ? ' · Attention : le nominal de ' + fmt.format(s.nominal) + ' mois est hors de la plage réelle ('
+                        + fmt.format(s.min) + ' à ' + fmt.format(s.max) + ' mois).' : '');
         } catch (error) {
             $v('workload').textContent = error.message;
         }
@@ -3535,6 +3538,7 @@ function bindVariabilityWorker(scope, engine) {
         $v('cross-status').textContent = (complete ? 'Carte calculée' : message + ' Carte partielle') + ' : '
             + rows.length + ' profondeur(s) × ' + profiles.length + ' enchaînement(s) · '
             + count.format(s.draws) + ' tirages par case · historique ' + history
+            + (s.kind !== 'short' ? ' · Nominal long ' + fmt.format(s.nominal) + ' mois' : '')
             + ' · N = C' + s.current + ' et N−1 = C' + (s.current - recent) + ' fixes · '
             + fmt.format(s.rate) + ' mm/an · marge ' + fmt.format(s.margin) + ' mm · ' + s.points + ' point(s).';
         const arm = $v('cross-arm').value;
