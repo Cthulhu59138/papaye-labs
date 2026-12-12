@@ -139,6 +139,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     grid-template-areas: "ytitle yticks surface colors" ". . xticks ." ". . xtitle .";
     padding-top: 1.02rem; position: relative;
 }
+.delta-card .plot { grid-template-columns: 1.05rem 2rem minmax(0, 1fr) 4.3rem; }
 .surface { grid-area: surface; width: 100%; position: relative; background: #f8fbfc; border: 1px solid #aebfc6; aspect-ratio: 1.61; min-height: 8.5rem; }
 .surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; image-rendering: pixelated; }
 .surface .selection { position: absolute; pointer-events: none; border: 1px solid #102630; box-shadow: 0 0 0 1px #fff; z-index: 1; min-height: 3px; min-width: 3px; }
@@ -1254,16 +1255,17 @@ const DELTA = {
     stops: [-10, -5, -2, -.5, 0, .5, 2, 5, 10],
     ticks: [-10, -5, -2, 0, 2, 5, 10], unit: 'ans', signed: true,
 };
-function annualDeltaScale(maxPositive) {
-    const limit = Math.max(3, Math.ceil(maxPositive));
-    const step = limit <= 6 ? 1 : Math.ceil(limit / 5);
-    const ticks = [0];
-    for (let year = step; year < limit; year += step) {
-        if (limit - year >= step / 2) ticks.push(year);
-    }
-    ticks.push(limit);
-    return { annual: true, limit, unit: 'ans', ticks };
-}
+const DELTA_BANDS = {
+    unit: 'ans',
+    bands: [
+        { from: 0, label: '0–2', color: '#f9dfda' },
+        { from: 2, label: '2–5', color: '#f0b5ac' },
+        { from: 5, label: '5–10', color: '#e07972' },
+        { from: 10, label: '10–20', color: '#bb4c52' },
+        { from: 20, label: '20+', color: '#8e2840' },
+    ],
+    ticks: [0, 1, 2, 3, 4],
+};
 
 const RISK_DELTA = { ...DELTA, unit: 'pts' };
 const RECALC_RISK = { stops: [0, .01, .05, .2, .5, 1, 3, 10, 50], ticks: [0, .01, .05, .2, 1, 10, 50], unit: '%' };
@@ -1279,6 +1281,7 @@ const parseRGB = color => [1, 3, 5].map(start => parseInt(color.slice(start, sta
 const paletteRGB = PALETTE.map(parseRGB);
 const missingRGB = parseRGB(GRAY);
 const negativeDeltaRGB = parseRGB(NEGATIVE_DELTA);
+const deltaBandRGB = DELTA_BANDS.bands.map(band => parseRGB(band.color));
 const blankRGB = parseRGB(BLANK);
 const gradientRGB = Array.from({ length: LUT_SIZE }, (_, index) => {
     const position = index / (LUT_SIZE - 1) * (PALETTE.length - 1);
@@ -1615,7 +1618,7 @@ function instantiateCharts() {
             ? '<h3><span class="arm-tag">' + (arm ? 'B' : 'A') + '</span>' + METHOD_LABELS[method] + '</h3>'
             : delta
             ? '<div class="delta-controls"><div><h3>Écart d’années perdues · B − A</h3>'
-                + '<p>Échelle à partir de 0, par paliers de 1 an. Plus le rouge est foncé, plus B fait perdre d’années. Les valeurs négatives sont hors échelle.</p></div>'
+                + '<p>Cinq tranches fixes, de 0–2 ans à 20 ans ou plus. Une valeur pile sur la borne passe dans la tranche supérieure. Les valeurs négatives sont hors échelle.</p></div>'
                 + '<label for="delta-mode">Comparer<select id="delta-mode">'
                 + '<option value="refusal">Moyennes parmi les refus</option>'
                 + '<option value="history">Moyennes par histoire</option></select></label></div>'
@@ -1630,7 +1633,7 @@ function instantiateCharts() {
         const description = method ? METHOD_LABELS[method] + ', règle ' + (arm ? 'B' : 'A')
             : delta ? 'Écart d’années perdues entre B et A' : label + ', règle ' + (arm ? 'B' : 'A');
         canvas.setAttribute('aria-label', description + '. Utilise les flèches pour inspecter les cases.');
-        const scale = view === 'recalc' ? (method === 'extra' ? RECALC_DELTA : RECALC_RISK) : delta ? annualDeltaScale(0) : risk ? RISK : LOSS;
+        const scale = view === 'recalc' ? (method === 'extra' ? RECALC_DELTA : RECALC_RISK) : delta ? DELTA_BANDS : risk ? RISK : LOSS;
         const chart = { arm, view, method, risk, delta, scale, article, canvas, context: canvas.getContext('2d'),
             selection: article.querySelector('.selection'), image: null };
         renderBar(article.querySelector('.colorbar'), scale);
@@ -1644,7 +1647,7 @@ function instantiateCharts() {
 }
 
 function scalePosition(scale, value) {
-    if (scale.annual) return Math.max(0, Math.min(1, value / scale.limit));
+    if (scale.bands) return (value + .5) / scale.bands.length;
     const stops = scale.stops;
     if (value <= stops[0]) return 0;
     for (let i = 1; i < stops.length; i++) {
@@ -1656,7 +1659,7 @@ function scalePosition(scale, value) {
 }
 
 function scaleLabel(scale, value) {
-    if (scale.annual) return labels.format(value);
+    if (scale.bands) return scale.bands[value].label;
     if (value === scale.stops.at(-1)) return '≥ ' + (scale.signed ? '+' : '') + labels.format(value);
     if (value === scale.stops[0] && scale.signed) return '≤ ' + labels.format(value);
     return (scale.signed && value > 0 ? '+' : '') + labels.format(value);
@@ -1665,14 +1668,14 @@ function scaleLabel(scale, value) {
 function renderBar(bar, scale) {
     const unit = { '%': 'pourcentage', ans: 'années', pts: 'points de pourcentage' };
     bar.setAttribute('aria-label', 'Échelle des couleurs en ' + unit[scale.unit]);
-    const ramp = scale.annual ? '<canvas class="scale-gradient" style="height:100%" width="16" height="512" aria-hidden="true"></canvas>'
+    const ramp = scale.bands ? '<canvas class="scale-gradient" style="height:100%" width="16" height="512" aria-hidden="true"></canvas>'
         : '<div class="scale-gradient" style="background:linear-gradient(to top,' + PALETTE.join(',') + ')"></div>';
     bar.innerHTML = '<span class="scale-unit">' + scale.unit + '</span>' + ramp + scale.ticks.map(value =>
         '<span class="scale-tick" style="top:' + (1 - scalePosition(scale, value)) * 100 + '%">'
         + scaleLabel(scale, value) + '</span>').join('');
-    if (scale.annual) {
+    if (scale.bands) {
         const canvas = bar.querySelector('canvas');
-        drawAnnualRamp(canvas.getContext('2d'), scale, 0, 0, canvas.width, canvas.height);
+        drawBandRamp(canvas.getContext('2d'), scale, 0, 0, canvas.width, canvas.height);
     }
 }
 
@@ -1725,36 +1728,21 @@ function setAxes(config) {
 }
 
 function colorFor(value, scale) {
-    // Keep the exact result for inspection and exports. Only the color is binned.
-    if (scale.annual && value < 0) return negativeDeltaRGB;
-    const shown = scale.annual && value > 0
-        ? Math.min(scale.limit - 1, Math.floor(value)) + .5
-        : value;
-    const position = scalePosition(scale, shown);
-    const palettePosition = scale.annual ? .5 + position * .5 : position;
-    return gradientRGB[Math.round(palettePosition * (LUT_SIZE - 1))];
+    if (scale.bands) {
+        if (value < 0) return negativeDeltaRGB;
+        const band = scale.bands.findLastIndex(entry => value >= entry.from);
+        return deltaBandRGB[band];
+    }
+    return gradientRGB[Math.round(scalePosition(scale, value) * (LUT_SIZE - 1))];
 }
 
-function drawAnnualRamp(ctx, scale, x, y, width, height) {
-    for (let row = 0; row < height; row++) {
-        const value = scale.limit * (1 - (row + .5) / height);
-        ctx.fillStyle = 'rgb(' + colorFor(value, scale).join(',') + ')';
-        ctx.fillRect(x, y + row, width, 1);
-    }
-}
-
-function updateAnnualDeltaScale(chart, state, months, mode) {
-    let maxPositive = 0;
-    for (let index = 0; index < state.size; index++) {
-        const n = state.sampled[index];
-        if (!n) continue;
-        const value = CMC.difference(state.data, index * CMC.CELL_STRIDE, n, months, mode);
-        if (value !== null && value > 0) maxPositive = Math.max(maxPositive, toYears(value));
-    }
-    const scale = annualDeltaScale(maxPositive);
-    if (scale.limit !== chart.scale.limit) {
-        chart.scale = scale;
-        renderBar(chart.article.querySelector('.colorbar'), scale);
+function drawBandRamp(ctx, scale, x, y, width, height) {
+    const n = scale.bands.length;
+    for (let i = 0; i < n; i++) {
+        const top = Math.round(i * height / n);
+        const bottom = Math.round((i + 1) * height / n);
+        ctx.fillStyle = scale.bands[n - 1 - i].color;
+        ctx.fillRect(x, y + top, width, bottom - top);
     }
 }
 
@@ -1802,7 +1790,6 @@ function paint() {
     const months = monthIndex();
     const deltaMode = $('delta-mode').value;
     for (const chart of visibleCharts()) {
-        if (chart.delta) updateAnnualDeltaScale(chart, state, months, deltaMode);
         const buffer = chart.image.data;
         for (let index = 0; index < size; index++) {
             const row = Math.floor(index / width);
@@ -2726,7 +2713,7 @@ function drawExportAxes(ctx, plotX, plotY, width, height, rates, margins) {
 }
 
 function drawExportBar(ctx, scale, x, y, height) {
-    if (scale.annual) drawAnnualRamp(ctx, scale, x, y, 14, height);
+    if (scale.bands) drawBandRamp(ctx, scale, x, y, 14, height);
     else {
         const gradient = ctx.createLinearGradient(0, y + height, 0, y);
         PALETTE.forEach((color, i) => gradient.addColorStop(i / (PALETTE.length - 1), color));

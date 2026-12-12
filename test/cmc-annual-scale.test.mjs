@@ -10,41 +10,36 @@ const read = name => {
   return html.slice(start, html.indexOf('\n}', start) + 2);
 };
 const config = html.slice(html.indexOf('const GRAY ='), html.indexOf('\n});', html.indexOf('const gradientRGB')) + 4);
-const { annualDeltaScale, colorFor, scalePosition, drawAnnualRamp } = runInNewContext(
-  config + '\n' + ['scalePosition', 'colorFor', 'drawAnnualRamp'].map(read).join('\n')
-  + '\n({ annualDeltaScale, colorFor, scalePosition, drawAnnualRamp })',
+const { scale, colorFor, scalePosition, scaleLabel, drawBandRamp } = runInNewContext(
+  config + '\n' + ['scalePosition', 'scaleLabel', 'colorFor', 'drawBandRamp'].map(read).join('\n')
+  + '\n({ scale: DELTA_BANDS, colorFor, scalePosition, scaleLabel, drawBandRamp })',
 );
-const color = (scale, value) => colorFor(value, scale).join(',');
+const color = value => colorFor(value, scale).join(',');
 
-test('the B − A legend is linear from zero and covers the positive values', () => {
-  const scale = annualDeltaScale(23.1);
-  assert.equal(scale.limit, 24);
-  assert.equal(scalePosition(scale, 0), 0);
-  assert.equal(scalePosition(scale, 24), 1);
-  assert.equal(scalePosition(scale, -24), 0);
-  assert.ok(Math.abs((scalePosition(scale, 2) - scalePosition(scale, 1)) - 1 / 24) < 1e-12);
-  assert.ok(scale.ticks.length <= 7);
-  assert.ok(scale.ticks.every(tick => tick >= 0));
-  assert.equal(Array.from(annualDeltaScale(5.1).ticks).join(','), '0,1,2,3,4,5,6');
+test('fixed B − A legend shows all five labeled ranges at equal visual spacing', () => {
+  assert.deepEqual(Array.from(scale.ticks, i => scaleLabel(scale, i)), ['0–2', '2–5', '5–10', '10–20', '20+']);
+  assert.deepEqual(Array.from(scale.ticks, i => scalePosition(scale, i)), [.1, .3, .5, .7, .9]);
 });
 
-test('one-year bands distinguish negatives outside the scale, zero, and year boundaries', () => {
-  const scale = annualDeltaScale(5.1);
-  assert.equal(color(scale, .001), color(scale, .999));
-  assert.equal(color(scale, 1), color(scale, 1.999));
-  assert.equal(color(scale, -1), color(scale, -1.999));
-  assert.notEqual(color(scale, .999), color(scale, 1));
-  assert.equal(color(scale, -.999), color(scale, -1));
-  assert.equal(color(scale, -50), '100,123,136');
-  assert.notEqual(color(scale, -.001), color(scale, .001));
-  assert.notEqual(color(scale, 0), color(scale, .001));
+test('each exact boundary starts the next band; negatives remain outside', () => {
+  const limits = [0, 2, 5, 10, 20];
+  assert.equal(new Set(limits.map(color)).size, 5);
+  for (const [i, edge] of limits.slice(1).entries()) {
+    assert.equal(color(edge - .0001), color(limits[i]));
+    assert.notEqual(color(edge - .0001), color(edge));
+  }
+  assert.equal(color(200), color(20));
+  assert.equal(color(-.001), color(-20));
+  assert.notEqual(color(-.001), color(0));
 });
 
-test('the drawn legend uses the same bands as the heatmap', () => {
-  const scale = annualDeltaScale(5.1);
-  const rows = [];
-  const ctx = { fillRect() { rows.push(this.fillStyle); } };
-  drawAnnualRamp(ctx, scale, 0, 0, 14, 12);
-  assert.equal(rows[0], 'rgb(' + color(scale, 5.5) + ')');
-  assert.equal(rows.at(-1), 'rgb(' + color(scale, .5) + ')');
+test('on-screen and PNG ramps share the map palette without seams', () => {
+  const calls = [];
+  const ctx = { fillRect(x, y, w, h) { calls.push([this.fillStyle, y, h]); } };
+  drawBandRamp(ctx, scale, 0, 0, 14, 512);
+  assert.equal(calls.length, 5);
+  assert.equal(calls.reduce((sum, [, , h]) => sum + h, 0), 512);
+  assert.deepEqual(calls.map(([shade]) => shade), Array.from(scale.bands, b => b.color).reverse());
+  for (let i = 1; i < calls.length; i++) assert.equal(calls[i][1], calls[i - 1][1] + calls[i - 1][2]);
+  assert.equal(color(20), [0x8e, 0x28, 0x40].join(','));
 });
