@@ -229,6 +229,18 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     .mobile-jump { display: inline-block; margin-top: .54rem; color: var(--accent-dark); font-size: .85rem; text-underline-offset: .15em; }
 }
 
+.vb-cards { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.vb-map { min-width:0; border: 1px solid var(--line); border-radius: .55rem; padding:.52rem; margin:0; }
+.vb-map h3 { margin:.12rem 0 .45rem; font-size:.92rem; }
+.vb-scroll { overflow-x:auto; padding-bottom:.15rem; }
+.vb-map table { width:100%; min-width:max-content; border-spacing:2px; font-size:.75rem; text-align:center; }
+.vb-map th { padding:.23rem .28rem; white-space:nowrap; }
+.vb-map td { padding:0; background:#edf2f4; color:#4b6471; border-radius:.2rem; }
+.vb-cell { font:inherit; font-weight:650; color:#162c39; background:var(--vb-bg); border:0; border-radius:.2rem;
+    width:100%; min-width:2.55rem; min-height:2.75rem; padding:.22rem .2rem; }
+.vb-cell:focus-visible { outline:2px solid #142d3c; outline-offset:-2px; }
+#vb-detail { min-height:2.8em; margin:.6rem 0 0; }
+@media (max-width: 1010px) { .vb-cards { grid-template-columns:minmax(0,1fr); } }
 /* Cycle variability study: separate form and results, with the original views left intact. */
 .var-study { max-width: 91rem; margin: auto; }
 .var-study h2 { margin: 0 0 .4rem; letter-spacing: -.025em; }
@@ -695,6 +707,53 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     <p id="var-status" role="status">Choisis le calendrier et lance le calcul. Rien ne démarre à l’ouverture.</p>
     <progress id="var-progress" value="0" max="1" aria-label="Enchaînements calculés" hidden></progress>
     <p id="var-snapshot" hidden></p>
+    <section class="var-card" id="var-bias" aria-labelledby="var-bias-title">
+      <h2 id="var-bias-title">Biais de projection : périodicité × historique</h2>
+      <p>Compare A (pertes brutes) et B (pertes majorées de 2u), avec le même bruit de mesure. Chaque calcul projette le futur en mois nominaux. La durée réelle future sert uniquement à évaluer l’écart.</p>
+      <form id="vb-form" novalidate>
+        <div class="two-fields">
+          <label>Périodicités Y <small>cycles</small><input id="vb-periods" value="2 4 6 8 10"></label>
+          <label>Âges de la référence <small>cycles avant N</small><input id="vb-depths" value="4 8 12 16 20 24 32 40"></label>
+          <label>Points de mesure identiques<input id="vb-points" inputmode="numeric" value="1"></label>
+          <label>Tirages par case<input id="vb-draws" inputmode="numeric" value="10000"></label>
+        </div>
+        <details class="spaced">
+          <summary>Durées, cinétique et bruit de cette étude</summary>
+          <label class="spaced">Régime historique
+            <select id="vb-regime"><option value="long">Même régime long, durées variables</option><option value="short">Vrais cycles courts de 12 mois → longs</option></select>
+          </label>
+          <div class="two-fields spaced">
+            <label id="vb-recent-label">Cycle passé récent <small>mois réels</small><input id="vb-recent" inputmode="decimal" value="14"></label>
+            <label id="vb-older-label">Cycle plus ancien <small>mois réels</small><input id="vb-older" inputmode="decimal" value="16"></label>
+            <label>Cycle futur testé <small>mois réels</small><input id="vb-future" inputmode="decimal" value="20"></label>
+            <label>Cycle long de calcul <small>mois nominaux</small><input id="vb-nominal" inputmode="decimal" value="16"></label>
+            <label>Cinétique vraie <small>mm/an</small><input id="vb-rate" inputmode="decimal" value="0,30"></label>
+            <label>Incertitude u <small>mm</small><input id="vb-u" inputmode="decimal" value="0,25"></label>
+            <label>Écart-type σ <small>mm</small><input id="vb-sigma" inputmode="decimal" value="0,125"></label>
+            <label>Corrélation des erreurs à une visite<input id="vb-correlation" inputmode="decimal" value="0"></label>
+            <label>Graine<input id="vb-seed" inputmode="numeric" value="20261212"></label>
+          </div>
+          <p class="hint">Les Y derniers cycles ont la durée passée récente ; l’historique supplémentaire prend la durée plus ancienne. Les points ont la même cinétique vraie. La pente retenue est le maximum des pentes calculées sur les visites et les points. On compare la perte seule, sans seuil d’épaisseur, minoration du relevé de départ ni surveillance spéciale.</p>
+        </details>
+        <div class="var-actions">
+          <button type="submit" class="button primary" id="vb-run">Tracer les quatre cartes</button>
+          <button type="button" class="button quiet" id="vb-stop" disabled>Arrêter</button>
+        </div>
+      </form>
+      <p id="vb-status" role="status">Réglages indépendants de la comparaison des enchaînements.</p>
+      <section id="vb-output" hidden>
+        <div class="var-tools">
+          <label>Mesure affichée <select id="vb-metric">
+            <option value="pct">Sous-estimation moyenne (%)</option>
+            <option value="mm">Sous-estimation moyenne (mm)</option>
+          </select></label>
+          <button type="button" class="button quiet" id="vb-csv">Exporter les cartes (CSV)</button>
+        </div>
+        <p id="vb-legend" class="var-key"></p>
+        <div id="vb-cards" class="vb-cards"></div>
+        <p id="vb-detail" class="hint" aria-live="polite">Choisis une case pour lire le détail.</p>
+      </section>
+    </section>
     <section class="var-card var-cross" id="var-cross" aria-labelledby="var-cross-title">
       <h2 id="var-cross-title">Carte croisée : historique × enchaînement</h2>
       <p>Lis une colonne de haut en bas pour isoler l’effet de l’historique, ou une ligne de gauche à droite pour comparer les calendriers futurs.</p>
@@ -3888,6 +3947,222 @@ function bindVariabilityWorker(scope, engine) {
     legend();
 
     updateForm();
+})();
+</script>
+<script id="cmc-projection-bias">
+function createProjectionBias(engine) {
+    function validate(s) {
+        const numeric = (v, min, max, integer = false) => Number.isFinite(v) && v >= min && v <= max && (!integer || Number.isInteger(v));
+        const list = a => Array.isArray(a) && a.length >= 1 && a.length <= 12 && a.every(x => numeric(x, 1, 120, true));
+        if (!list(s.periods) || !list(s.depths) ||
+            ![s.recent, s.older, s.future, s.nominal].every(x => numeric(x, 1, 120)) ||
+            !numeric(s.rate, .001, 5) || !numeric(s.sigma, 0, 5) || !numeric(s.u, 0, 5) ||
+            !numeric(s.points, 1, 32, true) || !numeric(s.correlation, 0, 1) ||
+            !numeric(s.draws, 1, 50000, true) || !numeric(s.seed, 0, 4294967295, true)) {
+            throw new RangeError('Vérifie les durées, les listes de cycles et les réglages de tirage.');
+        }
+        const cells = s.periods.reduce((n, y) => n + 1 + s.depths.filter(d => d >= y).length, 0);
+        if (s.draws * s.points * cells > 65000000 && s.sigma > 0) {
+            throw new RangeError('Étude trop lourde : réduis les tirages, le maillage ou le nombre de cases (65 millions de points-cases au maximum).');
+        }
+    }
+
+    function computeRow(s, y) {
+        const columns = [y, ...s.depths];
+        const depths = [...new Set(columns.filter(d => d >= y))];
+        const capacity = Math.max(...depths) + 1;
+        const pastNominal = s.pastShort ? 12 : s.nominal;
+        const realRecent = y * (s.pastShort ? 12 : s.recent);
+        const trueMonths = y * s.future, projectedMonths = y * s.nominal;
+        const truth = s.rate * trueMonths / 12;
+        const noise = new engine.MeshNoise(capacity, s.points, s.correlation);
+        const rateKey = Math.round(s.rate * 1e9) >>> 0;
+        const effectiveDraws = s.sigma === 0 ? 1 : s.draws;
+        const cells = depths.map(d => {
+            const real = realRecent + (d - y) * (s.pastShort ? 12 : s.older);
+            return {
+                d, real, nom: d * pastNominal, sums: [0, 0, 0, 0], maximum: [0, 0, 0, 0],
+                above: [0, 0, 0, 0],
+            };
+        });
+        for (let trial = 0; trial < effectiveDraws; trial++) {
+            if (s.sigma !== 0) noise.reset(s.seed, rateKey, 0, trial);
+            for (const cell of cells) cell.maximum.fill(-Infinity);
+            for (let point = 0; point < s.points; point++) {
+                const err = age => s.sigma === 0 ? 0 : s.sigma * noise.get(point, age);
+                const now = err(0);
+                const recentLoss = s.rate * realRecent / 12 + err(y) - now;
+                const recentNom = 12 / (pastNominal * y), recentReal = 12 / realRecent;
+                const add = 2 * s.u;
+                const rn = recentLoss * recentNom, rr = recentLoss * recentReal;
+                const bn = (recentLoss + add) * recentNom, br = (recentLoss + add) * recentReal;
+                for (const c of cells) {
+                    const oldLoss = c.d === y ? recentLoss : s.rate * c.real / 12 + err(c.d) - now;
+                    c.maximum[0] = Math.max(c.maximum[0], rn, 12 * oldLoss / c.nom);
+                    c.maximum[1] = Math.max(c.maximum[1], rr, 12 * oldLoss / c.real);
+                    c.maximum[2] = Math.max(c.maximum[2], bn, 12 * (oldLoss + add) / c.nom);
+                    c.maximum[3] = Math.max(c.maximum[3], br, 12 * (oldLoss + add) / c.real);
+                }
+            }
+            for (const c of cells) for (let arm = 0; arm < 4; arm++) {
+                c.sums[arm] += c.maximum[arm];
+                if (truth - c.maximum[arm] * projectedMonths / 12 > 1e-10) c.above[arm]++;
+            }
+        }
+        const mapped = new Map(cells.map(c => [c.d, {
+            depth: c.d, realMonths: c.real, nominalMonths: c.nom,
+            arms: c.sums.map((sum, i) => {
+                const rate = sum / effectiveDraws;
+                const loss = rate * projectedMonths / 12;
+                return { rate, loss, mm: truth - loss, pct: 100 * (truth - loss) / truth, share: c.above[i] / effectiveDraws };
+            }),
+        }]));
+        return { y, realRecent, trueMonths, projectedMonths, truth, cells: columns.map(d => mapped.get(d) ?? null) };
+    }
+    return { validate, computeRow };
+}
+</script>
+<script>
+(() => {
+    'use strict';
+    const $ = id => document.getElementById('vb-' + id);
+    const study = createProjectionBias(CMC);
+    const format = (n, digits = 1) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(Math.abs(n) < 1e-10 ? 0 : n);
+    const labels = ['A · passé en mois nominaux', 'A · passé en mois réels', 'B · passé en mois nominaux', 'B · passé en mois réels'];
+    let job = null, result = null, dirty = false, picked = null;
+    const err = text => { $('status').textContent = text; };
+    function number(id) {
+        const input = $(id).value.trim();
+        return input ? Number(input.replace(',', '.')) : NaN;
+    }
+    function list(id) {
+        return [...new Set($(id).value.trim().split(/[\s,;]+/).filter(Boolean).map(Number))].sort((a,b) => a-b);
+    }
+    function read() {
+        const s = { periods: list('periods'), depths: list('depths'), pastShort: $('regime').value === 'short' };
+        for (const id of ['recent','older','future','nominal','rate','u','sigma','correlation','seed','points','draws']) s[id] = number(id);
+        if (s.pastShort) s.recent = s.older = 12;
+        study.validate(s);
+        return s;
+    }
+    function background(value, max) {
+        const alpha = Math.min(1, Math.abs(value) / max) * .54;
+        return value >= 0 ? 'rgba(204,66,34,' + alpha + ')' : 'rgba(32,118,173,' + alpha + ')';
+    }
+    function showCell(arm, row, col) {
+        if (!result) return;
+        picked = [arm, row, col];
+        const r = result.rows[row], c = r.cells[col], z = c.arms[arm];
+        $('cards').children[arm].append($('detail'));
+        $('detail').textContent = labels[arm] + ' · Y = ' + r.y + ' cycles · ' +
+            (col === 0 ? 'pente récente seule' : 'référence à ' + c.depth + ' cycles') +
+            ' · passé récent ' + format(r.realRecent,3) + ' mois réels ; référence ' + format(c.realMonths,3) +
+            ' mois réels / ' + format(c.nominalMonths,3) + ' mois nominaux' +
+            ' · futur ' + format(r.projectedMonths,3) + ' mois projetés / ' + format(r.trueMonths,3) + ' mois réalisés' +
+            ' · pente moyenne ' + format(z.rate,5) + ' mm/an · perte projetée ' + format(z.loss,5) +
+            ' mm contre ' + format(r.truth,5) + ' mm réels · déficit moyen ' + format(z.mm,5) + ' mm (' + format(z.pct,3) + ' %)' +
+            (result.s.sigma ? ' · perte sous-estimée dans ' + format(100 * z.share,2) + ' % des tirages.' : '.');
+    }
+    function render() {
+        if (!result) return;
+        const { s, rows } = result, k = $('metric').value, unit = k === 'mm' ? 'mm' : '%';
+        const largest = Math.max(0, ...rows.flatMap(r => r.cells.flatMap(c => c ? c.arms.map(a => Math.abs(a[k])) : [])));
+        const max = k === 'pct' ? Math.max(10, Math.ceil(largest / 10) * 10) :
+            Math.max(.1, Math.ceil(largest * 10) / 10);
+        $('legend').textContent = 'Échelle commune : −' + format(max,3) + ' ' + unit + ' (bleu, surestimée), 0 (neutre), +' +
+            format(max,3) + ' ' + unit + ' (rouge, sous-estimée). Réc. = pente récente seule. Case grise : référence plus récente que N−1.';
+        const detail = $('detail');
+        $('output').append(detail);
+        $('cards').innerHTML = labels.map((label, arm) => '<section class="vb-map"><h3>' + label +
+            '</h3><div class="vb-scroll" role="region" aria-label="Carte '+ label +'" tabindex="0"><table aria-label="Périodicité Y par âge de la référence"><thead><tr><th scope="col">Y / âge</th><th scope="col">Réc.</th>' +
+            s.depths.map(d => '<th scope="col">' + d + '</th>').join('') + '</tr></thead><tbody>' +
+            rows.map((r,i) => '<tr><th scope="row">' + r.y + '</th>' + r.cells.map((c,j) => {
+                if (!c) return '<td>·</td>';
+                const n = c.arms[arm][k], labelValue = format(n, k === 'mm' ? 3 : 1);
+                return '<td><button class="vb-cell" type="button" style="--vb-bg:' + background(n,max) +
+                    '" data-cell="' + [arm,i,j].join(',') + '" aria-label="Y ' + r.y +
+                    ', ' + (j ? 'référence ' + c.depth : 'pente récente seule') + ', ' + labelValue + ' ' + unit +
+                    '">' + labelValue + '</button></td>';
+            }).join('') + '</tr>').join('') + '</tbody></table></div></section>').join('');
+        $('output').hidden = false;
+        if (picked) showCell(...picked);
+    }
+    function finish(message, success) {
+        if (!job) return;
+        const run = job;
+        job = null;
+        run.worker.terminate();
+        URL.revokeObjectURL(run.url);
+        $('run').disabled = false;
+        $('stop').disabled = true;
+        if (success) {
+            result = { s: run.s, rows: run.rows };
+            picked = null;
+            $('detail').textContent = 'Choisis une case pour lire le détail.';
+            render();
+        }
+        err(message + (dirty || (!success && result) ? ' Les cartes affichées restent celles du dernier calcul terminé.' : ''));
+    }
+    $('form').addEventListener('submit', event => {
+        event.preventDefault();
+        if (job) return;
+        let url;
+        try {
+            const s = read();
+            const script = createCMC.toString() + '\n' + createProjectionBias.toString() + '\n' +
+                'const study = createProjectionBias(createCMC()); self.onmessage = ({ data:s }) => { try {' +
+                'study.validate(s); for (const y of s.periods) self.postMessage({ row:study.computeRow(s,y) }); self.postMessage({ complete:true });' +
+                '} catch (e) { self.postMessage({ error:e.message }); } };';
+            url = URL.createObjectURL(new Blob([script], { type:'text/javascript' }));
+            const worker = new Worker(url);
+            job = { s, rows: [], worker, url };
+            dirty = false;
+            $('run').disabled = true;
+            $('stop').disabled = false;
+            err('Calcul des cartes en cours…');
+            worker.onmessage = ({ data }) => {
+                if (job?.worker !== worker) return;
+                if (data.error) finish(data.error, false);
+                else if (data.complete) finish(s.points + ' point' + (s.points === 1 ? '' : 's') + ' · ' +
+                    (s.sigma ? format(s.draws,0) + ' tirages appariés par case' : 'calcul sans bruit') + ' · quatre cartes sur la même échelle.', true);
+                else {
+                    job.rows.push(data.row);
+                    err('Calcul : ' + job.rows.length + ' / ' + s.periods.length + ' périodicités…');
+                }
+            };
+            worker.onerror = () => finish('Le calcul des cartes a échoué.', false);
+            worker.postMessage(s);
+        } catch (error) {
+            if (job) finish(error.message, false);
+            else { if (url) URL.revokeObjectURL(url); err(error.message); }
+        }
+    });
+    function updateRegime() {
+        $('recent-label').hidden = $('older-label').hidden = $('regime').value === 'short';
+    }
+    $('form').addEventListener('input', () => {
+        updateRegime();
+        dirty = true;
+        if (result && !job) err('Réglages modifiés. Relance le calcul pour actualiser les cartes.');
+    });
+    updateRegime();
+    $('stop').addEventListener('click', () => finish('Calcul arrêté.', false));
+    $('cards').addEventListener('click', e => {
+        const cell = e.target.closest('[data-cell]');
+        if (cell) showCell(...cell.dataset.cell.split(',').map(Number));
+    });
+    $('metric').addEventListener('change', render);
+    $('csv').addEventListener('click', () => {
+        if (!result) return;
+        const headers = 'periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres';
+        const settings = '"' + JSON.stringify(result.s).replaceAll('"','""') + '"';
+        const data = result.rows.flatMap(r => r.cells.flatMap((c,j) => c ? c.arms.map((z,a) => [r.y,c.depth,Number(!j),
+            a < 2 ? 'A':'B',a%2 ? 'reel':'nominal',r.realRecent,c.realMonths,c.nominalMonths,r.trueMonths,r.projectedMonths,
+            r.truth,z.loss,z.rate,z.mm,z.pct,100*z.share,result.s.points,settings].join(';')) : []));
+        const url = URL.createObjectURL(new Blob(['\ufeff'+headers+'\n'+data.join('\n')+'\n'], { type:'text/csv;charset=utf-8' }));
+        const a = document.createElement('a'); a.href = url; a.download = 'CMC_biais_cadence_historique.csv'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
 })();
 </script>
 </body>
