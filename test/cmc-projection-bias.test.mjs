@@ -67,3 +67,56 @@ test('the absolute study recomputes at the entered rate: the 2u adjustment does 
     near(base[2].mm,.1);
     near(half[2].mm,-.2);
 });
+
+const dark = {...s,sequence:{mode:'dark',min:14,max:20}};
+const rolling = {...s,sequence:{mode:'rolling',min:14,max:20}};
+test('dark timeline preserves the older interval and switches min to max at N', () => {
+    v.validate(dark);
+    const r = v.computeRow(dark,4);
+    assert.deepEqual([r.cells[0].realRecent,r.cells[0].trueMonths,r.cells[3].realMonths],[56,80,120]);
+    near(r.cells[0].arms[0].mm,.6);
+    near(r.cells[3].arms[0].mm,.5);
+});
+test('rolling calendar keeps 48 months over every triple, across both control boundaries', () => {
+    v.validate(rolling);
+    for (const y of [2,3,4,5,6,7,10]) for (const d of [y,y+1,y+4,40]) {
+        const c = v.resolveSequence(rolling,y,d);
+        const real = Array.from({length:d+y},(_,i) => c.motif[((i-d)%3+3)%3]);
+        for (let i=0;i<real.length-2;i++) {
+            assert.equal(real.slice(i,i+3).reduce((a,b)=>a+b),48);
+        }
+        assert.ok(real.every(t=>t>=14 && t<=20));
+        const sum = a => a.reduce((x,z)=>x+z,0);
+        assert.equal(sum(real.slice(0,d)),c.reference);
+        assert.equal(sum(real.slice(d-y,d)),c.recent);
+        assert.equal(sum(real.slice(d)),c.future);
+    }
+});
+test('rolling calendar maximizes the deterministic A nominal deficit across all eligible calendars', () => {
+    const score = (a,y,d) => {
+        const sum = t => t.reduce((x,z)=>x+z,0);
+        return sum(a.slice(d)) - Math.max(sum(a.slice(d-y,d)),sum(a.slice(0,d))*y/d);
+    };
+    for (const [y,d] of [[1,1],[2,4],[4,4],[4,9],[6,6]]) {
+        // Independently enumerate as variable-length sequences, rejecting each failing window.
+        let expected = -Infinity;
+        function visit(a) {
+            if (a.length === d+y) { expected = Math.max(expected,score(a,y,d)); return; }
+            for (let t=14;t<=20;t++) {
+                if (a.length>=2 && a.at(-1)+a.at(-2)+t !== 48) continue;
+                visit([...a,t]);
+            }
+        }
+        visit([]);
+        const r = v.computeRow({...rolling,depths:[d]},y), c = r.cells[1];
+        near(c.arms[0].mm,expected*.3/12);
+        near(c.arms[1].mm,(c.trueMonths-r.projectedMonths)*.3/12);
+    }
+});
+test('multiples of three have no calendar bias at a 16 month nominal when both intervals align', () => {
+    const c = v.computeRow({...rolling,depths:[12]},6).cells[1];
+    near(c.arms[0].mm,0);
+    near(c.arms[1].mm,0);
+    assert.throws(()=>v.validate({...rolling,sequence:{mode:'rolling',min:17,max:20}}),/16 mois/);
+    assert.throws(()=>v.validate({...rolling,sequence:{mode:'rolling',min:14.5,max:20}}),/bornes entières/);
+});
