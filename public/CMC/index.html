@@ -275,7 +275,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
             </optgroup>
             <optgroup label="Passage relatif aux cycles longs">
               <option value="relative2">Passage dans 2 cycles</option>
-              <option value="relative3">Passage dans 3 cycles</option>
+              <option value="relative3" selected>Passage dans 3 cycles</option>
               <option value="relative4">Passage dans 4 cycles</option>
             </optgroup>
             <optgroup label="Calendriers précédents">
@@ -311,7 +311,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
               <option value="months">En mois</option>
               <option value="extended">Après le seuil vrai</option>
             </select>
-            <input id="window-limit" inputmode="decimal" aria-label="Durée de la fenêtre" value="30">
+            <input id="window-limit" inputmode="decimal" aria-label="Durée de la fenêtre" value="100">
           </div>
           </div>
           <div id="recalc-scenario" hidden>
@@ -338,16 +338,16 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           <p class="hint" id="visit-hint">C0 correspond au départ du scénario. Chaque périodicité est exprimée en nombre de cycles.</p>
           <div class="two-fields">
             <label>Cycle initial<input inputmode="numeric" id="initial" value="0" aria-describedby="visit-hint"></label>
-            <label>Cycle actuel (N)<input inputmode="numeric" id="current" value="8" aria-describedby="visit-hint"></label>
+            <label>Cycle actuel (N)<input inputmode="numeric" id="current" value="20" aria-describedby="visit-hint"></label>
           </div>
           <div class="two-fields spaced" id="period-fields">
             <label id="period-before-label"><span id="period-name">Périodicité avant bascule</span><input inputmode="numeric" id="period" value="4"></label>
-            <label id="period-after-label"><span id="period-after-name">Périodicité après bascule</span><input inputmode="numeric" id="period-after" value="3"></label>
+            <label id="period-after-label"><span id="period-after-name">Périodicité après bascule</span><input inputmode="numeric" id="period-after" value="4"></label>
           </div>
           <label class="spaced" id="transition-rule-label" for="transition-rule">Intervalle à la bascule
             <select id="transition-rule" aria-describedby="transition-rule-hint">
               <option value="finish">Achever l’intervalle en cours</option>
-              <option value="apply">Appliquer la nouvelle périodicité</option>
+              <option value="apply" selected>Appliquer la nouvelle périodicité</option>
             </select>
           </label>
           <p class="hint" id="transition-rule-hint"></p>
@@ -363,7 +363,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 
         <section class="setup-group">
           <h2>Maillage</h2>
-          <label for="mesh-size">Nombre de points<input id="mesh-size" type="number" min="1" max="32" step="1" value="1"></label>
+          <label for="mesh-size">Nombre de points<input id="mesh-size" type="number" min="1" max="32" step="1" value="4"></label>
           <p class="hint" id="mesh-summary">P1 suit la marge et la cinétique de chaque case.</p>
           <div id="mesh-parameters" hidden>
             <p class="hint">Pour chaque point ajouté, indique l’écart de marge à P1 et le facteur multiplicatif de sa cinétique.</p>
@@ -388,8 +388,8 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
             <legend>Cinétique vraie <small>mm/an</small></legend>
             <div class="triple">
               <label>Min<input id="rate-min" inputmode="decimal" value="0,010"></label>
-              <label>Max<input id="rate-max" inputmode="decimal" value="0,150"></label>
-              <label>Pas<input id="rate-step" inputmode="decimal" value="0,005"></label>
+              <label>Max<input id="rate-max" inputmode="decimal" value="0,2"></label>
+              <label>Pas<input id="rate-step" inputmode="decimal" value="0,002"></label>
             </div>
           </fieldset>
           <fieldset>
@@ -397,10 +397,10 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
             <div class="triple">
               <label>Min<input id="margin-min" inputmode="decimal" value="0,25"></label>
               <label>Max<input id="margin-max" inputmode="decimal" value="2,00"></label>
-              <label>Pas<input id="margin-step" inputmode="decimal" value="0,05"></label>
+              <label>Pas<input id="margin-step" inputmode="decimal" value="0,002"></label>
             </div>
           </fieldset>
-          <label class="spaced" for="draws">Tirages par case<input id="draws" inputmode="numeric" value="1000"></label>
+          <label class="spaced" for="draws">Tirages par case<input id="draws" inputmode="numeric" value="10000"></label>
           <p class="hint workload" id="workload" aria-live="polite"></p>
         </section>
 
@@ -2833,7 +2833,7 @@ $('scenario').addEventListener('change', () => { selectedCalendar(); updateWorkl
 $('window-type').addEventListener('change', () => {
     const type = $('window-type').value;
     $('window-limit').hidden = type === 'extended';
-    if (type !== 'extended') $('window-limit').value = type === 'cycles' ? '30' : '144';
+    if (type !== 'extended') $('window-limit').value = type === 'cycles' ? $('window-limit').defaultValue : '144';
     updateWorkload();
 });
 $('pause').addEventListener('click', togglePause);
