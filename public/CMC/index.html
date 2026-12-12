@@ -252,11 +252,11 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .vb-stepper { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; font-weight:700; }
 .vb-stepper .button { min-height:2.75rem; min-width:2.75rem; font-size:1.15rem; }
 .vb-stepper output { min-width:5.2rem; text-align:center; }
-#vb-form details { max-width:54rem; }
-#vb-mm-controls { margin:.65rem 0 .25rem; align-items:end; }
-#vb-mm-controls label { flex:0 1 11rem; min-width:8rem; }
-#vb-mm-controls .button { margin-bottom:0; }
-#vb-mm-detail { min-height:2.8em; margin:.6rem 0 0; }
+.var-study form details { max-width:54rem; }
+.var-study .vb-mm-controls { margin:.65rem 0 .25rem; align-items:end; }
+.var-study .vb-mm-controls label { flex:0 1 11rem; min-width:8rem; }
+.var-study .vb-mm-controls .button { margin-bottom:0; }
+.var-study .vb-mm-detail { min-height:2.8em; margin:.6rem 0 0; }
 </style>
 </head>
 <body>
@@ -278,6 +278,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     <button class="button" type="button" id="analysis-mode" aria-pressed="false">Analyse · Cycles équivalents</button>
     <button class="button" type="button" id="recalc-mode" aria-pressed="false">Analyse recalcul</button>
     <button class="button" type="button" id="var-mode" aria-pressed="false">Variabilité des cycles</button>
+    <button class="button" type="button" id="scenario-mode" aria-pressed="false">Scénarios d’enchaînement</button>
   </nav>
 
   <main class="workbench">
@@ -633,7 +634,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     <section class="var-card" id="vb-mm-panel" aria-labelledby="vb-mm-title">
       <h2 id="vb-mm-title">À combien de mm correspond le biais ?</h2>
       <p>Saisis la cinétique de ton cas. Le calcul conserve le calendrier, le bruit et le maillage choisis plus haut. La cinétique de référence des cartes en % ne change pas.</p>
-      <div class="vb-stepper" id="vb-mm-controls" role="group" aria-label="Réglage de la cinétique vraie">
+      <div class="vb-stepper vb-mm-controls" id="vb-mm-controls" role="group" aria-label="Réglage de la cinétique vraie">
         <button type="button" class="button quiet" id="vb-mm-minus" aria-label="Réduire la cinétique de 0,05 mm par cycle nominal">−</button>
         <label>Cinétique vraie <small>mm/an</small><input id="vb-mm-rate" inputmode="decimal" value="0,30" aria-describedby="vb-mm-step"></label>
         <button type="button" class="button quiet" id="vb-mm-plus" aria-label="Augmenter la cinétique de 0,05 mm par cycle nominal">+</button>
@@ -642,7 +643,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
       <p id="vb-mm-status" role="status"></p>
       <p id="vb-mm-legend" class="var-key"></p>
       <div id="vb-mm-cards" class="vb-cards"></div>
-      <p id="vb-mm-detail" class="hint" aria-live="polite"></p>
+      <p id="vb-mm-detail" class="hint vb-mm-detail" aria-live="polite"></p>
     </section>
 </main>
 
@@ -2853,7 +2854,7 @@ updateAnalysisIndicator();
 setView(Object.keys(views).find(name => views[name].hash === location.hash) ?? 'simulation');
 for (const [name, { hash }] of Object.entries(views)) {
     $(name + '-mode').addEventListener('click', () => {
-        if (viewMode === name) return;
+        if (viewMode === name && location.hash === hash) return;
         window.history.replaceState(null, '', location.pathname + location.search + hash);
         setView(name);
     });
@@ -3252,10 +3253,51 @@ function createProjectionBias(engine) {
             !numeric(s.draws, 1, 50000, true) || !numeric(s.seed, 0, 4294967295, true)) {
             throw new RangeError('Vérifie les durées, les listes de cycles et les réglages de tirage.');
         }
+        if (s.sequence) {
+            const { mode, min, max } = s.sequence;
+            if (!['dark','rolling'].includes(mode) || s.pastShort ||
+                !numeric(min, 13, 30, true) || !numeric(max, min, 30, true) ||
+                (mode === 'rolling' && !(min <= 16 && max >= 16))) {
+                throw new RangeError('Indique des bornes entières de 13 à 30 mois. Pour le scénario réaliste, elles doivent encadrer 16 mois.');
+            }
+        }
         const cells = s.periods.reduce((n, y) => n + 1 + s.depths.filter(d => d >= y).length, 0);
         if (s.draws * s.points * cells > 65000000 && s.sigma > 0) {
             throw new RangeError('Étude trop lourde : réduis les tirages, le maillage ou le nombre de cases (65 millions de points-cases au maximum).');
         }
+    }
+
+    // A sliding 48-month sum implies d[i+3] = d[i]; enumerate the phased
+    // triples rather than the exponentially many full calendars.
+    function resolveSequence(s, y, d) {
+        const { min, max } = s.sequence;
+        if (s.sequence.mode === 'dark') {
+            return { recent: y * min, reference: y * min + (d-y) * s.older,
+                future: y * max, nominal: s.nominal, older: s.older, min, max, mode:'dark' };
+        }
+        let best;
+        const span = (m, start, n) => {
+            let sum = Math.floor(n / 3) * 48;
+            for (let j = 0; j < n % 3; j++) sum += m[((start+j)%3+3)%3];
+            return sum;
+        };
+        // Offset zero is the first cycle after N; one continuous pattern
+        // covers the reference, N−1, N and future (no reset at a visit).
+        for (let a = min; a <= max; a++) for (let b = min; b <= max; b++) {
+            const c = 48-a-b;
+            if (c < min || c > max) continue;
+            const motif = [a,b,c];
+            const recent = span(motif,-y,y), reference = span(motif,-d,d), future = span(motif,0,y);
+            // Equivalent integer ranking for deterministic A / nominal past:
+            // future − max(recent, reference * Y/D). Other arms use this same calendar.
+            const score = future*d - Math.max(recent*d, reference*y);
+            if (!best || score > best.score ||
+                (score === best.score && (future > best.future || (future === best.future && recent < best.recent)))) {
+                best = { recent, reference, future, motif, score, mode:'rolling' };
+            }
+        }
+        if (!best) throw new RangeError('Aucune suite ne respecte 48 mois sur trois cycles.');
+        return best;
     }
 
     function computeRow(s, y) {
@@ -3270,9 +3312,12 @@ function createProjectionBias(engine) {
         const rateKey = Math.round((s.referenceRate ?? s.rate) * 1e9) >>> 0;
         const effectiveDraws = s.sigma === 0 ? 1 : s.draws;
         const cells = depths.map(d => {
-            const real = realRecent + (d - y) * (s.pastShort ? 12 : s.older);
+            const sequence = s.sequence ? resolveSequence(s,y,d) : null;
+            const recent = sequence?.recent ?? realRecent, future = sequence?.future ?? trueMonths;
+            const real = sequence?.reference ?? (realRecent + (d - y) * (s.pastShort ? 12 : s.older));
             return {
-                d, real, nom: d * pastNominal, sums: [0, 0, 0, 0], maximum: [0, 0, 0, 0],
+                d, real, recent, future, sequence, truth: s.rate * future / 12,
+                nom: d * pastNominal, sums: [0, 0, 0, 0], maximum: [0, 0, 0, 0],
                 above: [0, 0, 0, 0],
             };
         });
@@ -3282,12 +3327,12 @@ function createProjectionBias(engine) {
             for (let point = 0; point < s.points; point++) {
                 const err = age => s.sigma === 0 ? 0 : s.sigma * noise.get(point, age);
                 const now = err(0);
-                const recentLoss = s.rate * realRecent / 12 + err(y) - now;
-                const recentNom = 12 / (pastNominal * y), recentReal = 12 / realRecent;
+                const recentError = err(y) - now, recentNom = 12 / (pastNominal * y);
                 const add = 2 * s.u;
-                const rn = recentLoss * recentNom, rr = recentLoss * recentReal;
-                const bn = (recentLoss + add) * recentNom, br = (recentLoss + add) * recentReal;
                 for (const c of cells) {
+                    const recentLoss = s.rate * c.recent / 12 + recentError, recentReal = 12 / c.recent;
+                    const rn = recentLoss * recentNom, rr = recentLoss * recentReal;
+                    const bn = (recentLoss + add) * recentNom, br = (recentLoss + add) * recentReal;
                     const oldLoss = c.d === y ? recentLoss : s.rate * c.real / 12 + err(c.d) - now;
                     c.maximum[0] = Math.max(c.maximum[0], rn, 12 * oldLoss / c.nom);
                     c.maximum[1] = Math.max(c.maximum[1], rr, 12 * oldLoss / c.real);
@@ -3297,34 +3342,63 @@ function createProjectionBias(engine) {
             }
             for (const c of cells) for (let arm = 0; arm < 4; arm++) {
                 c.sums[arm] += c.maximum[arm];
-                if (truth - c.maximum[arm] * projectedMonths / 12 > 1e-10) c.above[arm]++;
+                if (c.truth - c.maximum[arm] * projectedMonths / 12 > 1e-10) c.above[arm]++;
             }
         }
         const mapped = new Map(cells.map(c => [c.d, {
             depth: c.d, realMonths: c.real, nominalMonths: c.nom,
+            ...(c.sequence ? { sequence:c.sequence, truth:c.truth, realRecent:c.recent, trueMonths:c.future } : {}),
             arms: c.sums.map((sum, i) => {
                 const rate = sum / effectiveDraws;
                 const loss = rate * projectedMonths / 12;
-                return { rate, loss, mm: truth - loss, pct: 100 * (truth - loss) / truth, share: c.above[i] / effectiveDraws };
+                return { rate, loss, mm: c.truth - loss, pct: 100 * (c.truth - loss) / c.truth, share: c.above[i] / effectiveDraws };
             }),
         }]));
         return { y, realRecent, trueMonths, projectedMonths, truth, cells: columns.map(d => mapped.get(d) ?? null) };
     }
-    return { validate, computeRow };
+    return { validate, computeRow, resolveSequence };
 }
 </script>
 <script>
 (() => {
     'use strict';
-    const $ = id => document.getElementById('vb-' + id);
+    const base = document.getElementById('var-study');
+    const extra = base.cloneNode(true);
+    extra.id = 'scenario-study';
+    for (const el of extra.querySelectorAll('[id], [aria-labelledby], [aria-describedby]')) {
+        for (const attr of ['id','aria-labelledby','aria-describedby']) if (el.hasAttribute(attr)) {
+            el.setAttribute(attr, el.getAttribute(attr).replace(/\bvb-|\bvar-bias/g, key => key === 'vb-' ? 'sc-' : 'sc-bias'));
+        }
+    }
+    const form = extra.querySelector('#sc-form');
+    extra.querySelector('#sc-bias-title').textContent = 'Scénarios d’enchaînement : périodicité × historique';
+    form.insertAdjacentHTML('afterbegin', '<div class="var-tools"><label>Calendrier testé<select id="sc-sequence">' +
+        '<option value="dark">What if · Dark timeline</option><option value="rolling">Pénalisant · moyenne glissante de 16 mois</option>' +
+        '</select></label></div><p id="sc-explain" class="hint"></p>');
+    extra.querySelector('#sc-regime').closest('label').hidden = true;
+    extra.querySelector('#sc-recent-label').hidden = true;
+    extra.querySelector('#sc-future').closest('label').hidden = true;
+    const older = extra.querySelector('#sc-older-label');
+    older.firstChild.textContent = 'Cycles plus anciens (avant N−1) ';
+    older.insertAdjacentHTML('afterend', '<label>Cycle long minimum <small>mois</small><input id="sc-min" inputmode="numeric" value="14"></label>' +
+        '<label>Cycle long maximum <small>mois</small><input id="sc-max" inputmode="numeric" value="20"></label>');
+    form.querySelector('details > p.hint').textContent =
+        'Les quatre cartes d’une même case utilisent le même calendrier et les mêmes tirages. Le futur est projeté en mois nominaux ; sa durée réelle n’est connue que de la simulation. Les cartes comparent la perte projetée à la perte vraie, sans seuil d’épaisseur ni surveillance spéciale.';
+    base.after(extra);
+    init(false); init(true);
+    function init(scenarios) {
+    const prefix = scenarios ? 'sc-' : 'vb-';
+    const $ = id => document.getElementById(prefix + id);
     const study = createProjectionBias(CMC);
     const points = [1,2,4,8,16,32];
     const labels = ['A · passé en mois nominaux', 'A · passé en mois réels', 'B · passé en mois nominaux', 'B · passé en mois réels'];
     const legacy = document.querySelector('main.workbench');
     const headerDownloads = document.querySelector('.exports');
-    const ownTab = document.getElementById('var-mode');
-    const ownView = document.getElementById('var-study');
-    const oldTabs = [...document.querySelectorAll('.mode-tabs button:not(#var-mode)')];
+    const ownTab = document.getElementById(scenarios ? 'scenario-mode':'var-mode');
+    const ownView = scenarios ? extra : base;
+    const hash = scenarios ? '#scenarios':'#variabilite';
+    const allOtherTabs = [...document.querySelectorAll('.mode-tabs button')].filter(tab => tab !== ownTab);
+    const legacyTabs = allOtherTabs.filter(tab => tab.id !== 'scenario-mode' && tab.id !== 'var-mode');
     const cache = new Map(), visible = {};
     let slot = 0, pending, job = null;
     const format = (n, digits = 1) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(Math.abs(n) < 1e-10 ? 0 : n);
@@ -3337,6 +3411,10 @@ function createProjectionBias(engine) {
         const s = { periods: list('periods'), depths: list('depths'), pastShort: $('regime').value === 'short', points: points[slot] };
         for (const id of ['recent','older','future','nominal','rate','u','sigma','correlation','seed','draws']) s[id] = number(id);
         if (s.pastShort) s.recent = s.older = 12;
+        if (scenarios) {
+            s.sequence = { mode:$('sequence').value, min:number('min'), max:number('max') };
+            if (s.sequence.mode === 'rolling') s.older = 16;
+        }
         study.validate(s);
         return {...s, referenceRate: s.rate};
     }
@@ -3348,14 +3426,24 @@ function createProjectionBias(engine) {
         const detail = $(mm ? 'mm-detail' : 'detail');
         const panel = $(mm ? 'mm-cards' : 'cards');
         panel.children[arm].append(detail);
+        const recent = c.realRecent ?? r.realRecent, future = c.trueMonths ?? r.trueMonths, truth = c.truth ?? r.truth;
+        const seq = c.sequence;
+        const phase = i => ((i % 3) + 3) % 3;
+        const cycles = (start,len) => Array.from({length:len},(_,j) => seq.motif[phase(start+j)]).join(' → ');
+        const trace = !seq ? '' : seq.mode === 'dark'
+            ? ' · Ordre : ' + (c.depth === r.y ? '' : (c.depth-r.y) + ' × ' + seq.older + ' avant N−1 ; ') +
+              r.y + ' × ' + seq.min + ' (N−1 → N) ; ' + r.y + ' × ' + seq.max + ' après N.'
+            : ' · Ordre en mois : ' + (c.depth === r.y ? '' : cycles(-c.depth,c.depth-r.y) + ' avant N−1 ; ') +
+              cycles(-r.y,r.y) + ' (N−1 → N) ; ' + cycles(0,r.y) + ' après N. Motif répété depuis N : ' +
+              seq.motif.join('–') + ' (48 mois).';
         detail.textContent = labels[arm] + ' · Y = ' + r.y + ' cycles · ' +
             (col === 0 ? 'pente récente seule' : 'référence à ' + c.depth + ' cycles') +
-            ' · passé récent ' + format(r.realRecent,3) + ' mois réels ; référence ' + format(c.realMonths,3) +
+            ' · passé récent ' + format(recent,3) + ' mois réels ; référence ' + format(c.realMonths,3) +
             ' mois réels / ' + format(c.nominalMonths,3) + ' mois nominaux' +
-            ' · futur ' + format(r.projectedMonths,3) + ' mois projetés / ' + format(r.trueMonths,3) + ' mois réalisés' +
+            ' · futur ' + format(r.projectedMonths,3) + ' mois projetés / ' + format(future,3) + ' mois réalisés' +
             ' · pente moyenne ' + format(z.rate,5) + ' mm/an · perte projetée ' + format(z.loss,5) +
-            ' mm contre ' + format(r.truth,5) + ' mm réels · écart moyen ' + format(z.mm,5) + ' mm (' + format(z.pct,3) + ' %)' +
-            (result.s.sigma ? ' · perte sous-estimée dans ' + format(100 * z.share,2) + ' % des tirages.' : '.');
+            ' mm contre ' + format(truth,5) + ' mm réels · écart moyen ' + format(z.mm,5) + ' mm (' + format(z.pct,3) + ' %)' +
+            (result.s.sigma ? ' · perte sous-estimée dans ' + format(100 * z.share,2) + ' % des tirages.' : '.') + trace;
     }
     function render(kind, result) {
         visible[kind] = result;
@@ -3453,12 +3541,11 @@ function createProjectionBias(engine) {
         }
     }
     function activate(open) {
-        legacy.hidden = open;
-        headerDownloads.hidden = open;
+        if (open) legacy.hidden = headerDownloads.hidden = true;
         ownView.hidden = !open;
         ownTab.setAttribute('aria-pressed',String(open));
         if (open) {
-            for (const tab of oldTabs) tab.setAttribute('aria-pressed','false');
+            for (const tab of allOtherTabs) tab.setAttribute('aria-pressed','false');
             schedule();
         } else {
             clearTimeout(pending);
@@ -3466,13 +3553,14 @@ function createProjectionBias(engine) {
         }
     }
     ownTab.addEventListener('click', () => {
-        window.history.replaceState(null,'',location.pathname + location.search + '#variabilite');
+        window.history.replaceState(null,'',location.pathname + location.search + hash);
         activate(true);
     });
-    for (const tab of oldTabs) tab.addEventListener('click',() => {
+    for (const tab of allOtherTabs) tab.addEventListener('click',() => {
         if (!ownView.hidden) activate(false);
+        if (legacyTabs.includes(tab)) legacy.hidden = headerDownloads.hidden = false;
     });
-    if (location.hash === '#variabilite') activate(true);
+    if (location.hash === hash) activate(true);
 
     function step(delta) {
         const next = slot + delta;
@@ -3487,7 +3575,15 @@ function createProjectionBias(engine) {
     $('plus').addEventListener('click',() => step(1));
     $('form').addEventListener('submit',e => { e.preventDefault(); schedule(); });
     function updateRegime() {
-        $('recent-label').hidden = $('older-label').hidden = $('regime').value === 'short';
+        if (!scenarios) {
+            $('recent-label').hidden = $('older-label').hidden = $('regime').value === 'short';
+            return;
+        }
+        const rolling = $('sequence').value === 'rolling';
+        $('older-label').hidden = rolling;
+        $('explain').textContent = rolling
+            ? 'Sur tout l’historique étudié et le futur, chaque fenêtre de trois cycles totalise exactement 48 mois, y compris à cheval sur N. Pour chaque case, CMC cherche l’ordre qui maximise en mm la sous-estimation de A sans bruit avec le passé nominal. Cet ordre sert ensuite à comparer les quatre calculs.'
+            : 'Entre N−1 et N, chaque cycle prend la durée minimale ; après N, chaque cycle prend la durée maximale. Avant N−1, la durée est réglable (16 mois par défaut). Ce scénario test ne respecte pas la contrainte glissante.';
     }
     $('form').addEventListener('input', () => {
         updateRegime();
@@ -3496,6 +3592,13 @@ function createProjectionBias(engine) {
         cancel();
         status('pct','Paramètres modifiés. Relance le calcul pour actualiser les cartes.');
         status('mm','Paramètres communs modifiés : les résultats affichés ne sont pas encore actualisés.');
+    });
+    if (scenarios) $('sequence').addEventListener('change', () => {
+        updateRegime();
+        for (const k of Object.keys(visible)) delete visible[k];
+        $('output').hidden = true;
+        $('mm-cards').after($('mm-detail')); $('mm-cards').replaceChildren(); $('mm-detail').textContent = ''; $('mm-legend').textContent = '';
+        schedule();
     });
     updateRegime();
     function rateStep(direction) {
@@ -3533,18 +3636,20 @@ function createProjectionBias(engine) {
         if (cell) showCell(kind,...cell.dataset.cell.split(',').map(Number));
     });
     $('csv').addEventListener('click', () => {
-        const headers = 'vue;periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres';
+        const headers = 'vue;periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres' + (scenarios ? ';calendrier' : '');
         const data = Object.entries(visible).flatMap(([kind,result]) => {
             const settings = '"' + JSON.stringify(result.s).replaceAll('"','""') + '"';
             return result.rows.flatMap(r => r.cells.flatMap((c,j) => c ? c.arms.map((z,a) => [kind,r.y,c.depth,Number(!j),
-                a < 2 ? 'A':'B',a%2 ? 'reel':'nominal',r.realRecent,c.realMonths,c.nominalMonths,r.trueMonths,r.projectedMonths,
-                r.truth,z.loss,z.rate,z.mm,z.pct,100*z.share,result.s.points,settings].join(';')) : []));
+                a < 2 ? 'A':'B',a%2 ? 'reel':'nominal',c.realRecent ?? r.realRecent,c.realMonths,c.nominalMonths,c.trueMonths ?? r.trueMonths,r.projectedMonths,
+                c.truth ?? r.truth,z.loss,z.rate,z.mm,z.pct,100*z.share,result.s.points,settings,
+                ...(scenarios ? ['"' + JSON.stringify(c.sequence).replaceAll('"','""') + '"'] : [])].join(';')) : []));
         });
         if (!data.length) return;
         const url = URL.createObjectURL(new Blob(['\ufeff'+headers+'\n'+data.join('\n')+'\n'], {type:'text/csv;charset=utf-8'}));
-        const a = document.createElement('a'); a.href=url; a.download='CMC_biais_cadence_historique.csv'; a.click();
+        const a = document.createElement('a'); a.href=url; a.download=scenarios ? 'CMC_scenarios_enchainement.csv' : 'CMC_biais_cadence_historique.csv'; a.click();
         setTimeout(() => URL.revokeObjectURL(url),1000);
     });
+    }
 })();
 </script>
 </body>
