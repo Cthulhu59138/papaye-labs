@@ -78,3 +78,41 @@ test('equal-period mixed schedules preserve nominal controls and special setting
     assert.equal(a.config.specials, false);
     assert.equal(a.cal.nominal[3], 44);
 });
+
+test('depth sweep changes the initial observation only, not N−1, projection or future checks', () => {
+    const sequence = [12,12,12,16,16,16,20,20,20];
+    const s = { ...defaults, rate: .4, margin: 4.133, draws: 2000 };
+    assert.deepEqual(plain(v.historyDepths(s)), {depths:[5,9,13,16,20], recent:4, first:5});
+    assert.throws(() => v.historyDepths(s,[4,20]), /entre 5 et 20/);
+    const shallow = v.calendarFor({...s, depth:5}, sequence);
+    const deep = v.calendarFor({...s, depth:20}, sequence);
+    assert.deepEqual(plain(shallow.cal.history),[-60,-48]);
+    assert.deepEqual(plain(deep.cal.history),[-240,-48]);
+    assert.equal(shallow.initial,15);
+    assert.equal(deep.initial,0);
+    assert.equal(shallow.previous,16);
+    assert.equal(deep.previous,16);
+    assert.deepEqual(plain(shallow.cal.actual),plain(deep.cal.actual));
+    assert.deepEqual(plain(shallow.cal.projectionDates),plain(deep.cal.projectionDates));
+    assert.deepEqual(plain(shallow.cal.targets),plain(deep.cal.targets));
+    const a = v.compare({...s, depth:5},sequence), b = v.compare({...s,depth:20},sequence);
+    assert.deepEqual(plain(b),plain(v.compare(s,sequence)));
+    assert.equal(a.threshold,b.threshold);
+    assert.equal(a.total,b.total);
+    assert.notEqual(a.a,b.a);
+    assert.equal(b.a,63);
+});
+
+test('same-lot chart profiles preserve the transition prefix and each duration multiplicity', () => {
+    const base = [12,12,12,16,18,16,20,16,20];
+    const variants = v.profiles(defaults, base);
+    const keys = variants.map(p=>p.sequence.join('/'));
+    assert.equal(new Set(keys).size,keys.length);
+    assert(variants.some(p=>p.name==='Ordre inverse'));
+    for (const {sequence} of variants) {
+        assert.deepEqual(plain(sequence.slice(0,3)),[12,12,12]);
+        assert.deepEqual(plain(sequence.slice(3).sort((a,b)=>a-b)),[16,16,16,18,20,20]);
+    }
+    assert.equal(v.profiles(defaults).length,7);
+    assert.equal(v.profiles({...defaults,kind:'short'}).length,1);
+});
