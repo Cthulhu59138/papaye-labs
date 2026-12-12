@@ -16,23 +16,26 @@ const { annualDeltaScale, colorFor, scalePosition, drawAnnualRamp } = runInNewCo
 );
 const color = (scale, value) => colorFor(value, scale).join(',');
 
-test('the B − A legend is linear, symmetric, and extends beyond the observed values', () => {
+test('the B − A legend is linear from zero and covers the positive values', () => {
   const scale = annualDeltaScale(23.1);
   assert.equal(scale.limit, 24);
-  assert.equal(scalePosition(scale, 0), .5);
+  assert.equal(scalePosition(scale, 0), 0);
   assert.equal(scalePosition(scale, 24), 1);
   assert.equal(scalePosition(scale, -24), 0);
-  assert.ok(Math.abs((scalePosition(scale, 2) - scalePosition(scale, 1)) - 1 / 48) < 1e-12);
-  assert.ok(scale.ticks.length <= 9);
+  assert.ok(Math.abs((scalePosition(scale, 2) - scalePosition(scale, 1)) - 1 / 24) < 1e-12);
+  assert.ok(scale.ticks.length <= 7);
+  assert.ok(scale.ticks.every(tick => tick >= 0));
+  assert.equal(Array.from(annualDeltaScale(5.1).ticks).join(','), '0,1,2,3,4,5,6');
 });
 
-test('one-year bands distinguish signs, zero, and exact year boundaries', () => {
+test('one-year bands distinguish negatives outside the scale, zero, and year boundaries', () => {
   const scale = annualDeltaScale(5.1);
   assert.equal(color(scale, .001), color(scale, .999));
   assert.equal(color(scale, 1), color(scale, 1.999));
   assert.equal(color(scale, -1), color(scale, -1.999));
   assert.notEqual(color(scale, .999), color(scale, 1));
-  assert.notEqual(color(scale, -.999), color(scale, -1));
+  assert.equal(color(scale, -.999), color(scale, -1));
+  assert.equal(color(scale, -50), '100,123,136');
   assert.notEqual(color(scale, -.001), color(scale, .001));
   assert.notEqual(color(scale, 0), color(scale, .001));
 });
@@ -43,5 +46,5 @@ test('the drawn legend uses the same bands as the heatmap', () => {
   const ctx = { fillRect() { rows.push(this.fillStyle); } };
   drawAnnualRamp(ctx, scale, 0, 0, 14, 12);
   assert.equal(rows[0], 'rgb(' + color(scale, 5.5) + ')');
-  assert.equal(rows.at(-1), 'rgb(' + color(scale, -5.5) + ')');
+  assert.equal(rows.at(-1), 'rgb(' + color(scale, .5) + ')');
 });
