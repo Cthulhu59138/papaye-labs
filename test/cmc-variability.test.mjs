@@ -116,3 +116,38 @@ test('same-lot chart profiles preserve the transition prefix and each duration m
     assert.equal(v.profiles(defaults).length,7);
     assert.equal(v.profiles({...defaults,kind:'short'}).length,1);
 });
+
+test('wide design includes more than 4096 unique, reproducible orders and maintains the relative transition', () => {
+    const s = { ...defaults, horizon:20, min:14, max:20, step:1, cap:5000 };
+    const p = v.plan(s), a = v.wideOrders(p, s.seed);
+    assert.equal(p.possible, 7n ** 17n);
+    assert.equal(a.length,5000);
+    assert.equal(new Set(a.map(x=>x.join('/'))).size,5000);
+    assert(a.every(x=>x.length===20 && x.slice(0,3).every(m=>m===12) && x.slice(3).every(m=>m>=14 && m<=20)));
+    assert.deepEqual(a, v.wideOrders(p,s.seed));
+});
+
+test('same safe prefix gives exact counts while actual controls after threshold still differ', () => {
+    const s = { ...defaults, horizon:10, current:10, rate:.2, margin:1.99, nominal:10 };
+    const a = [12,12,12,15,16,14,20,20,20,14];
+    const b = [12,12,12,15,16,14,20,19,14,16];
+    const cache = new Map();
+    const r1 = v.compare(s,a,17,cache), r2 = v.compare(s,b,17,cache);
+    assert.equal(cache.size,1); // last end before the threshold is C17, at month 101
+    for(const k of ['a','b','ar','br']) assert.equal(r1[k],r2[k]);
+    assert.deepEqual(r2,v.compare(s,b,17));
+    assert.notEqual(r1.gap,r2.gap);
+    assert.notEqual(r1.controls.at(-1).month,r2.controls.at(-1).month);
+    assert.deepEqual(r1,v.compare(s,a,17));
+});
+
+test('adaptive finalists independently reserve cases near the threshold and exclude non-exposure', () => {
+    const rows = Array.from({length:40},(_,i)=>({ a:i, b:40-i, exposed:i!==39, controls:[{ month:i }], gap:i/2, total:120+i }));
+    const chosen = Array.from(v.chooseConfirm(rows,12));
+    assert.equal(chosen.length,12);
+    assert.equal(new Set(chosen).size,12);
+    assert(chosen.includes(38) && chosen.includes(0));
+    assert(!chosen.includes(39));
+    assert.deepEqual(chosen,Array.from(v.chooseConfirm(rows,12)));
+    assert.equal(v.chooseConfirm(rows.map(r=>({...r,exposed:false})),12).length,0);
+});
