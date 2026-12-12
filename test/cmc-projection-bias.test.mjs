@@ -58,3 +58,12 @@ test('the validation rejects out-of-range points, invalid ages and oversized run
     assert.throws(() => v.validate({...s,periods:[1.5]}),/Vérifie/);
     assert.throws(() => v.validate({...s,depths:Array.from({length:12},(_,i)=>10+i),points:32,draws:50000,sigma:.125}),/trop lourde/);
 });
+
+test('the absolute study recomputes at the entered rate: the 2u adjustment does not scale with rate', () => {
+    const base = v.computeRow(s,4).cells[0].arms;
+    const half = v.computeRow({...s,rate:.15,referenceRate:s.rate},4).cells[0].arms;
+    near(base[0].mm,.6);
+    near(half[0].mm,.3);
+    near(base[2].mm,.1);
+    near(half[2].mm,-.2);
+});
