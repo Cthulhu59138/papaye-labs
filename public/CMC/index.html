@@ -262,6 +262,26 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .var-table button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 480px) { .var-table th,.var-table td { padding-inline:.28rem; } .var-tools { display:grid; } }
 
+.var-cross .var-tools { align-items: end; }
+.var-cross .var-tools label { flex: 1 1 13rem; }
+.var-cross .var-tools select { width: 100%; }
+.cross-scroll { overflow-x: auto; margin: .55rem 0; border: 1px solid var(--line); border-radius: .55rem; }
+.cross-grid { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .79rem; }
+.cross-grid th { background: #f5f9fa; color: #26444f; padding: .38rem .45rem; line-height: 1.25; }
+.cross-grid th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; min-width: 6rem; border-right: 1px solid var(--line); }
+.cross-grid thead th:not(:first-child) { min-width: 6.5rem; }
+.cross-grid td { padding: .12rem; }
+.cross-tile { width: 100%; min-height: 2.45rem; padding: .22rem .32rem; font-size: .81rem; font-weight: 720; border: 1px solid transparent; border-radius: .36rem; cursor: pointer; }
+.cross-tile[aria-pressed=true] { outline: 2px solid #142a38; outline-offset: -2px; }
+.cross-tile:focus-visible { outline: 3px solid #172e83; outline-offset: -3px; }
+.cross-tools { display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; }
+.cross-legend { display:flex; flex-wrap:wrap; margin:.48rem 0; gap:.25rem .55rem; color:var(--muted); font-size:.72rem; }
+.cross-legend span { display:inline-flex; gap:.23rem; align-items:center; }
+.cross-legend i { width:.85rem; height:.85rem; border:1px solid #acbcc2; border-radius:.18rem; }
+.cross-figure { margin: .75rem 0 .25rem; }
+.cross-figure figcaption { color:var(--muted); font-size:.8rem; }
+.cross-svg { display:block; width:100%; max-width:42rem; height:auto; }
+
 </style>
 </head>
 <body>
@@ -665,6 +685,42 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     <p id="var-status" role="status">Choisis le calendrier et lance le calcul. Rien ne démarre à l’ouverture.</p>
     <progress id="var-progress" value="0" max="1" aria-label="Enchaînements calculés" hidden></progress>
     <p id="var-snapshot" hidden></p>
+    <section class="var-card var-cross" id="var-cross" aria-labelledby="var-cross-title">
+      <h2 id="var-cross-title">Carte croisée : historique × enchaînement</h2>
+      <p>Lis une colonne de haut en bas pour isoler l’effet de l’historique, ou une ligne de gauche à droite pour comparer les calendriers futurs.</p>
+      <div class="var-tools">
+        <label>Profondeurs d’historique <small>cycles avant N, séparés par des espaces</small><input type="text" id="var-cross-depths" placeholder="Automatique si vide" inputmode="text"></label>
+        <label>Enchaînements comparés
+          <select id="var-cross-kind">
+            <option value="overview">Panorama d’enchaînements types</option>
+            <option value="order">Même lot de durées que la ligne choisie dans le classement</option>
+          </select>
+        </label>
+      </div>
+      <div class="cross-tools">
+        <button type="button" class="button primary" id="var-cross-run">Tracer la carte croisée</button>
+        <button type="button" class="button quiet" id="var-cross-stop" disabled>Arrêter</button>
+      </div>
+      <p id="var-cross-hint">Seul le premier relevé est déplacé. N, N−1 et les contrôles à venir ne bougent pas ; les mêmes tirages sont rejoués dans chaque case.</p>
+      <p id="var-cross-status" role="status"></p>
+      <section id="var-cross-output" hidden>
+        <div class="var-tools">
+          <label>Carte des dépassements
+            <select id="var-cross-arm"><option value="a">Méthode A · pente brute</option><option value="b">Méthode B · avec +2u</option></select>
+          </label>
+          <button type="button" class="button quiet" id="var-cross-csv">Exporter la carte en CSV</button>
+        </div>
+        <div id="var-cross-legend" class="cross-legend" aria-label="Échelle fixe du taux de dépassement"></div>
+        <div class="cross-scroll">
+          <table class="cross-grid" id="var-cross-grid" aria-label="Taux de dépassement par profondeur historique et ordre des cycles"></table>
+        </div>
+        <p id="var-cross-cell"></p>
+        <figure class="cross-figure">
+          <figcaption id="var-cross-figure-label"></figcaption>
+          <svg id="var-cross-svg" class="cross-svg" viewBox="0 0 510 218" role="img" aria-labelledby="var-cross-figure-label"></svg>
+        </figure>
+      </section>
+    </section>
     <section class="var-card" id="var-result" hidden>
       <h2>Classement par risque simulé</h2>
       <p>Chaque taux est la part des tirages où la règle autorise une fin de cycle située après le seuil vrai, dans la fenêtre. Il ne mesure pas la probabilité que cet enchaînement se réalise.</p>
@@ -3063,14 +3119,15 @@ function createVariability(engine) {
         const after = s.kind === 'short' ? before : s.longPeriod;
         const schedule = { initial: 0, after, transition: lastShort, rule: s.rule };
         const { next, previous } = engine.controlPlan(0, s.current, before, schedule);
-        const { history } = engine.historyFromCycles({ initial: 0, previous, current: s.current, timeline });
+        const initial = s.depth == null ? 0 : s.current - s.depth;
+        const { history } = engine.historyFromCycles({ initial, previous, current: s.current, timeline });
         const config = {
             scenario: { ...timeline, history, startCycle: s.current, first: next - s.current, period: before, schedule },
             window: { type: 'cycles', value: s.horizon }, rates: [s.rate], margins: [s.margin],
             u: s.u, sigma: s.sigma, seed: s.seed, specials: s.specials, threshold: 6, noiseLaw: 'normal',
             mesh: { additional: Array.from({ length: s.points - 1 }, () => ({ offset: 0, factor: 1 })), correlation: s.correlation },
         };
-        return { config, cal: engine.calendar(config), previous };
+        return { config, cal: engine.calendar(config), previous, initial };
     }
 
     function compare(s, sequence) {
@@ -3088,19 +3145,88 @@ function createVariability(engine) {
         };
     }
 
+    function historyDepths(s, list = []) {
+        const sample = Array(s.horizon).fill(s.kind === 'short' ? 12 : s.nominal);
+        const { previous } = calendarFor(s, sample);
+        const recent = s.current - previous;
+        // A shorter history would remove the distinct initial reading, not only shorten its baseline.
+        const first = Math.min(s.current, recent + 1);
+        const depths = [...new Set(list.length ? list : Array.from({ length: 5 }, (_, i) =>
+            Math.round(first + (s.current - first) * i / 4)))].sort((a, b) => a - b);
+        if (depths.length > 12 || depths.some(d => !Number.isInteger(d) || d < first || d > s.current)) {
+            throw new RangeError('Indique jusqu’à 12 profondeurs entières entre ' + first + ' et ' + s.current + ' cycles (N−1 reste fixe).');
+        }
+        return { depths, recent, first };
+    }
+
+    function profiles(s, base = null) {
+        const p = plan(s), short = Array(p.short).fill(12), result = [];
+        const seen = new Set();
+        const n = p.length;
+        const add = (name, future) => {
+            const sequence = short.concat(future);
+            const key = sequence.join('/');
+            if (seen.has(key)) return;
+            seen.add(key);
+            result.push({ name, sequence });
+        };
+        if (!n) {
+            add('Courts 12 mois', []);
+            return result;
+        }
+        const weave = sorted => {
+            const a = sorted.slice(), out = [];
+            while (a.length) {
+                out.push(a.shift());
+                if (a.length) out.push(a.pop());
+            }
+            return out;
+        };
+        if (base) {
+            const order = base.slice(p.short), sorted = order.slice().sort((a, b) => a - b);
+            add('Ordre choisi', order);
+            add('Ordre inverse', order.slice().reverse());
+            add('Plus courts au début', sorted);
+            add('Plus longs au début', sorted.slice().reverse());
+            const alternate = weave(sorted);
+            add('Alterné', alternate);
+            add('Alterné inverse', alternate.slice().reverse());
+        } else {
+            const { values } = p;
+            const low = values[0], high = values.at(-1), mid = values[Math.floor(values.length / 2)];
+            for (const value of [...new Set([low, mid, high])]) add(value + ' mois fixes', Array(n).fill(value));
+            const order = Array.from({ length: n }, (_, i) => i < Math.ceil(n / 2) ? low : high);
+            const alternate = weave(order);
+            add('Plus courts au début', order);
+            add('Plus longs au début', order.slice().reverse());
+            add('Alterné', alternate);
+            add('Alterné inverse', alternate.slice().reverse());
+        }
+        return result;
+    }
+
     function wilson(k, n) {
         const z = 1.959963984540054, p = k / n, d = 1 + z * z / n;
         const c = (p + z * z / (2 * n)) / d;
         const h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
         return [k ? Math.max(0, c - h) : 0, k < n ? Math.min(1, c + h) : 1];
     }
-    return { levels, plan, sequences, calendarFor, compare, wilson };
+    return { levels, plan, sequences, calendarFor, compare, wilson, historyDepths, profiles };
 }
 
 function bindVariabilityWorker(scope, engine) {
     scope.onmessage = ({ data: settings }) => {
         try {
             const v = createVariability(engine);
+            if (settings.depthStudy) {
+                const { s, profiles, depths } = settings;
+                for (const depth of depths) {
+                    const row = profiles.map(p => v.compare({ ...s, depth }, p.sequence));
+                    scope.postMessage({ depth, row });
+                }
+                scope.postMessage({ complete: true });
+                return;
+            }
             const orders = v.sequences(v.plan(settings), settings.seed);
             for (let i = 0; i < orders.length; i++) {
                 scope.postMessage({ row: v.compare(settings, orders[i]), done: i + 1 });
@@ -3371,6 +3497,205 @@ function bindVariabilityWorker(scope, engine) {
         a.href = url; a.download = 'CMC_variabilite_cycles.csv'; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
+
+    const crossBands = [
+        [0, '#f3f8fb', '0 observé', '#162a3b'],
+        [.001, '#d6e8f4', '>0 à <0,1 %', '#162a3b'],
+        [.005, '#add0e7', '0,1 à <0,5 %', '#162a3b'],
+        [.01, '#7bb2d4', '0,5 à <1 %', '#142a38'],
+        [.05, '#4d8dbb', '1 à <5 %', '#0b2233'],
+        [.10, '#286492', '5 à <10 %', '#fff'],
+        [Infinity, '#173e67', '10 % et plus', '#fff'],
+    ];
+    const outside = [0, '#d5dde2', 'Hors fenêtre', '#263c46'];
+    const tones = { a:'#156889', b:'#a43b58' };
+    const crossPc = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 3 });
+    let cross, crossJob, crossPick = { row: 0, col: 0 };
+
+    function legend() {
+        $v('cross-legend').replaceChildren(...crossBands.concat([outside]).map(([, bg, label]) => {
+            const item = document.createElement('span'), color = document.createElement('i');
+            color.style.background = bg; color.setAttribute('aria-hidden', 'true');
+            item.append(color, label); return item;
+        }));
+    }
+
+    function finishCross(message, complete) {
+        const job = crossJob;
+        if (!job) return;
+        crossJob = null;
+        job.worker.terminate();
+        URL.revokeObjectURL(job.url);
+        $v('cross-stop').disabled = true;
+        $v('cross-run').disabled = false;
+        if (!job.rows.length) { $v('cross-status').textContent = message; return; }
+        cross = { ...job, complete };
+        const { profiles, rows, s, recent } = cross;
+        const history = s.kind === 'long' ? 'long' : 'court';
+        $v('cross-status').textContent = (complete ? 'Carte calculée' : message + ' Carte partielle') + ' : '
+            + rows.length + ' profondeur(s) × ' + profiles.length + ' enchaînement(s) · '
+            + count.format(s.draws) + ' tirages par case · historique ' + history
+            + ' · N = C' + s.current + ' et N−1 = C' + (s.current - recent) + ' fixes · '
+            + fmt.format(s.rate) + ' mm/an · marge ' + fmt.format(s.margin) + ' mm · ' + s.points + ' point(s).';
+        const arm = $v('cross-arm').value;
+        const spread = col => {
+            const v = rows.map(r => r.cells[col][arm]);
+            return Math.max(...v) - Math.min(...v);
+        };
+        let col = 0;
+        for (let i = 1; i < profiles.length; i++) if (spread(i) > spread(col)) col = i;
+        crossPick = { row: rows.length - 1, col };
+        $v('cross-output').hidden = false;
+        renderCross();
+    }
+
+    function selectedCell(row, col) {
+        const { s, profiles, rows } = cross, data = rows[row], cell = data.cells[col];
+        const intervals = arm => v.wilson(cell[arm], s.draws).map(x => crossPc.format(x)).join(' à ');
+        $v('cross-cell').textContent = profiles[col].name + ' · ' + orderLabel(cell) + ' mois après N. '
+            + 'Premier relevé C' + (s.current - data.depth) + ' : ' + data.depth + ' cycles avant N ('
+            + fmt.format(data.depth * (s.kind === 'long' ? s.nominal : 12)) + ' mois). '
+            + (cell.exposed
+                ? 'A : ' + crossPc.format(cell.a / s.draws) + ' (' + cell.a + '/' + s.draws + ', IC 95 % ' + intervals('a') + '). B : '
+                    + crossPc.format(cell.b / s.draws) + ' (' + cell.b + '/' + s.draws + ', IC 95 % ' + intervals('b') + ').'
+                : 'Hors fenêtre : aucune fin de cycle ne dépasse le seuil vrai.')
+            + (cell.controls.length ? ' Programmés après N : ' + cell.controls.map(c => 'C' + c.cycle + ' à ' + fmt.format(c.month) + ' mois').join(' ; ') + '.' : '');
+    }
+
+    function drawCrossProfile(col) {
+        const { profiles, rows, s } = cross;
+        const svg = $v('cross-svg');
+        svg.replaceChildren();
+        const ns = 'http://www.w3.org/2000/svg';
+        const add = (tag, attrs, content) => {
+            const el = document.createElementNS(ns, tag);
+            for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, String(val));
+            if (content !== undefined) el.textContent = content;
+            svg.append(el);
+            return el;
+        };
+        const draw = (x1,y1,x2,y2,stroke) => add('line',{x1,y1,x2,y2,stroke,'stroke-width':1});
+        const text = (x,y,label,anchor='middle',fill='#35525f') => add('text',{x,y,'text-anchor':anchor,fill,'font-size':12},label);
+        const first = rows[0].depth, last = rows.at(-1).depth;
+        const max = Math.max(...rows.flatMap(r => r.cells.map(cell => Math.max(cell.a, cell.b)))) / s.draws;
+        const top = [.01,.02,.05,.10,.20,.50,1].find(x => x >= max) ?? 1;
+        const x = d => first === last ? 270 : 59 + 420 * (d - first) / (last - first);
+        const y = r => 166 - 128 * r / top;
+        $v('cross-figure-label').textContent = 'Profil de la colonne « ' + profiles[col].name
+            + ' » : dépassements A et B selon la profondeur. L’axe vertical est commun aux colonnes.';
+        add('title', {}, 'Dépassements selon la profondeur de l’historique pour ' + profiles[col].name);
+        text(59,19,'Dépassements','start');
+        for (let i = 0; i <= 4; i++) {
+            const rate = i * top / 4, ordinate = y(rate);
+            draw(59,ordinate,479,ordinate,'#d7e4ea');
+            text(52,ordinate+4,pc.format(rate),'end');
+        }
+        for (const { depth } of rows) {
+            if (rows.length > 7 && depth !== last && rows.findIndex(r => r.depth === depth) % 2 !== 0) continue;
+            const x1 = x(depth);
+            draw(x1,166,x1,171,'#7d98a4');
+            text(x1,186,String(depth));
+        }
+        text(269,207,'Historique avant N (cycles)');
+        for (const [arm, color] of Object.entries(tones)) {
+            const points = rows.map(r => r.cells[col].exposed ? [x(r.depth), y(r.cells[col][arm] / s.draws)] : null);
+            const path = points.map((p,i) => p ? (i && points[i-1] ? 'L' : 'M') + p.join(' ') : '').join(' ');
+            if (path.trim()) add('path',{d:path,fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':arm==='b'?'5 3':'none'});
+            for (const p of points) if (p) add('circle',{cx:p[0],cy:p[1],r:3,fill:color});
+            text(arm==='a'?416:455,19,arm.toUpperCase(),'start',color);
+        }
+        if (!rows[0].cells[col].exposed) text(269,104,'Hors fenêtre pour cette colonne');
+    }
+
+    function renderCross() {
+        const arm = $v('cross-arm').value, grid = $v('cross-grid');
+        const { profiles, rows, s } = cross;
+        grid.replaceChildren();
+        const head = grid.createTHead().insertRow();
+        const th = (row, label, scope) => {
+            const cell = document.createElement('th');
+            cell.textContent = label; cell.scope = scope; row.append(cell); return cell;
+        };
+        th(head, 'Historique avant N', 'col');
+        for (const profile of profiles) th(head, profile.name, 'col').title = profile.sequence.map(x=>fmt.format(x)).join(' → ') + ' mois';
+        const body = grid.createTBody();
+        for (const [ri, entry] of rows.entries()) {
+            const row = body.insertRow();
+            th(row, entry.depth + ' cycles', 'row');
+            for (const [ci, cell] of entry.cells.entries()) {
+                const button = document.createElement('button');
+                const rate = cell[arm] / s.draws;
+                const band = !cell.exposed ? outside : !rate ? crossBands[0] : crossBands.slice(1).find(bin => rate < bin[0]);
+                button.type = 'button'; button.className = 'cross-tile';
+                button.style.background = band[1]; button.style.color = band[3];
+                button.textContent = cell.exposed ? crossPc.format(rate) : 'Hors fenêtre';
+                button.setAttribute('aria-label', entry.depth + ' cycles, ' + profiles[ci].name + ', ' + button.textContent);
+                button.dataset.row = ri; button.dataset.col = ci;
+                button.setAttribute('aria-pressed', String(crossPick.row===ri && crossPick.col===ci));
+                button.addEventListener('click', () => {
+                    crossPick = { row: ri, col: ci };
+                    for (const tile of grid.querySelectorAll('button')) tile.setAttribute('aria-pressed', String(tile === button));
+                    selectedCell(ri,ci); drawCrossProfile(ci);
+                });
+                row.insertCell().append(button);
+            }
+        }
+        selectedCell(crossPick.row,crossPick.col);
+        drawCrossProfile(crossPick.col);
+    }
+
+    $v('cross-run').addEventListener('click', () => {
+        if (crossJob) return;
+        let url;
+        try {
+            const same = $v('cross-kind').value === 'order';
+            if (same && (!choice || !result)) {
+                throw new RangeError('Lance d’abord le classement et sélectionne l’enchaînement à réordonner.');
+            }
+            const s = same ? result.s : settings().s;
+            const raw = $v('cross-depths').value.trim();
+            const list = raw ? raw.split(/[\s;]+/).map(x => /^\d+$/.test(x) ? Number(x) : NaN) : [];
+            const { depths, recent } = v.historyDepths(s, list);
+            const profiles = v.profiles(s, same ? choice.sequence : null);
+            if (depths.length * profiles.length * s.draws * s.points > 80000000) {
+                throw new RangeError('Carte trop volumineuse : réduis les profondeurs, les points ou les tirages par case.');
+            }
+            const code = [createCMC,createVariability,bindVariabilityWorker].map(fn => fn.toString()).join('\n')
+                + '\nbindVariabilityWorker(self, createCMC());';
+            url = URL.createObjectURL(new Blob([code], { type:'text/javascript' }));
+            const worker = new Worker(url);
+            const job = crossJob = { s, profiles, depths, recent, rows:[], worker, url };
+            $v('cross-run').disabled = true; $v('cross-stop').disabled = false;
+            $v('cross-status').textContent = 'Comparaison de ' + depths.length + ' profondeur(s) et ' + profiles.length + ' enchaînement(s)…';
+            worker.onmessage = ({ data }) => {
+                if (crossJob !== job) return;
+                if (data.error) finishCross(data.error, false);
+                else if (data.complete) finishCross('', true);
+                else job.rows.push({ depth:data.depth, cells:data.row });
+            };
+            worker.onerror = () => { if (crossJob === job) finishCross('Calcul interrompu.', false); };
+            worker.postMessage({ depthStudy:true,s,profiles,depths });
+        } catch (error) {
+            if (crossJob) finishCross(error.message, false);
+            else { if (url) URL.revokeObjectURL(url); $v('cross-status').textContent = error.message; }
+        }
+    });
+    $v('cross-stop').addEventListener('click', () => finishCross('Arrêt demandé.', false));
+    $v('cross-arm').addEventListener('change', renderCross);
+    $v('cross-csv').addEventListener('click', () => {
+        if (!cross) return;
+        const { s, profiles, rows, recent } = cross;
+        const columns = ['profondeur_cycles','releve_initial','precedent','N','profil','sequence_mois','total_mois','seuil_vrai_mois','programmations_cycle_mois','tirages','expose','depassements_A','depassements_B','risque_A_pct','risque_B_pct','refus_A','refus_B','parametres_json'];
+        const esc = val => '"' + String(val).replaceAll('"','""') + '"';
+        const data = rows.flatMap(r=>r.cells.map((c,i)=>[r.depth,s.current-r.depth,s.current-recent,s.current,profiles[i].name,
+            c.sequence.join(' / '),c.total,c.threshold,c.controls.map(d=>'C'+d.cycle+':'+d.month).join(' / '),
+            s.draws,Number(c.exposed),c.a,c.b,c.exposed?100*c.a/s.draws:'',c.exposed?100*c.b/s.draws:'',c.ar,c.br,JSON.stringify(s)].map(esc).join(';')));
+        const url = URL.createObjectURL(new Blob(['\ufeff'+columns.join(';')+'\n'+data.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}));
+        const a = document.createElement('a'); a.href=url; a.download='CMC_historique_ordre.csv'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url),1000);
+    });
+
+    legend();
 
     updateForm();
 })();
