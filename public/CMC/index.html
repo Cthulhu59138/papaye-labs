@@ -672,6 +672,16 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           </div>
           <p class="hint">Bruit normal centré, indépendant d’une visite à l’autre. A utilise les pertes brutes, B ajoute 2u aux mêmes pertes.</p>
         </details>
+        <details class="spaced" id="var-wide-controls">
+          <summary>Explorer au-delà de 4 096 enchaînements</summary>
+          <label class="checkbox"><input type="checkbox" id="var-wide"> Exploration en deux passes</label>
+          <div class="triple spaced" id="var-wide-fields" hidden>
+            <label>Ordres au repérage<input id="var-wide-cap" inputmode="numeric" value="32768"></label>
+            <label>Tirages par ordre au repérage<input id="var-wide-pilot" inputmode="numeric" value="128"></label>
+            <label>Ordres à confirmer au maximum<input id="var-wide-confirm" inputmode="numeric" value="160"></label>
+          </div>
+          <p class="hint">La première passe varie le lot et l’ordre des durées. La seconde rejoue une sélection, dont les cas à risque et des cas près du seuil, avec des tirages distincts. Elle ne confirme pas tous les ordres testés.</p>
+        </details>
       </section>
       <p class="hint workload" id="var-workload"></p>
       <div class="var-actions">
@@ -725,6 +735,9 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
       <h2>Classement par risque simulé</h2>
       <p>Chaque taux est la part des tirages où la règle autorise une fin de cycle située après le seuil vrai, dans la fenêtre. Il ne mesure pas la probabilité que cet enchaînement se réalise.</p>
       <div class="var-tools">
+        <label id="var-stage-label" hidden>Résultats affichés
+          <select id="var-stage"><option value="confirm">Confirmation indépendante</option><option value="pilot">Repérage (tous les ordres)</option></select>
+        </label>
         <label>Classer par<select id="var-sort"><option value="a">Dépassements A</option><option value="b">Dépassements B</option></select></label>
         <label class="checkbox"><input id="var-same" type="checkbox"> Mêmes durées que la sélection, dans un autre ordre</label>
         <button type="button" class="button quiet" id="var-export">Exporter tous les résultats CSV</button>
@@ -3104,6 +3117,82 @@ function createVariability(engine) {
         return orders.map(order => prefix.concat(order));
     }
 
+    function wideOrders(p, seed) {
+        if (p.exhaustive || p.total < 32) return sequences(p, seed);
+        const initial = sequences({ ...p, total: Math.ceil(p.total / 2) }, seed);
+        const seen = new Map(initial.map(order => [order.join('/'), order]));
+        const { values, length, short, total } = p;
+        const prefix = Array(short).fill(12);
+        const lower = values.slice(0, Math.ceil(values.length / 2));
+        const upper = values.slice(Math.floor(values.length / 2));
+        let state = (seed ^ 0x855b11d1) >>> 0 || 1;
+        const pick = n => {
+            state ^= state << 13;
+            state ^= state >>> 17;
+            state ^= state << 5;
+            return (state >>> 0) % n;
+        };
+        const add = tail => {
+            if (seen.size < total) {
+                const order = prefix.concat(tail);
+                seen.set(order.join('/'), order);
+            }
+        };
+        for (let i = 0; i < total * 3 && seen.size < total; i++) {
+            // Cover different proportions of shorter/longer cycles rather than only sampling
+            // calendars concentrated around the mean; test inversions of each exact same lot.
+            const high = i % (length + 1);
+            const tail = Array.from({ length }, (_, rank) => {
+                const choices = rank < high ? upper : lower;
+                return choices[pick(choices.length)];
+            });
+            for (let j = tail.length - 1; j > 0; j--) {
+                const k = pick(j + 1);
+                [tail[j], tail[k]] = [tail[k], tail[j]];
+            }
+            add(tail);
+            add(tail.slice().reverse());
+            if (i % 3 === 0) add(tail.slice(1).concat(tail[0]));
+        }
+        // The small-domain fallback guarantees the requested number of unique orders.
+        if (seen.size < total) for (const order of sequences(p, seed)) add(order.slice(short));
+        return [...seen.values()];
+    }
+
+    function chooseConfirm(rows, limit) {
+        if (rows.length <= limit) return rows.map((row, i) => row.exposed ? i : -1).filter(i => i >= 0);
+        const exposed = rows.flatMap((row, i) => row.exposed ? [i] : []);
+        const target = Math.min(limit, exposed.length);
+        const countHot = Math.floor(target * .75);
+        const ranks = ['a', 'b'].map(arm => exposed.filter(i => rows[i][arm] > 0)
+            .sort((i, j) => rows[j][arm] - rows[i][arm] || i - j));
+        const chosen = new Set(), signature = new Set();
+        for (const varied of [true, false]) {
+            for (let i = 0; i < Math.max(ranks[0].length, ranks[1].length) && chosen.size < countHot; i++) {
+                for (const list of ranks) {
+                    const j = list[i];
+                    if (j === undefined || chosen.size >= countHot) continue;
+                    const row = rows[j];
+                    const key = row.controls.map(c => c.month).join('/') + '/' + row.gap;
+                    if (varied && signature.has(key)) continue;
+                    chosen.add(j); signature.add(key);
+                }
+            }
+        }
+        // Retest some near-threshold calendars even if no pilot event was observed,
+        // and keep a spread of observation horizons to avoid chasing only winner noise.
+        const near = exposed.slice().sort((i, j) => rows[i].gap - rows[j].gap || i - j);
+        const spread = exposed.slice().sort((i, j) => rows[i].total - rows[j].total || i - j);
+        const budget = target - chosen.size;
+        for (let i = 0; i < budget && chosen.size < target; i++) chosen.add(spread[Math.floor(i * spread.length / Math.max(1, budget))]);
+        // Ensure priority near the threshold even if the dispersed ranks all differed.
+        const nearQuota = Math.max(1, Math.floor(budget / 2));
+        const kept = [...chosen].slice(0, target - Math.min(nearQuota, budget));
+        chosen.clear(); kept.forEach(i => chosen.add(i));
+        for (const i of near) { if (chosen.size >= target) break; chosen.add(i); }
+        return [...chosen];
+    }
+
     function calendarFor(s, sequence) {
         const historyDuration = s.kind === 'long' ? s.nominal : 12;
         const lastShort = s.kind === 'long' ? 0 : s.kind === 'short' ? Infinity : s.current + s.delay;
@@ -3130,17 +3219,32 @@ function createVariability(engine) {
         return { config, cal: engine.calendar(config), previous, initial };
     }
 
-    function compare(s, sequence) {
+    function compare(s, sequence, offset = 0, cache = null) {
         const { cal, config, previous } = calendarFor(s, sequence);
-        const { out, exposed } = engine.batch(config, cal, Uint32Array.of(0), 0, s.draws);
         const truth = engine.cell(config, cal, s.rate, s.margin);
+        // For this fixed-rank window, the engine stops before measuring at the first
+        // accepted cycle end after the true threshold. Exact real dates beyond the
+        // last safe rank cannot change the event counts; still compute each calendar.
+        // Cache is scoped to one setting tuple and one draw range within a pass.
+        let key = null;
+        if (cache && truth.exposed) {
+            let lastSafe = 0;
+            while (cal.actual[lastSafe + 1] <= truth.safeTime) lastSafe++;
+            key = cal.actual.slice(0, lastSafe + 1).join('/');
+        }
+        let out = key === null ? null : cache.get(key);
+        if (!out) {
+            ({ out } = engine.batch(config, cal, Uint32Array.of(0), offset, s.draws));
+            if (key !== null) cache.set(key, out);
+        }
         const controls = [];
         for (let rank = cal.targets[0]; rank <= s.horizon; rank = cal.targets[rank]) {
             controls.push({ cycle: s.current + rank, month: precision(cal.actual[rank]) });
         }
         return {
             sequence, key: sequence.slice().sort((a, b) => a - b).join('/'), total: precision(truth.limit),
-            exposed: Boolean(exposed[0]), threshold: precision(truth.trueTime), controls, previous,
+            exposed: truth.exposed, threshold: precision(truth.trueTime), controls, previous,
+            gap: truth.firstPast - truth.trueTime,
             a: out[0], b: out[engine.METRICS], ar: out[1], br: out[engine.METRICS + 1],
         };
     }
@@ -3211,7 +3315,7 @@ function createVariability(engine) {
         const h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
         return [k ? Math.max(0, c - h) : 0, k < n ? Math.min(1, c + h) : 1];
     }
-    return { levels, plan, sequences, calendarFor, compare, wilson, historyDepths, profiles };
+    return { levels, plan, sequences, calendarFor, compare, wilson, historyDepths, profiles, wideOrders, chooseConfirm };
 }
 
 function bindVariabilityWorker(scope, engine) {
@@ -3224,6 +3328,32 @@ function bindVariabilityWorker(scope, engine) {
                     const row = profiles.map(p => v.compare({ ...s, depth }, p.sequence));
                     scope.postMessage({ depth, row });
                 }
+                scope.postMessage({ complete: true });
+                return;
+            }
+            if (settings.sweep) {
+                const { pilot, confirm } = settings.sweep;
+                const orders = v.wideOrders(v.plan(settings), settings.seed);
+                const rows = [];
+                const flush = (batch, kind, done) => {
+                    if (batch.length) scope.postMessage({ [kind]: batch.splice(0), done });
+                };
+                const chunk = [], pilotCache = new Map(), confirmationCache = new Map();
+                for (let i = 0; i < orders.length; i++) {
+                    const row = v.compare({ ...settings, draws: pilot }, orders[i], 0, pilotCache);
+                    rows.push(row); chunk.push(row);
+                    if (chunk.length >= 32) flush(chunk, 'scanned', i + 1);
+                }
+                flush(chunk, 'scanned', rows.length);
+                const indices = v.chooseConfirm(rows, confirm);
+                scope.postMessage({ confirming: indices.length });
+                for (let j = 0; j < indices.length; j++) {
+                    const index = indices[j];
+                    const row = v.compare(settings, orders[index], pilot, confirmationCache);
+                    chunk.push({ index, row });
+                    if (chunk.length >= 8) flush(chunk, 'confirmed', j + 1);
+                }
+                flush(chunk, 'confirmed', indices.length);
                 scope.postMessage({ complete: true });
                 return;
             }
@@ -3302,23 +3432,33 @@ function bindVariabilityWorker(scope, engine) {
             rate: read('rate', .001, 5, false), margin: read('margin', .001, 30, false),
             points: read('points', 1, 32), draws: read('draws', 1, 50000),
             u: read('u', 0, 5, false), sigma: read('sigma', 0, 5, false),
-            correlation: read('correlation', 0, 1, false), seed: read('seed', 0, 4294967295), cap: read('cap', 32, 4096),
+            correlation: read('correlation', 0, 1, false), seed: read('seed', 0, 4294967295), cap: $v('wide').checked ? read('wide-cap', 1, 200000) : read('cap', 32, 4096),
         };
+        if ($v('wide').checked) {
+            s.sweep = { pilot: read('wide-pilot', 16, 512), confirm: read('wide-confirm', 1, 1024) };
+        }
         return { s, plan: v.plan(s) };
     }
+
+    const effortFor = (s, plan) => s.sweep
+        ? plan.total * s.sweep.pilot + Math.min(plan.total, s.sweep.confirm) * s.draws
+        : plan.total * s.draws;
 
     function updateForm() {
         const kind = $v('kind').value;
         $v('longs').hidden = $v('period-long-label').hidden = kind === 'short';
         $v('period-short-label').hidden = kind === 'long';
         $v('delay-label').hidden = $v('rule-label').hidden = kind !== 'transition';
+        $v('wide-fields').hidden = !$v('wide').checked;
+        $v('cap').disabled = $v('wide').checked;
         try {
             const { s, plan } = settings();
             const scope = plan.exhaustive
                 ? count.format(plan.total) + (plan.total === 1 ? ' enchaînement' : ' enchaînements · exhaustif sur la grille')
                 : count.format(plan.total) + ' sur ' + count.format(plan.possible) + ' enchaînements · exploration partielle';
-            const effort = plan.total * s.draws;
-            $v('workload').textContent = scope + ' · ' + count.format(effort) + ' histoires appariées'
+            const effort = effortFor(s, plan);
+            $v('workload').textContent = scope + ' · ' + (s.sweep ? 'jusqu’à ' : '') + count.format(effort) + ' histoires appariées'
+                + (s.sweep ? ' en deux passes' : '')
                 + (effort * s.points > 12000000 ? ' · calcul long' : '')
                 + (plan.length && (s.nominal < s.min || s.nominal > s.max)
                     ? ' · Attention : le nominal de ' + fmt.format(s.nominal) + ' mois est hors de la plage réelle ('
@@ -3354,16 +3494,23 @@ function bindVariabilityWorker(scope, engine) {
         page = 0;
         choice = filterKey = null;
         $v('same').checked = false;
+        const confirmed = job.rows.filter(row => row.confirm).length;
+        $v('stage-label').hidden = !job.s.sweep;
+        $v('stage').options[0].disabled = !confirmed;
+        $v('stage').value = confirmed ? 'confirm' : 'pilot';
         $v('result').hidden = $v('snapshot').hidden = false;
         const { s, plan, rows } = result;
         const label = { short: 'Courts purs', long: 'Longs purs', transition: 'Bascule après ' + s.delay + ' courts' };
         const long = plan.length ? ' · Long nominal ' + fmt.format(s.nominal) + ' mois · Durées testées : ' + plan.values.map(x => fmt.format(x)).join(' / ') + ' mois' : '';
         $v('snapshot').textContent = label[s.kind] + ' · N = C' + s.current + ' · ' + s.horizon + ' cycles après N'
             + long + ' · ' + fmt.format(s.rate) + ' mm/an · Marge ' + fmt.format(s.margin) + ' mm · ' + s.points + ' point(s) · '
-            + count.format(s.draws) + ' tirages par enchaînement';
-        const scope = count.format(rows.length) + ' calculés sur ' + count.format(plan.possible) + ' possibles';
-        status((complete && plan.exhaustive ? 'Grille exhaustive : ' : 'Exploration partielle : ') + scope + '.'
-            + (error ? ' ' + error : '') + (stale ? ' Réglages modifiés depuis le lancement.' : ''));
+            + (s.sweep ? count.format(s.sweep.pilot) + ' tirages au repérage · ' + count.format(s.draws) + ' à la confirmation'
+                : count.format(s.draws) + ' tirages par enchaînement');
+        const scope = count.format(rows.length) + ' ordres sur ' + count.format(plan.possible) + ' possibles';
+        const progress = s.sweep ? 'Repérage : ' + scope + '. Confirmation indépendante : ' + count.format(confirmed)
+            + ' ordre(s). ' + (complete ? '' : 'Calcul arrêté. ') : (complete && plan.exhaustive
+                ? 'Grille exhaustive : ' : 'Exploration partielle : ') + scope + '. ';
+        status(progress + (error ? error + ' ' : '') + (stale ? 'Réglages modifiés depuis le lancement.' : ''));
         render();
     }
 
@@ -3374,7 +3521,7 @@ function bindVariabilityWorker(scope, engine) {
         let url;
         try {
             const { s, plan } = settings();
-            if (plan.total * s.draws * s.points > 80000000) {
+            if (effortFor(s, plan) * s.points > 80000000) {
                 throw new RangeError('Calcul trop volumineux : réduis les tirages, les points ou le nombre maximal d’enchaînements.');
             }
             const code = [createCMC, createVariability, bindVariabilityWorker].map(fn => fn.toString()).join('\n')
@@ -3393,7 +3540,19 @@ function bindVariabilityWorker(scope, engine) {
                 if (job !== running) return;
                 if (data.error) stop(false, data.error);
                 else if (data.complete) stop(true);
-                else {
+                else if (data.scanned) {
+                    job.rows.push(...data.scanned);
+                    $v('progress').value = data.done;
+                    status('Repérage : ' + count.format(data.done) + ' / ' + count.format(plan.total) + ' ordres.');
+                } else if (data.confirming !== undefined) {
+                    job.confirmTarget = data.confirming;
+                    $v('progress').max = plan.total + job.confirmTarget;
+                    status('Confirmation indépendante : ' + count.format(job.confirmTarget) + ' ordre(s).');
+                } else if (data.confirmed) {
+                    for (const { index, row } of data.confirmed) job.rows[index].confirm = row;
+                    $v('progress').value = plan.total + data.done;
+                    status('Confirmation indépendante : ' + count.format(data.done) + ' / ' + count.format(job.confirmTarget) + ' ordres.');
+                } else {
                     job.rows.push(data.row);
                     $v('progress').value = data.done;
                 }
@@ -3420,15 +3579,21 @@ function bindVariabilityWorker(scope, engine) {
         renderDetail(row);
     }
 
+    const showConfirmation = () => result.s.sweep && $v('stage').value === 'confirm';
+    const displayedRow = row => showConfirmation() ? row.confirm : row;
+    const displayedDraws = () => result.s.sweep && !showConfirmation() ? result.s.sweep.pilot : result.s.draws;
+
     function render() {
         const { rows, s } = result;
         const arm = $v('sort').value;
-        const ranked = rows.filter(row => filterKey === null || row.key === filterKey)
-            .sort((a,b) => Number(b.exposed) - Number(a.exposed) || b[arm] - a[arm] || a.total - b.total);
+        const ranked = rows.filter(row => displayedRow(row) && (filterKey === null || row.key === filterKey))
+            .sort((a,b) => Number(b.exposed) - Number(a.exposed) || displayedRow(b)[arm] - displayedRow(a)[arm] || a.total - b.total);
         const pages = Math.ceil(ranked.length / pageSize);
         page = Math.min(page, pages - 1);
         $v('table-caption').textContent = count.format(ranked.length) + ' enchaînement(s)'
-            + (filterKey !== null ? ' avec le même lot de durées ; seul l’ordre varie.' : '. Sélectionne une ligne pour voir son calendrier.');
+            + (filterKey !== null ? ' avec le même lot de durées ; seul l’ordre varie.' : '. Sélectionne une ligne pour voir son calendrier.')
+            + (s.sweep ? (showConfirmation() ? ' Taux estimés sur les tirages de confirmation uniquement.'
+                : ' Résultats de repérage, à ne pas lire comme une confirmation.') : '');
         $v('page').textContent = 'Page ' + (page + 1) + ' / ' + pages;
         $v('back').disabled = page === 0;
         $v('next').disabled = page >= pages - 1;
@@ -3439,7 +3604,7 @@ function bindVariabilityWorker(scope, engine) {
             btn.type = 'button'; btn.className = 'var-row'; btn.textContent = orderLabel(row); btn.value = result.rows.indexOf(row);
             btn.addEventListener('click', () => rowSelect(row));
             td.append(btn);
-            for (const val of [fmt.format(row.total) + ' m', risk(row, 'a', s.draws), risk(row, 'b', s.draws)]) {
+            for (const val of [fmt.format(row.total) + ' m', risk(displayedRow(row), 'a', displayedDraws()), risk(displayedRow(row), 'b', displayedDraws())]) {
                 tr.insertCell().textContent = val;
             }
             return tr;
@@ -3449,6 +3614,8 @@ function bindVariabilityWorker(scope, engine) {
 
     function renderDetail(row) {
         const { s, plan } = result;
+        const n = displayedDraws();
+        row = displayedRow(row);
         $v('detail').hidden = false;
         $v('sequence').textContent = orderLabel(row) + ' mois · N−1 = C' + row.previous;
         $v('end').textContent = fmt.format(row.total) + ' mois';
@@ -3472,21 +3639,40 @@ function bindVariabilityWorker(scope, engine) {
         $v('timeline').replaceChildren(...segments, ...markers);
         $v('dates').textContent = 'Seuil vrai à ' + fmt.format(row.threshold) + ' mois après N. '
             + (row.controls.length ? 'Contrôles programmés dans la fenêtre : ' + row.controls.map(c => 'C' + c.cycle + ' à ' + fmt.format(c.month) + ' mois').join(' ; ') : 'Aucun contrôle programmé dans la fenêtre') + '.';
-        const interval = arm => v.wilson(row[arm], s.draws).map(x => pc.format(x)).join(' à ');
+        const interval = arm => v.wilson(row[arm], n).map(x => pc.format(x)).join(' à ');
         $v('decision').textContent = (row.exposed
-            ? 'Dépassements : A ' + row.a + '/' + s.draws + ' (IC 95 % : ' + interval('a') + '), B '
-                + row.b + '/' + s.draws + ' (IC 95 % : ' + interval('b') + ').'
+            ? 'Dépassements : A ' + row.a + '/' + n + ' (IC 95 % : ' + interval('a') + '), B '
+                + row.b + '/' + n + ' (IC 95 % : ' + interval('b') + ').'
             : 'Hors fenêtre : aucune fin de cycle au-delà du seuil vrai.') + ' Refus dans la fenêtre : A '
-            + percent(row.ar, s.draws) + ' ; B ' + percent(row.br, s.draws) + '.';
+            + percent(row.ar, n) + ' ; B ' + percent(row.br, n) + '.';
     }
 
     $v('same').addEventListener('change', () => { filterKey = $v('same').checked ? choice.key : null; page = 0; render(); });
     $v('sort').addEventListener('change', () => { page = 0; render(); });
+    $v('stage').addEventListener('change', () => {
+        choice = filterKey = null; page = 0; $v('same').checked = false; render();
+    });
     $v('back').addEventListener('click', () => { page--; render(); });
     $v('next').addEventListener('click', () => { page++; render(); });
     $v('export').addEventListener('click', () => {
         if (!result) return;
         const { s, plan, rows } = result;
+        if (s.sweep) {
+            const columns = ['sequence_mois','total_mois','seuil_vrai_mois','expose','controles_programmes_cycle_mois',
+                'tirages_reperage','depassements_A_reperage','depassements_B_reperage','refus_A_reperage','refus_B_reperage',
+                'tirages_confirmation','depassements_A_confirmation','depassements_B_confirmation','refus_A_confirmation','refus_B_confirmation',
+                'risque_A_confirmation_pct','risque_B_confirmation_pct','possibles','ordres_reperes','parametres_json'];
+            const esc = val => '"' + String(val ?? '').replaceAll('"','""') + '"';
+            const lines = rows.map(r => [r.sequence.join(' / '), r.total, r.threshold, Number(r.exposed),
+                r.controls.map(c => 'C' + c.cycle + ':' + c.month).join(' / '), s.sweep.pilot, r.a, r.b, r.ar, r.br,
+                r.confirm ? s.draws : '', r.confirm?.a, r.confirm?.b, r.confirm?.ar, r.confirm?.br,
+                r.confirm && r.exposed ? 100 * r.confirm.a / s.draws : '', r.confirm && r.exposed ? 100 * r.confirm.b / s.draws : '',
+                plan.possible, rows.length, JSON.stringify(s)].map(esc).join(';'));
+            const url = URL.createObjectURL(new Blob(['\ufeff' + columns.join(';') + '\n' + lines.join('\n') + '\n'], {type:'text/csv;charset=utf-8'}));
+            const a = document.createElement('a'); a.href=url; a.download='CMC_exploration_en_deux_passes.csv'; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            return;
+        }
         const params = ['kind','horizon','delay','min','max','step','nominal','current','shortPeriod','longPeriod','rule','specials','rate','margin','points','u','sigma','correlation','draws','seed','cap'];
         const columns = ['sequence_mois','total_mois','seuil_vrai_mois','expose','controles_programmes_cycle_mois','depassements_A','depassements_B','refus_A','refus_B',
             'risque_A_pct','risque_B_pct','possibles','calcules','exhaustif', ...params];
