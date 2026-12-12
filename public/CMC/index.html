@@ -253,8 +253,9 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .vb-stepper .button { min-height:2.75rem; min-width:2.75rem; font-size:1.15rem; }
 .vb-stepper output { min-width:5.2rem; text-align:center; }
 #vb-form details { max-width:54rem; }
-#vb-mm-panel .var-tools label { min-width:0; max-width:100%; }
-#vb-mm-panel .vb-map { max-width:46rem; }
+#vb-mm-controls { margin:.65rem 0 .25rem; align-items:end; }
+#vb-mm-controls label { flex:0 1 11rem; min-width:8rem; }
+#vb-mm-controls .button { margin-bottom:0; }
 #vb-mm-detail { min-height:2.8em; margin:.6rem 0 0; }
 </style>
 </head>
@@ -632,16 +633,15 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     <section class="var-card" id="vb-mm-panel" aria-labelledby="vb-mm-title">
       <h2 id="vb-mm-title">À combien de mm correspond le biais ?</h2>
       <p>Saisis la cinétique de ton cas. Le calcul conserve le calendrier, le bruit et le maillage choisis plus haut. La cinétique de référence des cartes en % ne change pas.</p>
-      <div class="var-tools">
-        <label>Cinétique vraie <small>mm/an</small><input id="vb-mm-rate" inputmode="decimal" value="0,30"></label>
-        <label>Carte à afficher <select id="vb-mm-arm">
-          <option value="0">A · passé en mois nominaux</option><option value="1">A · passé en mois réels</option>
-          <option value="2">B · passé en mois nominaux</option><option value="3">B · passé en mois réels</option>
-        </select></label>
+      <div class="vb-stepper" id="vb-mm-controls" role="group" aria-label="Réglage de la cinétique vraie">
+        <button type="button" class="button quiet" id="vb-mm-minus" aria-label="Réduire la cinétique de 0,05 mm par cycle nominal">−</button>
+        <label>Cinétique vraie <small>mm/an</small><input id="vb-mm-rate" inputmode="decimal" value="0,30" aria-describedby="vb-mm-step"></label>
+        <button type="button" class="button quiet" id="vb-mm-plus" aria-label="Augmenter la cinétique de 0,05 mm par cycle nominal">+</button>
       </div>
+      <p id="vb-mm-step" class="hint"></p>
       <p id="vb-mm-status" role="status"></p>
       <p id="vb-mm-legend" class="var-key"></p>
-      <div id="vb-mm-cards"></div>
+      <div id="vb-mm-cards" class="vb-cards"></div>
       <p id="vb-mm-detail" class="hint" aria-live="polite"></p>
     </section>
 </main>
@@ -3347,7 +3347,7 @@ function createProjectionBias(engine) {
         const mm = kind === 'mm';
         const detail = $(mm ? 'mm-detail' : 'detail');
         const panel = $(mm ? 'mm-cards' : 'cards');
-        panel.children[mm ? 0 : arm].append(detail);
+        panel.children[arm].append(detail);
         detail.textContent = labels[arm] + ' · Y = ' + r.y + ' cycles · ' +
             (col === 0 ? 'pente récente seule' : 'référence à ' + c.depth + ' cycles') +
             ' · passé récent ' + format(r.realRecent,3) + ' mois réels ; référence ' + format(c.realMonths,3) +
@@ -3360,7 +3360,7 @@ function createProjectionBias(engine) {
     function render(kind, result) {
         visible[kind] = result;
         const { s, rows } = result, mm = kind === 'mm', u = unit(kind);
-        const arms = mm ? [Number($('mm-arm').value)] : [0,1,2,3];
+        const arms = [0,1,2,3];
         const largest = Math.max(0, ...rows.flatMap(r => r.cells.flatMap(c => c ? c.arms.map(a => Math.abs(a[kind])) : [])));
         const max = mm ? Math.max(.1, Math.ceil(largest * 10) / 10) : Math.max(10, Math.ceil(largest / 10) * 10);
         const bg = n => (n >= 0 ? 'rgba(204,66,34,' : 'rgba(32,118,173,') + Math.min(1,Math.abs(n)/max)*.54 + ')';
@@ -3383,7 +3383,7 @@ function createProjectionBias(engine) {
                     '">' + val + '</button></td>';
             }).join('') + '</tr>').join('') + '</tbody></table></div></section>').join('');
         if (!mm) $('output').hidden = false;
-        status(kind, s.points + (s.points === 1 ? ' point' : ' points') + ' · ' + format(s.rate,3) + ' mm/an · ' +
+        status(kind, s.points + (s.points === 1 ? ' point' : ' points') + ' · ' + format(s.rate,6) + ' mm/an · ' +
             (s.sigma ? format(s.draws,0) + ' tirages appariés par case' : 'calcul sans bruit') + '.');
     }
     function cancel() {
@@ -3412,7 +3412,7 @@ function createProjectionBias(engine) {
             const saved = cache.get(key);
             if (saved) {
                 if (visible[kind] !== saved) render(kind,saved);
-                else status(kind,s.points + (s.points === 1 ? ' point' : ' points') + ' · ' + format(s.rate,3) + ' mm/an · ' +
+                else status(kind,s.points + (s.points === 1 ? ' point' : ' points') + ' · ' + format(s.rate,6) + ' mm/an · ' +
                     (s.sigma ? format(s.draws,0) + ' tirages appariés par case' : 'calcul sans bruit') + '.');
                 continue;
             }
@@ -3491,14 +3491,39 @@ function createProjectionBias(engine) {
     }
     $('form').addEventListener('input', () => {
         updateRegime();
+        updateRateButtons();
         clearTimeout(pending);
         cancel();
         status('pct','Paramètres modifiés. Relance le calcul pour actualiser les cartes.');
         status('mm','Paramètres communs modifiés : les résultats affichés ne sont pas encore actualisés.');
     });
     updateRegime();
-    $('mm-rate').addEventListener('input',() => schedule(280));
-    $('mm-arm').addEventListener('change',() => { if (visible.mm) render('mm',visible.mm); });
+    function rateStep(direction) {
+        const rate = number('mm-rate'), nominal = number('nominal');
+        if (nominal < 1 || nominal > 120 || !Number.isFinite(nominal) ||
+            rate < .001 || rate > 5 || !Number.isFinite(rate)) return null;
+        const next = Math.round((rate + direction * .05 * 12 / nominal) * 1e12) / 1e12;
+        return next >= .001 && next <= 5 ? next : null;
+    }
+    function updateRateButtons() {
+        const nominal = number('nominal');
+        $('mm-minus').disabled = rateStep(-1) === null;
+        $('mm-plus').disabled = rateStep(1) === null;
+        $('mm-step').textContent = Number.isFinite(nominal) && nominal >= 1 && nominal <= 120
+            ? 'Pas : 0,05 mm par cycle long nominal de ' + format(nominal,3) + ' mois, soit ' + format(.05 * 12 / nominal,6) + ' mm/an.'
+            : 'Renseigne la durée nominale du cycle long pour utiliser − et +.';
+    }
+    function changeRate(direction) {
+        const next = rateStep(direction);
+        if (next === null) return;
+        $('mm-rate').value = String(next).replace('.',',');
+        updateRateButtons();
+        schedule();
+    }
+    $('mm-rate').addEventListener('input',() => { updateRateButtons(); schedule(280); });
+    $('mm-minus').addEventListener('click',() => changeRate(-1));
+    $('mm-plus').addEventListener('click',() => changeRate(1));
+    updateRateButtons();
     $('stop').addEventListener('click', () => {
         clearTimeout(pending); cancel();
         for (const k of ['pct','mm']) status(k,'Calcul arrêté. Les cartes affichées sont celles du dernier calcul terminé.');
