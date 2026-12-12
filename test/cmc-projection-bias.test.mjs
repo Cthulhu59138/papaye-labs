@@ -127,10 +127,10 @@ test('kinetic and projection maps retain distinct denominators and deltas compar
     near(v.mapValue(c,s.rate,'kinetic',1),0);
     near(v.mapValue(c,s.rate,'projection',0),30);
     near(v.mapValue(c,s.rate,'projection',1),20);
-    near(v.mapValue(c,s.rate,'kinetic',4),-12.5);
-    near(v.mapValue(c,s.rate,'projection',4),-10);
-    near(v.mapValue(c,s.rate,'lossMm',4),-.2);
-    near(v.mapValue(c,s.rate,'lossMm',5),c.arms[2].loss-c.arms[3].loss);
+    near(v.mapValue(c,s.rate,'kinetic',4),12.5);
+    near(v.mapValue(c,s.rate,'projection',4),10);
+    near(v.mapValue(c,s.rate,'lossMm',4),.2);
+    near(v.mapValue(c,s.rate,'lossMm',5),c.arms[3].loss-c.arms[2].loss);
     const match = v.computeRow({...s,recent:16,older:16},4).cells[3];
     for (const m of ['kinetic','projection','lossMm']) {
         for (const a of [4,5]) near(v.mapValue(match,s.rate,m,a),0);

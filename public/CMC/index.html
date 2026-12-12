@@ -235,7 +235,13 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 .vb-scroll { overflow-x:auto; padding-bottom:.15rem; }
 .vb-map table { width:100%; min-width:max-content; border-spacing:2px; font-size:.75rem; text-align:center; }
 .vb-map th { padding:.23rem .28rem; white-space:nowrap; }
-.vb-map .vb-axis-y { min-width:6.25rem; white-space:normal; line-height:1.2; text-align:left; }
+.vb-chart { display:grid; grid-template-columns:1.45rem minmax(0,1fr); align-items:center; }
+.vb-chart .vb-axis-x { grid-column:2; margin:.15rem 0 .25rem; text-align:left; line-height:1.25; }
+.vb-chart .vb-axis-y { grid-column:1; grid-row:2; justify-self:center; writing-mode:vertical-rl; transform:rotate(180deg); }
+.vb-axis-x, .vb-axis-y { color:#284657; font-weight:700; font-size:.72rem; }
+.vb-scroll { grid-column:2; grid-row:2; }
+.vb-map th.vb-period { min-width:1.9rem; position:sticky; left:0; z-index:1; background:var(--paper); }
+.vb-key-item { display:inline-block; border-radius:.25rem; background:var(--key-bg); color:#162c39; padding:.12rem .38rem; }
 .vb-map-label { margin:.12rem 0 .45rem; color:var(--muted); font-size:.8rem; }
 .vb-delta-title { margin:1.15rem 0 .35rem; font-size:1rem; }
 .vb-map-caption { margin:0 0 .65rem; color:var(--muted); font-size:.8rem; }
@@ -3371,11 +3377,11 @@ function createProjectionBias(engine) {
                 : metric === 'lossMm' ? a.mm : a.pct;
         }
         const index = (arm-4)*2;
-        const diff = measured(cell.arms[index]) - measured(cell.arms[index+1]);
-        // Future projection length is the same in both arms: the difference
-        // in loss deficits in percent reverses the order of the estimates.
+        // The real-date arm is the reference, matching the sign of the maps
+        // versus truth: positive means estimating less loss than the reference.
+        const diff = measured(cell.arms[index+1]) - measured(cell.arms[index]);
         return metric === 'lossMm' ? diff : metric === 'kinetic' ? 100*diff/trueRate
-            : cell.arms[index+1].pct-cell.arms[index].pct;
+            : cell.arms[index].pct-cell.arms[index+1].pct;
     }
     return { validate, computeRow, resolveSequence, mapValue };
 }
@@ -3413,7 +3419,7 @@ function createProjectionBias(engine) {
     const study = createProjectionBias(CMC);
     const points = [1,2,4,8,16,32];
     const labels = ['A · passé en durées nominales', 'A · passé en dates réelles', 'B · passé en durées nominales', 'B · passé en dates réelles',
-        'Delta A · nominal − réel', 'Delta B · nominal − réel'];
+        'Delta A · réel − nominal', 'Delta B · réel − nominal'];
     const legacy = document.querySelector('main.workbench');
     const headerDownloads = document.querySelector('.exports');
     const ownTab = document.getElementById(scenarios ? 'scenario-mode':'var-mode');
@@ -3477,7 +3483,7 @@ function createProjectionBias(engine) {
             const kinetics = m === 'kinetic', v = kinetics ? 'rate' : 'loss', units = kinetics ? ' mm/an' : ' mm';
             detail.textContent = common + ' · ' + (kinetics ? 'Cinétique moyenne' : 'Perte projetée moyenne') +
                 ' : ' + format(a[v],5) + units + ' en nominal ; ' + format(b[v],5) + units + ' en réel. ' +
-                'Delta nominal − réel : ' + signed(a[v]-b[v],5) + units +
+                'Delta réel − nominal : ' + signed(b[v]-a[v],5) + units +
                 (mm ? '.' : ' (' + signed(study.mapValue(c,rate,m,arm),3) + ' % de ' +
                     (kinetics ? 'la cinétique réelle' : 'la perte réelle') + ').') + trace;
             return;
@@ -3501,14 +3507,20 @@ function createProjectionBias(engine) {
         const target = m === 'kinetic' ? 'cinétique' : 'perte';
         const scale = groups.map(limit), durationDelta = 'Écart entre durées nominales et dates réelles';
         const bg = (n,arm) => {
-            const delta = arm >= 4;
-            return ((delta ? n < 0 : n >= 0) ? 'rgba(204,66,34,' : 'rgba(32,118,173,') +
-                Math.min(1,Math.abs(n)/scale[Number(delta)])*.54 + ')';
+            const neutral = [246,248,249];
+            const extreme = n < 0 ? [86,151,213] : [235,107,99];
+            const value = Math.abs(n);
+            const intensity = value < (mm ? .0005 : .05) ? 0
+                : .28+.72*Math.sqrt(Math.min(1,value/scale[Number(arm >= 4)]));
+            return 'rgb(' + neutral.map((c,i) => Math.round(c + intensity * (extreme[i]-c))).join(',') + ')';
         };
+        const key = (arm,left,right) => '<span class="vb-key-item" style="--key-bg:' + bg(-scale[Number(arm >= 4)]*.35,arm) +
+            '">− ' + left + '</span> · <span class="vb-key-item" style="--key-bg:' + bg(scale[Number(arm >= 4)]*.35,arm) +
+            '">+ ' + right + '</span>';
         const legend = $(mm ? 'mm-legend' : 'legend');
-        legend.textContent = 'Réel − estimé : le rouge (+) signale une ' + target +
-            ' sous-estimée ; le bleu (−), une ' + target + ' surestimée. Échelle : ±' +
-            format(scale[0],3) + ' ' + u + '. Réc. = pente récente seule. Case grise : référence plus récente que N−1.';
+        legend.innerHTML = 'Réel − estimé : ' + key(0,'surestimation','sous-estimation') + ' de la ' + target +
+            '. Plus la couleur est intense, plus l’écart est grand (échelle ±' + format(scale[0],3) + ' ' + u +
+            '). Réc. = pente récente seule. Case grise : référence plus récente que N−1.';
         const detail = $(mm ? 'mm-detail' : 'detail');
         const panel = $(mm ? 'mm-cards' : 'cards');
         panel.after(detail);
@@ -3516,25 +3528,26 @@ function createProjectionBias(engine) {
         function table(arm) {
             const title = arm < 4 ? metricTitle(kind) : durationDelta;
             return '<section class="vb-map"><h3>' + labels[arm] + '</h3><p class="vb-map-label">' + title +
-                '</p><div class="vb-scroll" role="region" aria-label="Carte ' + labels[arm] +
-                '" tabindex="0"><table aria-label="' + title + '"><colgroup><col></colgroup><colgroup span="' + (s.depths.length+1) +
-                '"></colgroup><thead><tr><th class="vb-axis-y" scope="col" rowspan="2">Périodicité de contrôle</th>' +
-                '<th scope="colgroup" colspan="' + (s.depths.length+1) + '">Cycles depuis la visite de référence</th></tr><tr>' +
+                '</p><div class="vb-chart"><div class="vb-axis-x" aria-hidden="true">Cycles depuis la visite de référence</div>' +
+                '<div class="vb-axis-y" aria-hidden="true">Périodicité de contrôle</div>' +
+                '<div class="vb-scroll" role="region" aria-label="Carte ' + labels[arm] +
+                '" tabindex="0"><table aria-label="' + title + '" aria-description="Colonnes : cycles depuis la visite de référence.">' +
+                '<thead><tr><th scope="col" class="vb-period" aria-label="Périodicité de contrôle en cycles"></th>' +
                 '<th scope="col" title="Pente récente seule">Réc.</th>' +
                 s.depths.map(d => '<th scope="col">' + d + '</th>').join('') + '</tr></thead><tbody>' +
-                rows.map((r,i) => '<tr><th scope="row">' + r.y + '</th>' + r.cells.map((c,j) => {
+                rows.map((r,i) => '<tr><th scope="row" class="vb-period">' + r.y + '</th>' + r.cells.map((c,j) => {
                     if (!c) return '<td>·</td>';
                     const n = value(c,arm), val = signed(n,mm ? 3 : 1) + ' ' + u;
                     return '<td><button class="vb-cell" type="button" style="--vb-bg:' + bg(n,arm) +
                         '" data-cell="' + [arm,i,j].join(',') + '" aria-label="Périodicité de contrôle ' + r.y +
                         ', ' + (j ? c.depth + ' cycles depuis la visite de référence' : 'pente récente seule') + ', ' + val +
                         '">' + val + '</button></td>';
-                }).join('') + '</tr>').join('') + '</tbody></table></div></section>';
+                }).join('') + '</tr>').join('') + '</tbody></table></div></div></section>';
         }
         panel.innerHTML = groups[0].map(table).join('') +
             '<section style="grid-column:1/-1"><h3 class="vb-delta-title">' + durationDelta +
-            '</h3><p class="vb-map-caption">Estimation en nominal − estimation en réel, à calendrier futur et tirages identiques. ' +
-            'Rouge (−) : le nominal donne une estimation plus basse. Bleu (+) : plus haute. ' +
+            '</h3><p class="vb-map-caption">Estimation en réel − estimation en nominal, à calendrier futur et tirages identiques. ' +
+            key(4,'nominal plus conservatif','nominal moins conservatif') + ', par rapport au calcul en dates réelles. ' +
             (mm ? '' : 'Le pourcentage rapporte le delta à la ' + target + ' réelle. ') +
             'Échelle du delta : ±' + format(scale[1],3) + ' ' + u + '.</p></section>' + groups[1].map(table).join('');
         if (!mm) $('output').hidden = false;
@@ -3707,7 +3720,7 @@ function createProjectionBias(engine) {
     });
     $('csv').addEventListener('click', () => {
         const headers = 'vue;periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres' +
-            (scenarios ? ';calendrier' : '') + ';cin_reelle_mm_an;deficit_cin_mm_an;deficit_cin_pct;delta_nominal_reel_mm_an;delta_nominal_reel_cin_pct;delta_nominal_reel_mm;delta_nominal_reel_perte_pct';
+            (scenarios ? ';calendrier' : '') + ';cin_reelle_mm_an;deficit_cin_mm_an;deficit_cin_pct;delta_reel_nominal_mm_an;delta_reel_nominal_cin_pct;delta_reel_nominal_mm;delta_reel_nominal_perte_pct';
         const data = Object.entries(visible).flatMap(([kind,result]) => {
             const quote = value => '"' + JSON.stringify(value).replaceAll('"','""') + '"';
             const settings = quote(result.s), rate = result.s.rate;
@@ -3719,8 +3732,8 @@ function createProjectionBias(engine) {
                 return [
                     ...c.arms.map((z,a) => [...base(a<2 ? 'A':'B',a%2 ? 'reel':'nominal'),
                         z.loss,z.rate,z.mm,z.pct,100*z.share,...tail,rate-z.rate,study.mapValue(c,rate,'kinetic',a),'','','',''].join(';')),
-                    ...[4,5].map(a => [...base(a===4 ? 'A':'B','delta_nominal_moins_reel'),'','','','','',...tail,'','',
-                        c.arms[2*(a-4)].rate-c.arms[2*(a-4)+1].rate,study.mapValue(c,rate,'kinetic',a),
+                    ...[4,5].map(a => [...base(a===4 ? 'A':'B','delta_reel_moins_nominal'),'','','','','',...tail,'','',
+                        c.arms[2*(a-4)+1].rate-c.arms[2*(a-4)].rate,study.mapValue(c,rate,'kinetic',a),
                         study.mapValue(c,rate,'lossMm',a),study.mapValue(c,rate,'projection',a)].join(';')),
                 ];
             }));
