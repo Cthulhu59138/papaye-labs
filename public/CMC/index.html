@@ -264,45 +264,23 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
           <h2>Scénario</h2>
           <label for="scenario">Calendrier des cycles</label>
           <select id="scenario">
-            <optgroup label="Calendriers S1 à S7">
-              <option value="s1">S1 · Court</option>
-              <option value="s2">S2 · Long</option>
-              <option value="s3">S3 · Transition C2</option>
-              <option value="s4">S4 · Transition C4</option>
-              <option value="s5">S5 · Transition C5</option>
-              <option value="s6">S6 · Transition C6</option>
-              <option value="s7">S7 · Transition C8</option>
+            <option value="s1">Cycles courts purs</option>
+            <optgroup label="Cycles longs purs">
+              <option value="s2">Cycles longs purs (durées variables)</option>
+              <option value="long16">Cycles longs purs (16 mois constants)</option>
+              <option value="long18">Cycles longs purs (18 mois constants)</option>
+              <option value="long20">Cycles longs purs (20 mois constants)</option>
             </optgroup>
-            <optgroup label="Passage relatif aux cycles longs">
+            <optgroup label="Bascule court → long à partir de N">
               <option value="relative2">Passage dans 2 cycles</option>
               <option value="relative3" selected>Passage dans 3 cycles</option>
               <option value="relative4">Passage dans 4 cycles</option>
             </optgroup>
-            <optgroup label="Calendriers précédents">
-            <option value="long20">20 mois réels constants</option>
-            <option value="long16">16 mois réels constants</option>
-            <option value="long18">18 mois réels constants</option>
-            <option value="mix18f">Bascule 18 mois · Achever</option>
-            <option value="mix18a">Bascule 18 mois · Appliquer</option>
-            <option value="mix20f">Bascule 20 mois · Achever</option>
-            <option value="mix20a">Bascule 20 mois · Appliquer</option>
-            </optgroup>
-            <option value="custom">Calendrier personnalisé</option>
           </select>
           <details id="scenario-preview" hidden>
             <summary>Durées des cycles C1 à C30</summary>
             <p class="hint" id="scenario-cycles"></p>
             <p class="hint">Au-delà de 30 cycles, le motif des cycles 21 à 30 se répète. Les projections utilisent 12 mois nominaux pour un cycle court et 16 pour un long.</p>
-          </details>
-          <details id="calendar-details">
-            <summary>Durées du calendrier</summary>
-            <p class="hint">Le calendrier commence à C1. Sépare les durées par des espaces. Les séquences répétées prennent le relais après la séquence de départ.</p>
-            <div class="field-stack">
-              <label>Durées réelles répétées (mois)<input id="real-pattern" type="text" value="20"></label>
-              <label>Durées nominales répétées (mois)<input id="nom-pattern" type="text" value="16"></label>
-              <label>Cycles réels initiaux (mois)<input id="real-prefix" type="text" placeholder="Facultatif"></label>
-              <label>Cycles nominaux initiaux (mois)<input id="nom-prefix" type="text" placeholder="Facultatif"></label>
-            </div>
           </details>
           <label for="window-type" class="spaced">Horizon d’observation</label>
           <div class="horizon-fields">
@@ -1247,14 +1225,6 @@ const RISK = {
     stops: [0, .025, .1, .25, .5, 1, 2.5, 5, 10],
     ticks: [0, .1, .5, 1, 2.5, 5, 10], unit: '%',
 };
-const LOSS = {
-    stops: [0, .5, 1, 2, 4, 8, 20, 40, 80],
-    ticks: [0, 1, 4, 8, 20, 40, 80], unit: 'ans',
-};
-const DELTA = {
-    stops: [-10, -5, -2, -.5, 0, .5, 2, 5, 10],
-    ticks: [-10, -5, -2, 0, 2, 5, 10], unit: 'ans', signed: true,
-};
 const DELTA_BANDS = {
     unit: 'ans',
     bands: [
@@ -1267,7 +1237,10 @@ const DELTA_BANDS = {
     ticks: [0, 1, 2, 3, 4],
 };
 
-const RISK_DELTA = { ...DELTA, unit: 'pts' };
+const RISK_DELTA = {
+    stops: [-10, -5, -2, -.5, 0, .5, 2, 5, 10],
+    ticks: [-10, -5, -2, 0, 2, 5, 10], unit: 'pts', signed: true,
+};
 const RECALC_RISK = { stops: [0, .01, .05, .2, .5, 1, 3, 10, 50], ticks: [0, .01, .05, .2, 1, 10, 50], unit: '%' };
 const RECALC_DELTA = { ...RECALC_RISK, unit: 'pts' };
 const METHOD_LABELS = {
@@ -1291,9 +1264,6 @@ const gradientRGB = Array.from({ length: LUT_SIZE }, (_, index) => {
     return paletteRGB[stop].map((value, channel) =>
         Math.round(value * (1 - fraction) + paletteRGB[next][channel] * fraction));
 });
-const calendars = [
-    'real-pattern', 'nom-pattern', 'real-prefix', 'nom-prefix',
-];
 const relativeScenarios = { relative2: 2, relative3: 3, relative4: 4 };
 const campaignPairs = [1, 2, 4, 6].flatMap(period => Array.from({ length: period }, (_, short) => [period, short]));
 
@@ -1402,16 +1372,8 @@ function meshFromForm(minMargin) {
 
 function calendarInputs(scenario, current) {
     if (relativeScenarios[scenario]) return CMC.relativeCalendar(current, relativeScenarios[scenario]);
-    const prefixReal = pattern('real-prefix', 'Cycles réels initiaux', true);
-    const prefixNominal = pattern('nom-prefix', 'Cycles nominaux initiaux', true);
-    if (prefixReal.length !== prefixNominal.length) throw new RangeError('Indique le même nombre de cycles initiaux réels et nominaux.');
-    const preset = CMC.PRESETS[scenario];
-    return {
-        label: preset?.label ?? 'Calendrier personnalisé',
-        real: pattern('real-pattern', 'Durées réelles'),
-        nominal: pattern('nom-pattern', 'Durées nominales'),
-        prefixReal, prefixNominal,
-    };
+    const { label, real, nominal, prefixReal, prefixNominal } = CMC.preset(scenario);
+    return { label, real, nominal, prefixReal, prefixNominal };
 }
 
 const visitLimits = { max: 30000, integer: true };
@@ -1557,32 +1519,14 @@ function updateWorkload() {
 }
 
 function selectedCalendar() {
-    const key = $('scenario').value;
-    const preset = CMC.PRESETS[key];
-    if (preset) {
-        const p = CMC.preset(key);
-        for (const [id, value] of Object.entries({
-            'real-pattern': p.real.join(' '), 'nom-pattern': p.nominal.join(' '),
-            'real-prefix': p.prefixReal.join(' '), 'nom-prefix': p.prefixNominal.join(' '),
-        })) $(id).value = value;
-        if (preset.short) $('transition-rule').value = preset.first === 4 ? 'finish' : 'apply';
-    } else if (key === 'custom') {
-        $('calendar-details').open = true;
-    }
-    updateCalendarPreview();
-    updateVisitSummary();
-}
-
-function updateCalendarPreview() {
-    const key = $('scenario').value;
-    const preset = CMC.PRESETS[key];
-    $('calendar-details').hidden = Boolean(relativeScenarios[key]);
+    const preset = CMC.PRESETS[$('scenario').value];
     $('scenario-preview').hidden = !preset?.prefixReal;
     if (preset?.prefixReal) {
         $('scenario-cycles').textContent = [0, 10, 20].map(start =>
             'C' + (start + 1) + '–C' + (start + 10) + ' · ' + preset.prefixReal.slice(start, start + 10).join(', ')
         ).join(' | ');
     }
+    updateVisitSummary();
 }
 
 function noiseSummary() {
@@ -1633,7 +1577,7 @@ function instantiateCharts() {
         const description = method ? METHOD_LABELS[method] + ', règle ' + (arm ? 'B' : 'A')
             : delta ? 'Écart d’années perdues entre B et A' : label + ', règle ' + (arm ? 'B' : 'A');
         canvas.setAttribute('aria-label', description + '. Utilise les flèches pour inspecter les cases.');
-        const scale = view === 'recalc' ? (method === 'extra' ? RECALC_DELTA : RECALC_RISK) : delta ? DELTA_BANDS : risk ? RISK : LOSS;
+        const scale = view === 'recalc' ? (method === 'extra' ? RECALC_DELTA : RECALC_RISK) : risk ? RISK : DELTA_BANDS;
         const chart = { arm, view, method, risk, delta, scale, article, canvas, context: canvas.getContext('2d'),
             selection: article.querySelector('.selection'), image: null };
         renderBar(article.querySelector('.colorbar'), scale);
@@ -1687,13 +1631,14 @@ function updateAnalysisIndicator() {
     const risk = $('analysis-indicator').value === 'risk';
     $('analysis-indicator-help').textContent = risk
         ? 'L’écart s’exprime en points de pourcentage. Une valeur positive indique plus de dépassements avec les cycles équivalents.'
-        : 'La perte est bornée à la fenêtre et moyennée sur tous les tirages, avec zéro en l’absence de refus. Un écart positif indique plus d’années perdues avec les cycles équivalents.';
+        : 'La perte est bornée à la fenêtre et moyennée sur tous les tirages, avec zéro en l’absence de refus. Un écart positif indique plus d’années perdues avec les cycles équivalents ; les écarts négatifs sont hors échelle.';
     for (const chart of charts.filter(chart => chart.view === 'analysis')) {
         chart.risk = risk;
-        chart.scale = chart.method === 'change' ? (risk ? RISK_DELTA : DELTA) : (risk ? RISK : LOSS);
+        chart.scale = risk ? (chart.method === 'change' ? RISK_DELTA : RISK) : DELTA_BANDS;
         renderBar(chart.article.querySelector('.colorbar'), chart.scale);
         chart.article.querySelector('.legend').innerHTML = risk
-            ? '<span><i style="background:' + GRAY + '"></i>Hors fenêtre</span>' : '';
+            ? '<span><i style="background:' + GRAY + '"></i>Hors fenêtre</span>'
+            : chart.method === 'change' ? '<span><i style="background:' + NEGATIVE_DELTA + '"></i>Écart négatif (hors échelle)</span>' : '';
     }
     if (viewMode === 'analysis') requestPaint();
 }
@@ -2788,6 +2733,12 @@ function exportPng() {
             : 'Années perdues par histoire, bornées à la fenêtre · Zéro en l’absence de refus';
         const [initial, previous] = CMC.equivalentHistory(state.config.nominalHistory);
         ctx.fillText(summary + ' · A pente brute · B +2u', 70, 1640);
+        if ($('analysis-indicator').value === 'loss') {
+            ctx.fillStyle = NEGATIVE_DELTA;
+            ctx.fillRect(1120, 1624, 17, 17);
+            ctx.fillStyle = '#4a6374';
+            ctx.fillText('Écart négatif (hors échelle)', 1147, 1640);
+        }
         ctx.fillText('Historique nominal à N · ' + labels.format(-initial) + ' depuis l’initiale · '
             + labels.format(-previous) + ' depuis le relevé précédent (cycles longs équivalents)', 70, 1666);
     } else {
@@ -2818,11 +2769,6 @@ noiseSummary();
 updateWorkload();
 form.addEventListener('submit', event => { event.preventDefault(); start(); });
 form.addEventListener('input', event => {
-    if (calendars.includes(event.target.id)) {
-        $('scenario').value = 'custom';
-        updateCalendarPreview();
-        updateVisitSummary();
-    }
     if (event.target.id === 'mesh-size') refreshMesh();
     if (event.target.id === 'sigma') noiseSummary();
     if (viewMode === 'recalc' && event.target.id === 'period') resizeRecalculationDelay();
