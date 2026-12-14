@@ -194,9 +194,41 @@ async function questionnaire(req, env) {
   return response(show(saved));
 }
 
+// Only one aggregate row. No individual visit records, times, or browser data.
+const visitCountersReady = new WeakSet();
+const recentVisitBurst = new WeakMap();
+const CYBER_VISITS = '/api/cyber/visits';
+async function cyberCounterReady(db) {
+  if (visitCountersReady.has(db)) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS cyber_visit_totals (
+    id INTEGER PRIMARY KEY CHECK(id=1),
+    total INTEGER NOT NULL CHECK(total>=0),
+    nfc INTEGER NOT NULL CHECK(nfc>=0 AND nfc<=total)
+  )`).run();
+  visitCountersReady.add(db);
+}
+async function recordCyberVisit(req,env,url) {
+  sameOrigin(req,env);
+  if (url.search || req.body || req.headers.has('authorization') || req.headers.has('cookie'))
+    throw new HttpError(400,'Ce compteur n’accepte aucun contenu ni identifiant.');
+  if (req.headers.get('sec-gpc')==='1' || req.headers.get('dnt')==='1')
+    return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
+  // Global burst guard, in memory only. Do not rate-limit by visitor address.
+  const second=now(), previous=recentVisitBurst.get(env.DB);
+  const hits=previous?.second===second ? previous.hits+1 : 1;
+  if(hits>24) throw new HttpError(429,'Trop d’ouvertures simultanées.');
+  recentVisitBurst.set(env.DB,{second,hits});
+  await cyberCounterReady(env.DB);
+  await env.DB.prepare(`INSERT INTO cyber_visit_totals (id,total,nfc) VALUES (1,1,?)
+    ON CONFLICT(id) DO UPDATE SET total=total+1,nfc=nfc+excluded.nfc`)
+    .bind(url.pathname.endsWith('/nfc') ? 1 : 0).run();
+  return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
+}
+
 export async function handlePortal(req,env,fetcher=fetch) {
-  const path=new URL(req.url).pathname;
+  const url=new URL(req.url), path=url.pathname;
   try {
+    if(req.method==='POST'&&(path===CYBER_VISITS||path===CYBER_VISITS+'/nfc'))return await recordCyberVisit(req,env,url);
     if(path==='/api/public/projects')return response({error:'Page introuvable.'},404);
     if(!path.startsWith('/api/'))return null;
     if(['/api/setup/check','/api/setup','/api/login'].includes(path)&&req.method==='POST'){
@@ -220,6 +252,10 @@ export async function handlePortal(req,env,fetcher=fetch) {
     const s=await session(req,env);
     if(path==='/api/me'&&req.method==='GET')return response({authenticated:!!s,login:s?.login||null,csrf:s?.csrf,configured:!!await env.DB.prepare("SELECT id FROM account WHERE id='owner'").first()});
     if(!s)throw new HttpError(401,'Connectez-vous à votre compte Papaye.');
+    if(path===CYBER_VISITS&&req.method==='GET'){
+      await cyberCounterReady(env.DB);
+      return response(await env.DB.prepare('SELECT total,nfc FROM cyber_visit_totals WHERE id=1').first() || {total:0,nfc:0});
+    }
     if(req.method!=='GET')authorizeWrite(req,env,s);
     if(path==='/api/logout'&&req.method==='POST'){await env.DB.prepare('DELETE FROM sessions WHERE hash=?').bind(s.hash).run();return response({ok:true});}
     if(path==='/api/password'&&req.method==='POST'){

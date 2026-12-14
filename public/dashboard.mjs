@@ -13,7 +13,7 @@ const activation = new URLSearchParams(location.hash.slice(1)).get('activation')
 if (activation) history.replaceState(null,'',location.pathname + location.search);
 const state = {
   apiBase:null, session:null, remember:false, authenticated:false, configured:true,
-  projects:[],tasks:[],view:'overview',selected:null,epoch:0,loading:false,
+  projects:[],tasks:[],cyberVisits:null,view:'overview',selected:null,epoch:0,loading:false,
   filters:{projects:{query:'',status:'',archived:false},tasks:{query:'',status:'open',projectId:''}},
   editor:null,pendingDraft:null,activation:activation || null,setupAllowed:false,loginError:'',expiryTimer:null,
 };
@@ -110,7 +110,7 @@ function purgePrivate({keepDraft=false}={}) {
   worksheet = null;
   sheetEdits.pause(!keepDraft);
   if (!keepDraft) forgetWorksheetView({removeMode:true});
-  state.epoch++;state.authenticated = false;state.projects=[];state.tasks=[];
+  state.epoch++;state.authenticated = false;state.projects=[];state.tasks=[];state.cyberVisits=null;
   clearTimeout(state.expiryTimer);clearToast();hideEditor();app.replaceChildren();
 }
 function lock(message='Ta session a expiré. Reconnecte-toi pour continuer.',{keepDraft=true}={}) {
@@ -202,6 +202,29 @@ function taskRow(task,{showProject=true,readonly=false}={}) {
   const due = dueLabel(task.dueDate);
   return `<li class="task-row${done ? ' done' : ''}"><button class="task-check" data-action="toggle-task" data-id="${e(task.id)}" aria-label="${e(done ? 'Rouvrir la tâche '+task.title : 'Terminer la tâche '+task.title)}" aria-pressed="${done}"${readonly ? ' disabled' : ''}>${done ? '✓' : '<span></span>'}</button><div class="task-main">${readonly ? `<strong class="task-title">${e(task.title)}</strong>` : `<button class="task-title" data-action="edit-task" data-id="${e(task.id)}">${e(task.title)}</button>`}<div class="task-caption">${showProject ? `<button class="inline-link" data-action="open-project" data-id="${e(task.projectId)}">${e(project?.name || 'Projet')}</button><span aria-hidden="true">·</span>` : ''}<span class="${due.overdue && !done ? 'overdue' : ''}">${e(due.label)}</span></div></div><span class="task-status">${e(task.status)}</span>${readonly ? '' : `<button class="icon-button" data-action="edit-task" data-id="${e(task.id)}" aria-label="Modifier ${e(task.title)}">···</button>`}</li>`;
 }
+function cyberVisitCard() {
+  const count=state.cyberVisits;
+  return `<section class="panel" style="margin-block:1rem" aria-labelledby="cyber-visits-title">
+    <div class="section-heading"><div><span class="small-tag">STATISTIQUES PRIVÉES</span><h2 id="cyber-visits-title">Journée cyber</h2></div></div>
+    <p id="cyber-visit-count" role="status">${!count ? 'Chargement du compteur…' : count.error ? 'Compteur temporairement indisponible.' :
+      `<strong>${countLabel(count.total,'ouverture')}</strong> au total, dont <strong>${count.nfc}</strong> via le lien NFC dédié.`}</p>
+    <p>Les ouvertures ne correspondent pas à des personnes uniques. <a href="/journee-cyber/#nfc" target="_blank" rel="noopener noreferrer">Lien à programmer sur la puce</a>.</p>
+  </section>`;
+}
+async function loadCyberVisits(epoch) {
+  let stats;
+  try {
+    stats=await api('/api/cyber/visits');
+    if(!Number.isSafeInteger(stats.total)||!Number.isSafeInteger(stats.nfc)||stats.nfc<0||stats.total<stats.nfc)throw new Error();
+  } catch {stats={error:true};}
+  if(epoch!==state.epoch||!state.authenticated)return;
+  state.cyberVisits=stats;
+  const output=app.querySelector('#cyber-visit-count');
+  if(output){
+    if(stats.error)output.textContent='Compteur temporairement indisponible.';
+    else output.innerHTML=`<strong>${countLabel(stats.total,'ouverture')}</strong> au total, dont <strong>${stats.nfc}</strong> via le lien NFC dédié.`;
+  }
+}
 function overview() {
   const projects = state.projects.filter(project => !project.archived);
   const tasks = activeTasks(state.projects,state.tasks);
@@ -211,7 +234,7 @@ function overview() {
   const coming = sortTasks(open).slice(0,6);
   const current = [...projects].sort((a,b) => Number(b.status === 'En cours')-Number(a.status === 'En cours') || b.updatedAt-a.updatedAt).slice(0,4);
   const deadlines = projects.filter(project => project.dueDate && project.status !== 'Terminé').sort((a,b) => a.dueDate.localeCompare(b.dueDate)).slice(0,4);
-  return heading('UNE VUE POUR AVANCER','Vue d’ensemble','Les prochaines étapes, et les projets qui comptent.',addButtons())+
+  return heading('UNE VUE POUR AVANCER','Vue d’ensemble','Les prochaines étapes, et les projets qui comptent.',addButtons())+cyberVisitCard()+
     `<section class="summary-grid" aria-label="Repères du tableau de bord"><button class="summary-card" data-view="projects"><span>Projets actifs</span><strong>${projects.length}<small>à retrouver ici</small></strong><span class="summary-arrow" aria-hidden="true">↗</span></button><button class="summary-card accent" data-action="due-tasks"><span>À faire aujourd’hui</span><strong>${due.length}<small>avec les tâches en retard</small></strong><span class="summary-arrow" aria-hidden="true">↗</span></button><button class="summary-card" data-view="tasks"><span>Tâches ouvertes</span><strong>${open.length}<small>une étape après l’autre</small></strong><span class="summary-arrow" aria-hidden="true">↗</span></button></section>
     <div class="overview-grid"><section class="panel priority-panel"><div class="section-heading"><div><span class="small-tag">PROCHAINES ÉTAPES</span><h2>À faire maintenant</h2></div><button class="button text small" data-view="tasks">Tout voir →</button></div>${coming.length ? `<ul class="task-list">${coming.map(task => taskRow(task)).join('')}</ul>` : empty('Le champ est libre',projects.length ? 'Ajoute une prochaine étape pour garder le fil de tes projets.' : 'Commence par créer ton premier projet.','new-project',projects.length ? 'Créer un projet' : 'Ajouter un projet')}</section><section class="panel deadlines-panel"><div class="section-heading"><div><span class="small-tag">DANS LE CALENDRIER</span><h2>Échéances des projets</h2></div></div>${deadlines.length ? `<ul class="deadline-list">${deadlines.map(project => `<li><span class="calendar-tile" aria-hidden="true">${e(project.dueDate.slice(8))}<small>${e(new Intl.DateTimeFormat('fr-FR',{month:'short',timeZone:'Europe/Paris'}).format(new Date(project.dueDate+'T12:00:00Z')))}</small></span><div><button class="inline-link strong" data-action="open-project" data-id="${e(project.id)}">${e(project.name)}</button><small class="${project.dueDate < today ? 'overdue' : ''}">${e(dueLabel(project.dueDate).label)}</small></div></li>`).join('')}</ul>` : '<p class="quiet-empty">Aucune échéance pour le moment.<br>Ajoute une date lorsqu’un projet en a besoin.</p>'}</section></div>
     <section class="projects-section"><div class="section-heading"><div><span class="small-tag">TES TERRAINS DE JEU</span><h2>Les projets à portée de main</h2></div><button class="button text small" data-view="projects">Tous les projets →</button></div>${current.length ? `<div class="project-grid overview-projects">${current.map(project => projectCard(project,true)).join('')}</div>` : empty('Ton premier projet commence ici','Un nom, une idée, une prochaine étape. Tu pourras compléter le reste ensuite.','new-project','Créer mon premier projet')}</section>`;
@@ -429,7 +452,7 @@ async function validateSession({message=''}={}) {
       state.session={...candidate,login:me.login,csrf:me.csrf};
       if(!await loadData(epoch))return;
       sheetFilters=restoreWorksheetView(history.state?.worksheet,state.selected,me.login,new URL(location.href).searchParams.get('vue'));
-      state.authenticated=true;scheduleExpiry();renderPrivate();
+      state.authenticated=true;scheduleExpiry();renderPrivate();void loadCyberVisits(epoch);
     } catch(error) {
       if(epoch!==state.epoch)return;
       state.loginError=error.message;state.authenticated=false;renderLogin();
