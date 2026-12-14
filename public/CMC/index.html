@@ -594,8 +594,12 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 <main id="scenario-study" class="var-study" hidden>
     <section class="var-card" id="var-bias" aria-labelledby="var-bias-title">
       <h2 id="var-bias-title">Biais de projection : périodicité × historique</h2>
-      <p id="scenario-intro"><strong>N est le contrôle où l’on fait la projection.</strong> Dans le scénario extrême, on passe à N de cycles à durée minimale à des cycles à durée maximale. Dans le scénario à moyenne glissante, le motif se poursuit de part et d’autre de N. Dans les deux cas, la périodicité reste la même : <strong>Y cycles de N−1 à N, puis Y cycles jusqu’au prochain contrôle</strong>. C’est la durée réelle des cycles qui varie, pas leur nombre.</p>
-      <p><strong>Chaque colonne fait varier le recul de la visite de référence.</strong> À calendrier identique, on compare les pentes calculées avec les durées nominales du passé à celles calculées avec les dates réelles, pour A (pertes brutes) et B (pertes majorées de 2u). Après N, la projection reste en mois nominaux dans les deux cas : les durées réelles futures servent uniquement à mesurer le biais.</p>
+      <p id="scenario-intro"><strong>N est le contrôle où l’on fait la projection.</strong> Dans chaque ligne, la périodicité reste la même : Y cycles de N−1 à N, puis Y cycles jusqu’au prochain contrôle. Chaque colonne change le recul de la visite de référence. Sur un même calendrier, on compare les pentes calculées avec le passé en mois nominaux et en dates réelles, pour A (pertes brutes) et B (pertes majorées de 2u).</p>
+      <section id="scenario-construction" aria-label="Construction des scénarios">
+        <p><strong>Scénario extrême (Dark timeline).</strong> Par défaut, on enchaîne Y cycles de <strong>14 mois entre N−1 et N</strong>, puis Y cycles de <strong>20 mois après N</strong>. Avant N−1, les cycles font 16 mois par défaut. C’est volontairement pénalisant : un passé plus court que prévu peut faire sous-estimer la pente nominale, juste avant un futur plus long que prévu.</p>
+        <p><strong>Exemple avec un contrôle tous les 4 cycles :</strong> 56 mois réels entre N−1 et N, 64 mois supposés pour la projection, mais 80 mois réels jusqu’au prochain contrôle. Les 80 mois ne sont connus que de la simulation : ils servent à mesurer l’écart.</p>
+        <p><strong>Scénario à moyenne glissante.</strong> Chaque bloc de 3 cycles consécutifs totalise 48 mois, même à cheval sur N. Pour chaque case, CMC cherche le motif le plus pénalisant pour A, sans bruit et avec le passé nominal. Il compare ensuite les quatre calculs sur ce même motif.</p>
+      </section>
       <div class="vb-stepper" role="group" aria-label="Nombre de points du maillage">
         <span>Points de mesure</span>
         <button type="button" class="button quiet" id="vb-minus" aria-label="Moins de points" disabled>−</button>
