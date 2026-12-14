@@ -640,7 +640,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
       <section id="vb-output" hidden>
         <div class="var-tools">
           <label>Afficher en pourcentage
-            <select id="vb-metric"><option value="kinetic">Cinétique estimée / cinétique réelle</option><option value="projection">Perte projetée / perte réelle</option></select>
+            <select id="vb-metric"><option value="kinetic">Écart de cinétique (% du réel)</option><option value="projection">Écart de perte (% du réel)</option></select>
           </label>
           <button type="button" class="button quiet" id="vb-csv">Exporter les cartes (CSV)</button>
         </div>
@@ -3421,7 +3421,7 @@ function createProjectionBias(engine) {
     const study = createProjectionBias(CMC);
     const points = [1,2,4,8,16,32];
     const labels = ['A · passé en durées nominales', 'A · passé en dates réelles', 'B · passé en durées nominales', 'B · passé en dates réelles',
-        'Delta A · réel − nominal', 'Delta B · réel − nominal'];
+        'Delta A · nominal − réel', 'Delta B · nominal − réel'];
     const legacy = document.querySelector('main.workbench');
     const headerDownloads = document.querySelector('.exports');
     const ownTab = document.getElementById('scenario-mode');
@@ -3436,6 +3436,8 @@ function createProjectionBias(engine) {
     const status = (kind, message) => $(kind === 'pct' ? 'status' : 'mm-status').textContent = message;
     const unit = kind => kind === 'pct' ? '%' : 'mm';
     const metric = kind => kind === 'mm' ? 'lossMm' : $('metric').value;
+    // Keep the engine’s internal deficit convention; expose estimated minus reference.
+    const displayedGap = (cell, rate, metric, arm) => -study.mapValue(cell,rate,metric,arm);
     const metricTitle = kind => metric(kind) === 'kinetic'
         ? 'Écart entre la cinétique estimée et la cinétique réelle'
         : 'Écart entre la perte projetée et la perte réelle';
@@ -3482,23 +3484,23 @@ function createProjectionBias(engine) {
             const kinetics = m === 'kinetic', v = kinetics ? 'rate' : 'loss', units = kinetics ? ' mm/an' : ' mm';
             detail.textContent = common + ' · ' + (kinetics ? 'Cinétique moyenne' : 'Perte projetée moyenne') +
                 ' : ' + format(a[v],5) + units + ' en nominal ; ' + format(b[v],5) + units + ' en réel. ' +
-                'Delta réel − nominal : ' + signed(b[v]-a[v],5) + units +
-                (mm ? '.' : ' (' + signed(study.mapValue(c,rate,m,arm),3) + ' % de ' +
+                'Delta nominal − réel : ' + signed(a[v]-b[v],5) + units +
+                (mm ? '.' : ' (' + signed(displayedGap(c,rate,m,arm),3) + ' % de ' +
                     (kinetics ? 'la cinétique réelle' : 'la perte réelle') + ').') + trace;
             return;
         }
         detail.textContent = common + ' · Cinétique moyenne estimée : ' + format(z.rate,5) +
             ' mm/an, contre ' + format(rate,5) + ' mm/an en réalité. Écart de cinétique : ' +
-            signed(rate-z.rate,5) + ' mm/an (' + signed(study.mapValue(c,rate,'kinetic',arm),3) + ' %).' +
+            signed(z.rate-rate,5) + ' mm/an (' + signed(displayedGap(c,rate,'kinetic',arm),3) + ' %).' +
             ' Perte projetée : ' + format(z.loss,5) + ' mm contre ' + format(truth,5) + ' mm réels · écart moyen ' +
-            format(z.mm,5) + ' mm (' + format(z.pct,3) + ' %)' +
+            signed(-z.mm,5) + ' mm (' + signed(-z.pct,3) + ' %)' +
             (result.s.sigma ? ' · perte sous-estimée dans ' + format(100 * z.share,2) + ' % des tirages.' : '.') + trace;
     }
     function render(kind, result) {
         visible[kind] = result;
         const { s, rows } = result, mm = kind === 'mm', u = unit(kind), m = metric(kind);
         const groups = [[0,1,2,3],[4,5]];
-        const value = (c,arm) => study.mapValue(c,s.rate,m,arm);
+        const value = (c,arm) => displayedGap(c,s.rate,m,arm);
         const limit = arms => {
             const largest = Math.max(0, ...rows.flatMap(r => r.cells.flatMap(c => c ? arms.map(arm => Math.abs(value(c,arm))) : [])));
             return mm ? Math.max(.1, Math.ceil(largest * 10) / 10) : Math.max(10, Math.ceil(largest / 10) * 10);
@@ -3507,7 +3509,7 @@ function createProjectionBias(engine) {
         const scale = groups.map(limit), durationDelta = 'Écart entre durées nominales et dates réelles';
         const bg = (n,arm) => {
             const neutral = [246,248,249];
-            const extreme = n < 0 ? [86,151,213] : [235,107,99];
+            const extreme = n < 0 ? [235,107,99] : [86,151,213];
             const value = Math.abs(n);
             const intensity = value < (mm ? .0005 : .05) ? 0
                 : .28+.72*Math.sqrt(Math.min(1,value/scale[Number(arm >= 4)]));
@@ -3517,7 +3519,7 @@ function createProjectionBias(engine) {
             '">− ' + left + '</span> · <span class="vb-key-item" style="--key-bg:' + bg(scale[Number(arm >= 4)]*.35,arm) +
             '">+ ' + right + '</span>';
         const legend = $(mm ? 'mm-legend' : 'legend');
-        legend.innerHTML = 'Réel − estimé : ' + key(0,'surestimation','sous-estimation') + ' de la ' + target +
+        legend.innerHTML = 'Estimé − réel (' + target + ') : ' + key(0,'sous-estimation','surestimation (conservatif)') +
             '. Plus la couleur est intense, plus l’écart est grand (échelle ±' + format(scale[0],3) + ' ' + u +
             '). Réc. = pente récente seule. Case grise : référence plus récente que N−1.';
         const detail = $(mm ? 'mm-detail' : 'detail');
@@ -3545,8 +3547,8 @@ function createProjectionBias(engine) {
         }
         panel.innerHTML = groups[0].map(table).join('') +
             '<section style="grid-column:1/-1"><h3 class="vb-delta-title">' + durationDelta +
-            '</h3><p class="vb-map-caption">Estimation en réel − estimation en nominal, à calendrier futur et tirages identiques. ' +
-            key(4,'nominal plus conservatif','nominal moins conservatif') + ', par rapport au calcul en dates réelles. ' +
+            '</h3><p class="vb-map-caption">Estimation en nominal − estimation en dates réelles, à calendrier futur et tirages identiques. ' +
+            key(4,'nominal moins conservatif','nominal plus conservatif') + ', par rapport au calcul en dates réelles. ' +
             (mm ? '' : 'Le pourcentage rapporte le delta à la ' + target + ' réelle. ') +
             'Échelle du delta : ±' + format(scale[1],3) + ' ' + u + '.</p></section>' + groups[1].map(table).join('');
         if (!mm) $('output').hidden = false;
@@ -3717,8 +3719,8 @@ function createProjectionBias(engine) {
         if (visible.pct) render('pct',visible.pct);
     });
     $('csv').addEventListener('click', () => {
-        const headers = 'vue;periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres' +
-            ';calendrier;cin_reelle_mm_an;deficit_cin_mm_an;deficit_cin_pct;delta_reel_nominal_mm_an;delta_reel_nominal_cin_pct;delta_reel_nominal_mm;delta_reel_nominal_perte_pct';
+        const headers = 'vue;periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;ecart_estime_moins_reel_mm;ecart_estime_moins_reel_pct;frequence_sous_estimation_pct;points;parametres' +
+            ';calendrier;cin_reelle_mm_an;ecart_cin_estimee_moins_reelle_mm_an;ecart_cin_estimee_moins_reelle_pct;delta_nominal_moins_reel_mm_an;delta_nominal_moins_reel_cin_pct;delta_nominal_moins_reel_mm;delta_nominal_moins_reel_perte_pct';
         const data = Object.entries(visible).flatMap(([kind,result]) => {
             const quote = value => '"' + JSON.stringify(value).replaceAll('"','""') + '"';
             const settings = quote(result.s), rate = result.s.rate;
@@ -3729,10 +3731,10 @@ function createProjectionBias(engine) {
                 const tail = [result.s.points,settings,quote(c.sequence),rate];
                 return [
                     ...c.arms.map((z,a) => [...base(a<2 ? 'A':'B',a%2 ? 'reel':'nominal'),
-                        z.loss,z.rate,z.mm,z.pct,100*z.share,...tail,rate-z.rate,study.mapValue(c,rate,'kinetic',a),'','','',''].join(';')),
-                    ...[4,5].map(a => [...base(a===4 ? 'A':'B','delta_reel_moins_nominal'),'','','','','',...tail,'','',
-                        c.arms[2*(a-4)+1].rate-c.arms[2*(a-4)].rate,study.mapValue(c,rate,'kinetic',a),
-                        study.mapValue(c,rate,'lossMm',a),study.mapValue(c,rate,'projection',a)].join(';')),
+                        z.loss,z.rate,-z.mm,-z.pct,100*z.share,...tail,z.rate-rate,displayedGap(c,rate,'kinetic',a),'','','',''].join(';')),
+                    ...[4,5].map(a => [...base(a===4 ? 'A':'B','delta_nominal_moins_reel'),'','','','','',...tail,'','',
+                        c.arms[2*(a-4)].rate-c.arms[2*(a-4)+1].rate,displayedGap(c,rate,'kinetic',a),
+                        displayedGap(c,rate,'lossMm',a),displayedGap(c,rate,'projection',a)].join(';')),
                 ];
             }));
         });
