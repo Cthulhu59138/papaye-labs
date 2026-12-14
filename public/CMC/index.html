@@ -594,7 +594,8 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
 <main id="scenario-study" class="var-study" hidden>
     <section class="var-card" id="var-bias" aria-labelledby="var-bias-title">
       <h2 id="var-bias-title">Biais de projection : périodicité × historique</h2>
-      <p>Compare A (pertes brutes) et B (pertes majorées de 2u), avec le même bruit de mesure. Chaque calcul projette le futur en mois nominaux. La durée réelle future sert uniquement à évaluer l’écart.</p>
+      <p id="scenario-intro"><strong>N est le contrôle où l’on fait la projection.</strong> Dans le scénario extrême, on passe à N de cycles à durée minimale à des cycles à durée maximale. Dans le scénario à moyenne glissante, le motif se poursuit de part et d’autre de N. Dans les deux cas, la périodicité reste la même : <strong>Y cycles de N−1 à N, puis Y cycles jusqu’au prochain contrôle</strong>. C’est la durée réelle des cycles qui varie, pas leur nombre.</p>
+      <p><strong>Chaque colonne fait varier le recul de la visite de référence.</strong> À calendrier identique, on compare les pentes calculées avec les durées nominales du passé à celles calculées avec les dates réelles, pour A (pertes brutes) et B (pertes majorées de 2u). Après N, la projection reste en mois nominaux dans les deux cas : les durées réelles futures servent uniquement à mesurer le biais.</p>
       <div class="vb-stepper" role="group" aria-label="Nombre de points du maillage">
         <span>Points de mesure</span>
         <button type="button" class="button quiet" id="vb-minus" aria-label="Moins de points" disabled>−</button>
