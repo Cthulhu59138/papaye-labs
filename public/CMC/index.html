@@ -287,7 +287,6 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
     <button class="button" type="button" id="simulation-mode" aria-pressed="true">Simulation</button>
     <button class="button" type="button" id="analysis-mode" aria-pressed="false">Analyse · Cycles équivalents</button>
     <button class="button" type="button" id="recalc-mode" aria-pressed="false">Analyse recalcul</button>
-    <button class="button" type="button" id="var-mode" aria-pressed="false">Variabilité des cycles</button>
     <button class="button" type="button" id="scenario-mode" aria-pressed="false">Scénarios d’enchaînement</button>
   </nav>
 
@@ -591,7 +590,8 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
       </details>
     </section>
   </main>
-<main id="var-study" class="var-study" hidden>
+<template id="scenario-study-template">
+<main id="scenario-study" class="var-study" hidden>
     <section class="var-card" id="var-bias" aria-labelledby="var-bias-title">
       <h2 id="var-bias-title">Biais de projection : périodicité × historique</h2>
       <p>Compare A (pertes brutes) et B (pertes majorées de 2u), avec le même bruit de mesure. Chaque calcul projette le futur en mois nominaux. La durée réelle future sert uniquement à évaluer l’écart.</p>
@@ -659,6 +659,7 @@ progress::-moz-progress-bar { background: #138b8d; border-radius: 1rem; }
       <p id="vb-mm-detail" class="hint vb-mm-detail" aria-live="polite"></p>
     </section>
 </main>
+</template>
 
 <script id="cmc-engine">
 'use strict';
@@ -3389,9 +3390,8 @@ function createProjectionBias(engine) {
 <script>
 (() => {
     'use strict';
-    const base = document.getElementById('var-study');
-    const extra = base.cloneNode(true);
-    extra.id = 'scenario-study';
+    const template = document.getElementById('scenario-study-template');
+    const extra = template.content.firstElementChild.cloneNode(true);
     for (const el of extra.querySelectorAll('[id], [aria-labelledby], [aria-describedby]')) {
         for (const attr of ['id','aria-labelledby','aria-describedby']) if (el.hasAttribute(attr)) {
             el.setAttribute(attr, el.getAttribute(attr).replace(/\bvb-|\bvar-bias/g, key => key === 'vb-' ? 'sc-' : 'sc-bias'));
@@ -3411,22 +3411,18 @@ function createProjectionBias(engine) {
         '<label>Cycle long maximum <small>mois</small><input id="sc-max" inputmode="numeric" value="20"></label>');
     form.querySelector('details > p.hint').textContent =
         'Les quatre cartes d’une même case utilisent le même calendrier et les mêmes tirages. Le futur est projeté en mois nominaux ; sa durée réelle n’est connue que de la simulation. Les cartes comparent la perte projetée à la perte vraie, sans seuil d’épaisseur ni surveillance spéciale.';
-    base.after(extra);
-    init(false); init(true);
-    function init(scenarios) {
-    const prefix = scenarios ? 'sc-' : 'vb-';
-    const $ = id => document.getElementById(prefix + id);
+    template.after(extra);
+    const $ = id => document.getElementById('sc-' + id);
     const study = createProjectionBias(CMC);
     const points = [1,2,4,8,16,32];
     const labels = ['A · passé en durées nominales', 'A · passé en dates réelles', 'B · passé en durées nominales', 'B · passé en dates réelles',
         'Delta A · réel − nominal', 'Delta B · réel − nominal'];
     const legacy = document.querySelector('main.workbench');
     const headerDownloads = document.querySelector('.exports');
-    const ownTab = document.getElementById(scenarios ? 'scenario-mode':'var-mode');
-    const ownView = scenarios ? extra : base;
-    const hash = scenarios ? '#scenarios':'#variabilite';
+    const ownTab = document.getElementById('scenario-mode');
+    const ownView = extra;
+    const hash = '#scenarios';
     const allOtherTabs = [...document.querySelectorAll('.mode-tabs button')].filter(tab => tab !== ownTab);
-    const legacyTabs = allOtherTabs.filter(tab => tab.id !== 'scenario-mode' && tab.id !== 'var-mode');
     const cache = new Map(), visible = {};
     let slot = 0, pending, job = null;
     const format = (n, digits = 1) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(Math.abs(n) < 1e-10 ? 0 : n);
@@ -3447,10 +3443,8 @@ function createProjectionBias(engine) {
         const s = { periods: list('periods'), depths: list('depths'), pastShort: $('regime').value === 'short', points: points[slot] };
         for (const id of ['recent','older','future','nominal','rate','u','sigma','correlation','seed','draws']) s[id] = number(id);
         if (s.pastShort) s.recent = s.older = 12;
-        if (scenarios) {
-            s.sequence = { mode:$('sequence').value, min:number('min'), max:number('max') };
-            if (s.sequence.mode === 'rolling') s.older = 16;
-        }
+        s.sequence = { mode:$('sequence').value, min:number('min'), max:number('max') };
+        if (s.sequence.mode === 'rolling') s.older = 16;
         study.validate(s);
         return {...s, referenceRate: s.rate};
     }
@@ -3638,8 +3632,11 @@ function createProjectionBias(engine) {
     });
     for (const tab of allOtherTabs) tab.addEventListener('click',() => {
         if (!ownView.hidden) activate(false);
-        if (legacyTabs.includes(tab)) legacy.hidden = headerDownloads.hidden = false;
+        legacy.hidden = headerDownloads.hidden = false;
     });
+    if (location.hash === '#variabilite') {
+        window.history.replaceState(null,'',location.pathname + location.search + hash);
+    }
     if (location.hash === hash) activate(true);
 
     function step(delta) {
@@ -3655,10 +3652,6 @@ function createProjectionBias(engine) {
     $('plus').addEventListener('click',() => step(1));
     $('form').addEventListener('submit',e => { e.preventDefault(); schedule(); });
     function updateRegime() {
-        if (!scenarios) {
-            $('recent-label').hidden = $('older-label').hidden = $('regime').value === 'short';
-            return;
-        }
         const rolling = $('sequence').value === 'rolling';
         $('older-label').hidden = rolling;
         $('explain').textContent = rolling
@@ -3673,7 +3666,7 @@ function createProjectionBias(engine) {
         status('pct','Paramètres modifiés. Relance le calcul pour actualiser les cartes.');
         status('mm','Paramètres communs modifiés : les résultats affichés ne sont pas encore actualisés.');
     });
-    if (scenarios) $('sequence').addEventListener('change', () => {
+    $('sequence').addEventListener('change', () => {
         updateRegime();
         for (const k of Object.keys(visible)) delete visible[k];
         $('output').hidden = true;
@@ -3720,7 +3713,7 @@ function createProjectionBias(engine) {
     });
     $('csv').addEventListener('click', () => {
         const headers = 'vue;periodicite;reference_cycles;recente_seule;methode;base_passee;recent_reel_mois;reference_reel_mois;reference_nominale_mois;futur_reel_mois;futur_nominal_mois;vraie_mm;estimee_mm;pente_mm_an;deficit_mm;deficit_pct;frequence_sous_estimation_pct;points;parametres' +
-            (scenarios ? ';calendrier' : '') + ';cin_reelle_mm_an;deficit_cin_mm_an;deficit_cin_pct;delta_reel_nominal_mm_an;delta_reel_nominal_cin_pct;delta_reel_nominal_mm;delta_reel_nominal_perte_pct';
+            ';calendrier;cin_reelle_mm_an;deficit_cin_mm_an;deficit_cin_pct;delta_reel_nominal_mm_an;delta_reel_nominal_cin_pct;delta_reel_nominal_mm;delta_reel_nominal_perte_pct';
         const data = Object.entries(visible).flatMap(([kind,result]) => {
             const quote = value => '"' + JSON.stringify(value).replaceAll('"','""') + '"';
             const settings = quote(result.s), rate = result.s.rate;
@@ -3728,7 +3721,7 @@ function createProjectionBias(engine) {
                 if (!c) return [];
                 const base = (method,past) => [kind,r.y,c.depth,Number(!j),method,past,
                     c.realRecent ?? r.realRecent,c.realMonths,c.nominalMonths,c.trueMonths ?? r.trueMonths,r.projectedMonths,c.truth ?? r.truth];
-                const tail = [result.s.points,settings,...(scenarios ? [quote(c.sequence)] : []),rate];
+                const tail = [result.s.points,settings,quote(c.sequence),rate];
                 return [
                     ...c.arms.map((z,a) => [...base(a<2 ? 'A':'B',a%2 ? 'reel':'nominal'),
                         z.loss,z.rate,z.mm,z.pct,100*z.share,...tail,rate-z.rate,study.mapValue(c,rate,'kinetic',a),'','','',''].join(';')),
@@ -3740,10 +3733,9 @@ function createProjectionBias(engine) {
         });
         if (!data.length) return;
         const url = URL.createObjectURL(new Blob(['\ufeff'+headers+'\n'+data.join('\n')+'\n'], {type:'text/csv;charset=utf-8'}));
-        const a = document.createElement('a'); a.href=url; a.download=scenarios ? 'CMC_scenarios_enchainement.csv' : 'CMC_biais_cadence_historique.csv'; a.click();
+        const a = document.createElement('a'); a.href=url; a.download='CMC_scenarios_enchainement.csv'; a.click();
         setTimeout(() => URL.revokeObjectURL(url),1000);
     });
-    }
 })();
 </script>
 </body>
