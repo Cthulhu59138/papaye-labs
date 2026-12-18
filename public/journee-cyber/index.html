@@ -1,12 +1,53 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tout est sous contrôle · Papaye</title>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#030c11">
+<meta name="referrer" content="no-referrer">
+<title>PAPAYE : L’ARRÊT PARFAIT</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:9px;background:radial-gradient(ellipse at 60% 40%,#563317,#18130e 74%);font-family:system-ui,sans-serif;color:#ffe6a9}main{width:min(100%,900px);border:1px solid #bc733d;border-radius:5px;overflow:hidden;box-shadow:0 20px 60px #0008;background:#23170d}header{padding:8px 12px;font-weight:850;text-transform:uppercase;font-size:clamp(.58rem,1.95vw,.85rem);letter-spacing:.11em;display:flex;gap:6px;justify-content:space-between}.scene{margin:0;position:relative;aspect-ratio:4/3;background:#352318 url("papaye-atelier.webp") center/cover;overflow:hidden}canvas{display:block;width:100%;height:100%;object-fit:cover;object-position:58% 54%}.badge{position:absolute;top:8px;left:9px;color:#21160e;background:#ffae63;padding:5px 7px;font-size:clamp(.49rem,1.55vw,.7rem);font-weight:900;letter-spacing:.07em;text-transform:uppercase}.reply{background:linear-gradient(110deg,#fdaa62,#ffe2a2 72%);color:#29180e;padding:10px clamp(11px,3vw,25px) 13px;display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center}.reply h1{margin:0;font-size:clamp(1.21rem,5vw,3.12rem);line-height:1.07;font-weight:950;letter-spacing:-.057em}.reply p{margin:0;color:#6b351e;font-weight:760;font-size:clamp(.95rem,3vw,1.5rem);min-height:1.5em;grid-column:1}.reply button{grid-column:2;grid-row:1/3;background:#ffd997;border:1px solid #945424;color:#29180e;padding:6px 8px;border-radius:4px;font-weight:800;font-size:.7rem}.reply button:focus-visible{outline:2px solid #311a11;outline-offset:2px}@media(max-width:600px) and (min-height:470px){.scene{aspect-ratio:auto;height:min(60svh,132vw)}}@media(prefers-reduced-motion:reduce){.reply button{display:none}}
+*{box-sizing:border-box}body{margin:0;color:#fffbef;background:#020609;font-family:Arial,Helvetica,sans-serif}
+main{width:100%;height:100vh;height:100dvh;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;position:relative;isolation:isolate}
+main::before{content:"";position:absolute;inset:-48px;z-index:-1;background:center 40%/cover url(affiche.webp);filter:blur(36px) brightness(.42)}
+video{min-width:0;min-height:0;width:100%;height:100%;max-width:100%;max-height:100dvh;object-fit:contain;background:#000;display:block}
+#cover{position:absolute;inset:0;margin:auto;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:clamp(20px,4.6vh,60px) 16px max(5.5vh,env(safe-area-inset-bottom));background:linear-gradient(to bottom,#00151bbd 0%,transparent 31%,transparent 59%,#02070da1 78%,#02070dfc 100%),url(affiche.webp) center 46%/cover;width:min(100%,76vh);width:min(100%,76dvh);font-size:clamp(12px,1.7vh,18px)}
+h1{font-size:1em;margin:0;font-weight:900}h1 strong{display:block;font-size:min(19vw,12vh);letter-spacing:-.05em;line-height:.96;color:#ffb450;background:linear-gradient(#fff9c9 12%,#ffc755 47%,#fc7d10);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;transform:scaleX(.9)}h1 span{display:block;font-size:min(4.4vw,2.95vh);letter-spacing:.14em;padding:.35em 0;font-weight:800}small{display:block;letter-spacing:.16em;font-size:.81em;text-transform:uppercase;font-weight:bold;color:#ffedc1;margin-bottom:1.26em}button{background:#ffbf48;color:#171004;border:none;min-height:54px;padding:1em 1.65em;font-size:clamp(15px,2.05vh,20px);font-weight:750;border-radius:4em;display:inline-flex;align-items:center;gap:.74em;cursor:pointer;box-shadow:0 6px 24px #0006}button:before{content:"";border-block:6px solid transparent;border-left:10px solid}button:hover{background:#ffdb91}button:focus-visible{outline:3px solid white;outline-offset:4px}a{color:#fff;font-size:1rem;text-underline-offset:.2em}#help{margin:.8em 0 0}[hidden]{display:none!important}
+@media (orientation:landscape) and (min-aspect-ratio:6/5){#cover{inset:0;max-width:1440px;width:100%;background:linear-gradient(90deg,#01090fff 0%,#01090ff7 34%,#01090f00 68%,#02080c11 94%,#02080cdd),url(affiche.webp) 108% 46%/62% auto no-repeat;align-items:center;justify-content:center;gap:7vh;padding:3vh min(51%,735px) 3vh 2%}h1 strong{font-size:min(11vw,21vh,144px)}h1 span{font-size:min(2.45vw,5.1vh,32px)}}
 </style>
+</head>
+<body>
 <main>
-<header><span>Papaye · Bulletin de l’atelier</span><span>Alerte papaye</span></header>
-<figure class="scene"><canvas width="1216" height="912" role="img" aria-label="Atelier de bande dessinée : une papaye débordée au premier plan, une explosion caricaturale et des figurants derrière elle."></canvas><figcaption class="badge">Les fortuits des prochains arrêts&nbsp;?</figcaption></figure>
-<section class="reply" aria-label="Répliques"><h1>Tout est sous contrôle 😅</h1><p id="later">Ça devrait aller…</p><button type="button" id="pause" hidden>Pause</button></section>
+<video id="film" playsinline controls preload="metadata" aria-label="Papaye, L’arrêt parfait, la bande-annonce de 45 secondes" src="papaye-v3.mp4"><a href="papaye-v3.mp4">Ouvrir la bande-annonce</a></video>
+<section id="cover" hidden>
+<h1><strong>PAPAYE</strong><span>L’ARRÊT PARFAIT</span></h1>
+<div><small>Bande-annonce &nbsp;·&nbsp; 45 s</small><button type="button" id="start">Voir avec le son</button>
+<p id="help" hidden><a href="papaye-v3.mp4">Ouvrir directement la vidéo</a></p></div>
+</section>
 </main>
-<script src="motion.js" defer></script>
-</html>
+<script>
+const film=document.getElementById('film'), cover=document.getElementById('cover'), start=document.getElementById('start'), help=document.getElementById('help');
+let delay;
+function standby(){if(film.paused){cover.hidden=false;film.hidden=true}}
+function watch(manual){
+ clearTimeout(delay);
+ film.hidden=false;film.muted=false;
+ if(manual) start.textContent='Chargement…';
+ delay=setTimeout(()=>{if(!cover.hidden){help.hidden=false;start.textContent='Réessayer'}},6500);
+ if(film.ended)film.currentTime=0;
+ const attempt=film.play();
+ if(attempt)attempt.catch(()=>{
+   clearTimeout(delay);
+   standby();
+   if(manual||film.error){start.textContent='Réessayer';help.hidden=false}
+ });
+}
+start.addEventListener('click',()=>watch(true));
+film.addEventListener('playing',()=>{clearTimeout(delay);cover.hidden=true;film.hidden=false;help.hidden=true});
+film.addEventListener('ended',()=>{start.textContent='Revoir avec le son';standby()});
+film.addEventListener('error',()=>{clearTimeout(delay);cover.hidden=false;film.hidden=true;help.hidden=false;start.textContent='Réessayer'});
+cover.hidden=false;
+watch(false);
+</script>
+</body></html>
