@@ -11,6 +11,10 @@ const links=(url,label)=>{
   if(host!=='chatgpt.com'&&!host.endsWith('.chatgpt.site'))return '';
   return `<a target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="${e(href)}">${e(label)} ${glyph('external')}</a>`;
 };
+const threadLink=value=>{
+  if(typeof value!=='string'||!/^https:\/\/chatgpt\.com\/c\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value))return '';
+  return `<a class="rq-thread" href="${e(value)}" rel="noreferrer noopener" referrerpolicy="no-referrer">Fil Codex · Web ${glyph('external')}</a>`;
+};
 const when=v=>v?new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}).format(new Date(v)):'non vérifié';
 const tabs=[['qg','Mon QG'],['projects','Projets'],['tasks','À tester'],['overview','Journal']];
 const healthText={expired:'Relevé à renouveler · commandes suspendues',current:'Relevé vérifié',changed:'Notes modifiées · validation requise',offline:'NAS indisponible · dernier relevé conservé',unknown:'Source non vérifiable · dernier relevé conservé'};
@@ -19,8 +23,8 @@ const mark=s=>`<span class="q-mark q-${e(s.id)}">${glyph(s.id)}</span>`;
 const badge=t=>`<span class="q-chip" data-stage="${e(t)}">${e(t)}</span>`;
 
 export function createReader(){
-  let rev=0,activeHost,back;
-  function clear(){if(back)window.removeEventListener('popstate',back);rev++;if(activeHost)activeHost.onclick=null;activeHost=null;}
+  let rev=0,activeHost,back,dispose;
+  function clear(){dispose?.();dispose=null;if(back)window.removeEventListener('popstate',back);rev++;if(activeHost)activeHost.onclick=null;activeHost=null;}
   async function mount(host,api,state,brand,logout){
     clear();activeHost=host;const life=++rev;
     const current=()=>life===rev&&state.authenticated&&state.reader;
@@ -34,11 +38,72 @@ export function createReader(){
     const focus=()=>{get('main')?.focus({preventScroll:true});window.scrollTo(0,0);};
     const demo=()=>data?.demo===true;
     const writable=()=>demo()||data?.health?.state==='current';
+    // Only the owner API supplies a review. Never persist the private payload.
+    function board(r){
+      if(!r?.entries?.length)return '';
+      return `<section class="rq-board" aria-label="Éléments de décision">
+        <p class="rq-context">${e(r.context)}</p>
+        <p class="rq-hint">Touchez une image pour l’agrandir.</p>
+        <div class="rq-grid">${r.entries.map((a,i)=>`<button type="button" class="rq-tile${a.confirmed?' rq-ok':''}" data-preview="${i}" data-asset="${e(a.asset)}" aria-label="Agrandir · ${e(a.title)} · ${e(a.status)}">
+          <span class="rq-img" aria-hidden="true">Chargement…</span>
+          <span class="rq-title">${e(a.title)}</span><span class="rq-state">${a.confirmed?'✓ ':''}${e(a.status)}</span>
+        </button>`).join('')}</div>
+        <div class="rq-advice"><b>${r.closed?'Décision retenue':'Notre conseil'}</b><p>${e(r.recommendation)}</p></div>
+        <dl>${r.options.map(([a,b])=>`<dt>${e(a)}</dt><dd>${e(b)}</dd>`).join('')}</dl>
+        <p class="rq-route">${e(r.instruction)}</p><small>${e(r.source)}</small></section>`;
+    }
+    const media=new Map();
+    function resetMedia(){
+      for(const item of media.values())if(item.url)URL.revokeObjectURL(item.url);
+      media.clear();
+      host.querySelector('.rq-view')?.remove();
+    }
+    dispose=resetMedia;
+    async function showImage(box,id,format,label){
+      if(!/^[0-9]{1,3}$/.test(id)||!current()||!box.isConnected)return;
+      const key=id+'/'+format;
+      if(!media.has(key)){
+        const record={};
+        media.set(key,record);
+        record.ready=api('/api/qg-media/'+key,{download:true}).then(blob=>{
+          if(!current()||media.get(key)!==record)return;
+          if(blob.type!=='image/png')throw Error();
+          return record.url=URL.createObjectURL(blob);
+        }).catch(()=>{if(media.get(key)===record)media.delete(key);});
+      }
+      const url=await media.get(key).ready;
+      if(!current()||!box.isConnected)return;
+      if(!url){box.textContent='Image indisponible';return;}
+      const img=new Image();img.alt=label;
+      img.onerror=()=>{box.textContent='Image indisponible';};
+      img.src=url;box.replaceChildren(img);
+    }
+    function thumbnails(root){
+      for(const b of root.querySelectorAll('[data-preview]')){
+        const detail=b.closest('.r-project');
+        if(detail&&!detail.open)continue;
+        void showImage(b.querySelector('.rq-img'),b.dataset.asset,'thumb','');
+      }
+    }
+    function enlarge(b){
+      const title=b.querySelector('.rq-title').textContent;
+      const dialog=document.createElement('dialog');
+      dialog.className='rq-view';
+      dialog.setAttribute('aria-labelledby','rq-caption');
+      dialog.innerHTML=`<div class="rq-bar"><strong id="rq-caption">${e(title)}</strong><button type="button" class="button subtle" autofocus>Fermer</button></div>
+        <div class="rq-full" role="status">Chargement…</div><p>${e(b.querySelector('.rq-state').textContent)}</p>`;
+      host.append(dialog);
+      dialog.querySelector('button').onclick=()=>dialog.close();
+      dialog.onclose=()=>{dialog.remove();if(b.isConnected)b.focus({preventScroll:true});};
+      dialog.showModal();
+      void showImage(dialog.querySelector('.rq-full'),b.dataset.asset,'full',title);
+    }
     function nav(){
       return tabs.map(([key,title])=>`<button class="nav-item ${key===tab?'active':''}" data-tab="${key}" ${key===tab?'aria-current="page"':''}>${glyph(key)}<span>${title}</span></button>`).join('')+(data&&!demo()&&state.legacyAvailable===true?
         `<a class="nav-item q-legacy" aria-label="Ancien tableau classique" href="/?espace=classique">${glyph('projects')}<span>Classique</span></a>`:'');
     }
     function frame(){
+      resetMedia();
       host.innerHTML=`<div class="workspace q-reader"><aside class="sidebar">${demo()?`<button type="button" class="sidebar-brand q-demo-brand" data-tab="qg">${brand}</button>`:`<a class="sidebar-brand" href="/" data-tab="qg">${brand}</a>`}<p class="sidebar-caption">PILOTAGE PRIVÉ</p><nav class="main-nav" aria-label="Navigation principale">${nav()}</nav>
         <div class="sidebar-bottom"><span class="private-label">${demo()?'Démonstration':'Espace privé'}</span><button class="button text logout" data-signout>Me déconnecter</button></div></aside>
         <div class="workspace-body"><header class="topbar"><span class="breadcrumb">Papaye Labs / <strong>${tabs.find(t=>t[0]===tab)[1]}</strong></span><div class="topbar-actions"><button class="button subtle" data-refresh aria-label="Revérifier le relevé">↻ <span class="desktop-only">Actualiser</span></button><button class="button subtle mobile-only" data-signout>Sortir</button></div></header>
@@ -79,7 +144,7 @@ export function createReader(){
         <div class="r-details"><p><b>Constat</b> ${e(p.checkpoint)}</p><p><b>Suite</b> ${e(p.next)}</p>
         <p><b>File locale</b> ${e(flag(p)||'Hors file')}</p>
         ${demo()?'':`<p class="q-info">${e(dateLabel(p.date))} · ${e(p.source)}</p>
-        <div class="q-links">${(p.links||[]).map(([k,url])=>links(url,k)).join('')}${links(studioFor(p.studio)?.thread,'Fil du studio')}</div>`}</div></details>`;
+        ${board(p.review)}<div class="q-links">${(p.links||[]).map(([k,url])=>links(url,k)).join('')}${threadLink(studioFor(p.studio)?.thread)}</div>`}</div></details>`;
     }
     function card(s){
       const items=data.projects.filter(p=>p.studio===s.id);
@@ -103,6 +168,7 @@ export function createReader(){
         ${entries.length?'':'<p class="q-empty">Aucune demande pour cette sélection.</p>'}`;
     }
     function draw(){
+      resetMedia();
       const body=get('r-body');
       if(tab==='overview'){body.innerHTML=journal();return;}
       const needle=fold(query);
@@ -130,14 +196,17 @@ export function createReader(){
         const detail=!s?'':`<div class="q-columns" id="r-focus" tabindex="-1"><div>
           ${laneData?queueMarkup(laneData,model.journal,name(s),needle,fold,busy||!writable(),[]):''}
           ${head}${cards}</div>
-          <section id="q-decision"><div class="q-section"><h2>À décider</h2></div><div class="q-decision-card">
+          <section id="q-decision" class="${s.review?'rq-first':''}"><div class="q-section"><h2>${s.review?.closed?'Décision validée':'À décider'}</h2></div><div class="q-decision-card">
           <div class="q-tag">${mark(s)} ${e(name(s))}</div>
-          <h3>${e(decision)}</h3><p class="q-doc">${e(milestone)}</p>
-          ${demo()?'':`<div class="q-links">${links(s.thread,'Ouvrir Codex')}${links(s.charter,'Charte')}</div>`}</div>
-          <p class="q-info">${!model?'État de la file indisponible.':work?'Relais manuel. Transmettez votre demande à Moon Moon depuis la conversation habituelle.':'Aucun ordre attribué. Les livrables et pistes restent hors file.'}</p></section></div>`;
+          <h3>${e(s.review?.title||decision)}</h3><p class="q-doc">${e(s.review?s.milestone:milestone)}</p>
+          ${board(s.review)}
+          ${demo()?'':`<div class="q-links">${threadLink(s.thread)}${links(s.charter,'Charte')}</div>`}</div>
+          <p class="q-info">${s.review?.closed?'Historique du studio':!model?'État de la file indisponible.':work?'Relais manuel. Transmettez votre demande à Moon Moon depuis la conversation habituelle.':'Aucun ordre attribué. Les livrables et pistes restent hors file.'}</p></section></div>`;
         body.innerHTML=`<div class="q-section"><h2>Studios</h2><span class="q-source">${summary(studios.length,'studio')} · ${summary(found.length,'fiche')}</span></div>
           <div class="q-cards">${studios.map(card).join('')||'<p>Aucun résultat.</p>'}</div>${detail}`;
       }else body.innerHTML=head+cards;
+      thumbnails(body);
+      for(const row of body.querySelectorAll('.r-project'))row.ontoggle=()=>{if(row.open)thumbnails(row);};
       if(get('r-stage'))get('r-stage').onchange=ev=>{filter=ev.target.value;draw();get('r-stage')?.focus({preventScroll:true});};
     }
     async function refresh(){
@@ -196,6 +265,7 @@ export function createReader(){
       if(b.hasAttribute('data-signout')){host.onclick=null;void logout();return;}
       if(b.hasAttribute('data-refresh')){if(!busy)void refresh();return;}
       if(!data)return;
+      if(b.hasAttribute('data-preview')){enlarge(b);return;}
       if(b.dataset.tab){event.preventDefault();if(tab!==b.dataset.tab){tab=b.dataset.tab;remember();}studio=query=filter='';paint();focus();}
       else if(b.hasAttribute('data-clear')){studio=query=filter=selected='';paint();get('r-search').focus();}
       else if(b.dataset.select){
