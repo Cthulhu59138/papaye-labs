@@ -1,3 +1,7 @@
+import {createReader} from './qg-reader.mjs?v=3';
+const reader=createReader();
+const query=new URLSearchParams(location.search);
+const legacy=query.get('espace')==='classique'||query.has('vue')||query.has('projet');
 import {clearQuestionnaireDraft, hasQuestionnaireDraft, mountQuestionnaire, questionnaireMarkup} from './dashboard-questionnaire.mjs';
 import {PROJECT_STATUSES,TASK_STATUSES,ACCESS_LABELS,SESSION_KEY,LOGOUT_KEY,escape as e,safeHref,parisDay,dateLabel,dueLabel,projectProgress,activeTasks,sortTasks,filterProjects,filterTasks,parseSession,canShare,validateProject,validateTask} from './dashboard-model.mjs';
 import {setFormBusy,readFormValues} from './dashboard-forms.mjs';
@@ -104,6 +108,7 @@ function captureDraft() {
   }
 }
 function purgePrivate({keepDraft=false}={}) {
+  reader.clear();state.reader=false;
   if (keepDraft) captureDraft();
   else {state.pendingDraft = null;clearQuestionnaireDraft();}
   confirmation.cancel();
@@ -168,7 +173,12 @@ function authShell() {
 }
 function renderPrivate({focus=false}={}) {
   if (!state.authenticated) return;
+  if(state.reader){reader.mount(app,api,state,brand,logout);return;}
   app.innerHTML = authShell();renderContent();
+  if(state.legacyAvailable){
+    const a=document.createElement('a');a.href='/qg/';a.className='button subtle';a.textContent='Mon QG';
+    app.querySelector('.topbar-actions')?.prepend(a);
+  }
   if (focus) document.querySelector('#main')?.focus({preventScroll:true});
 }
 function empty(title,message,action='',button='') {
@@ -434,6 +444,7 @@ async function loadData(epoch) {
   state.projects=projects.projects;state.tasks=tasks.tasks;return true;
 }
 async function validateSession({message=''}={}) {
+  if(!app.isConnected)return;
   if(validationPromise) return validationPromise;
   validationPromise=(async()=>{
     const candidate=state.session || storedSession();
@@ -450,6 +461,10 @@ async function validateSession({message=''}={}) {
         renderLogin();return;
       }
       state.session={...candidate,login:me.login,csrf:me.csrf};
+      state.legacyAvailable=me.legacyAvailable===true;
+      if(me.reader===true&&(!legacy||!state.legacyAvailable)){
+        state.reader=true;state.authenticated=true;scheduleExpiry();renderPrivate();return;
+      }
       if(!await loadData(epoch))return;
       sheetFilters=restoreWorksheetView(history.state?.worksheet,state.selected,me.login,new URL(location.href).searchParams.get('vue'));
       state.authenticated=true;scheduleExpiry();renderPrivate();void loadCyberVisits(epoch);

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 156">
+<defs>
+ <linearGradient id="fruit" x2=".85" y2="1"><stop stop-color="#ffbf5d"/><stop offset="1" stop-color="#ff7544"/></linearGradient>
+ <g id="leaf"><path fill="#41926e" d="M0 0C9-39 76-64 94-45C84-12 42 16 0 0Z"/><path d="M0 0Q42-18 77-38" fill="none" stroke="#8bba83" stroke-width="2"/></g>
+ <g id="seeds" fill="#193b33"><ellipse cx="0" cy="0" rx="4.5" ry="5"/><circle cx="8" cy="8" r="4.4"/><ellipse cx="-4" cy="12" rx="4.5" ry="5.5"/><circle cx="7" cy="20" r="5.5"/><circle cx="17" cy="17" r="3.8"/></g>
+</defs>
+<circle cx="288" cy="116" r="119" fill="#f5c776" opacity=".13"/>
+<g transform="translate(340 123) rotate(-49) scale(1.5)"><use href="#leaf"/></g>
+<g transform="translate(328 120) rotate(-7) scale(1.5)"><use href="#leaf"/></g>
+<g transform="translate(340 128) rotate(36) scale(1.5)"><use href="#leaf"/></g>
+<path fill="#9bbc65" d="M32 165Q44 104 98 121L86 108Q112 91 154 119L144 95Q173 108 203 162Z"/>
+<path fill="#377a58" d="M110 170Q50 126 7 137Q40 168 110 170M157 98Q64 102 60 46Q128 41 157 98"/>
+<path d="m76 56 90 48" stroke="#a0c67e" stroke-width="2" fill="none"/>
+<g transform="translate(220 86) rotate(-43)"><path d="M-10-100C-80-120-88 78-22 99C42 132 84 29 39-50Q20-93-10-100" fill="#629737"/>
+<path d="M-6-97C-67-116-80 71-18 94C41 113 77 27 35-51Q15-91-6-97" fill="#ffdf80"/>
+<path d="M-6-90C-58-105-71 68-15 87C36 105 66 25 30-48Q14-84-6-90" fill="url(#fruit)"/>
+<path d="M-7-48C-28-36-46 38-9 57C29 76 39 8 8-32Q-2-50-7-48" fill="#ffd090"/>
+<use href="#seeds" x="-10" y="-32"/><use href="#seeds" x="-16" y="-7"/><use href="#seeds" x="-13" y="20"/><use href="#seeds" x="6" y="27"/><use href="#seeds" x="7" y="2"/></g>
+<path d="M198 131Q287 71 372 101Q362 158 276 161Q230 160 198 131" fill="#7eb350"/>
+<path d="M198 131Q286 61 372 101Q302 183 198 131" fill="#ffe189"/>
+<path d="M208 129Q286 69 364 101Q304 170 208 129" fill="#ff8748"/>
+<path d="M242 117Q287 88 334 103Q307 126 242 117" fill="#ffd88a"/>
+<g fill="#173c32"><circle cx="267" cy="111" r="4"/><circle cx="279" cy="108" r="4.4"/><circle cx="290" cy="110" r="4.8"/><circle cx="300" cy="104" r="4"/><circle cx="313" cy="105" r="3.3"/></g>
+<g fill="#ffd38c"><path d="M71 8q0 15 13 15-13 1-13 15-2-15-14-15Q69 23 71 8M334 35q0 14 11 14-11 0-11 14-2-14-13-14 12 0 13-14"/><circle cx="94" cy="18" r="2.5"/><circle cx="41" cy="80" r="3"/></g>
+</svg>

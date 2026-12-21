@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Papaye QG">
+  <defs>
+    <linearGradient id="fruit" x1=".12" y1=".05" x2=".72" y2=".92">
+      <stop stop-color="#ffbe59"/><stop offset="1" stop-color="#ff7040"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="#174e40"/>
+  <g transform="translate(128 128) scale(1.08)">
+    <g transform="translate(6 -47) rotate(-7) scale(.73)">
+      <path fill="#a3cf70" d="M0 0C9-39 76-64 94-45C84-12 42 16 0 0Z"/>
+      <path fill="#174e40" d="M-2 2Q33-21 77-38Q47-17 6 3Z"/>
+    </g>
+    <g transform="translate(3 2) rotate(-38)">
+      <path d="M-10-100C-80-120-88 78-22 99C42 132 84 29 39-50Q20-93-10-100" fill="#8fbe56"/>
+      <path d="M-6-97C-67-116-80 71-18 94C41 113 77 27 35-51Q15-91-6-97" fill="#ffe392"/>
+      <path d="M-6-90C-58-105-71 68-15 87C36 105 66 25 30-48Q14-84-6-90" fill="url(#fruit)"/>
+      <path d="M-7-48C-28-36-46 38-9 57C29 76 39 8 8-32Q-2-50-7-48" fill="#ffd090"/>
+      <g fill="#193b33">
+        <circle cx="-9" cy="-28" r="7.4"/>
+        <circle cx="5" cy="-14" r="7.1"/>
+        <circle cx="-14" cy="-7" r="8.4"/>
+        <circle cx="1" cy="5" r="6.7"/>
+        <circle cx="15" cy="17" r="7.4"/>
+        <circle cx="-14" cy="15" r="7.8"/>
+        <circle cx="-2" cy="30" r="8"/>
+        <circle cx="10" cy="42" r="6.5"/>
+      </g>
+    </g>
+    <path fill="#ffd38c" d="M-73 34Q-71 53-55 55Q-71 57-73 76Q-75 57-91 55Q-75 53-73 34Z"/>
+  </g>
+</svg>

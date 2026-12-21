@@ -1,0 +1,31 @@
+{
+  "id": "/qg/",
+  "name": "Papaye QG",
+  "short_name": "Papaye QG",
+  "lang": "fr",
+  "start_url": "/qg/",
+  "scope": "/qg/",
+  "display": "standalone",
+  "theme_color": "#174e40",
+  "background_color": "#174e40",
+  "icons": [
+    {
+      "src": "/qg/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/qg/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/qg/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
