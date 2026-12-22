@@ -34,7 +34,8 @@ export function createReader(){
     const studioFor=id=>data.studios.find(s=>s.id===id);
     const owner=p=>name(studioFor(p.studio));
     const flag=p=>lane(p.studio)?.items.find(i=>i.id===p.id)?.wanted;
-    const stage=p=>lane(p.studio)?.items.find(i=>i.id===p.id)?.actual??p.status;
+    const updated=()=>!!data?.progress?.reviewedAt;
+    const stage=p=>updated()?p.status:lane(p.studio)?.items.find(i=>i.id===p.id)?.actual??p.status;
     const focus=()=>{get('main')?.focus({preventScroll:true});window.scrollTo(0,0);};
     const demo=()=>data?.demo===true;
     const writable=()=>demo()||data?.health?.state==='current';
@@ -58,7 +59,26 @@ export function createReader(){
       media.clear();
       host.querySelector('.rq-view')?.remove();
     }
-    dispose=resetMedia;
+    let lastCheck=0,checking=false;
+    const poll=async()=>{
+      if(!current()||!data||demo()||busy||checking||document.hidden||Date.now()-lastCheck<90000||host.querySelector('dialog'))return;
+      const stamp=generation;
+      checking=true;
+      try{
+        const next=await api('/api/studios');
+        if(!current()||!data||stamp!==generation||busy||host.querySelector('dialog'))return;
+        lastCheck=Date.now();
+        if(JSON.stringify([next.progress,next.health])===JSON.stringify([data.progress,data.health]))return;
+        if(host.querySelector('details[open]')||host.contains(document.activeElement)&&document.activeElement.matches('input,select,[data-order]')){
+          get('q-flash').innerHTML='<button data-refresh class="button subtle">Nouveau relevé · Actualiser</button>';return;
+        }
+        data=next;paint();
+      }catch{if(current()&&get('q-flash'))get('q-flash').textContent='Actualisation indisponible. Dernier relevé conservé.';}
+      finally{checking=false;}
+    };
+    const timer=setInterval(poll,300000);
+    document.addEventListener('visibilitychange',poll);
+    dispose=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',poll);resetMedia();};
     async function showImage(box,id,format,label){
       if(!/^[0-9]{1,3}$/.test(id)||!current()||!box.isConnected)return;
       const key=id+'/'+format;
@@ -109,6 +129,17 @@ export function createReader(){
         <div class="workspace-body"><header class="topbar"><span class="breadcrumb">Papaye Labs / <strong>${tabs.find(t=>t[0]===tab)[1]}</strong></span><div class="topbar-actions"><button class="button subtle" data-refresh aria-label="Revérifier le relevé">↻ <span class="desktop-only">Actualiser</span></button><button class="button subtle mobile-only" data-signout>Sortir</button></div></header>
         <main id="main" tabindex="-1"><div id="content" class="q-home"></div></main></div></div>`;
     }
+    function source(h){
+      const f=data.progress;
+      if(!f)return '';
+      if(f.unavailable)return '<p class="notice" role="alert">Avancement indisponible · ancien catalogue affiché. Les demandes restent séparées.</p>';
+      const label={current:'Notes contrôlées',changed:'Notes modifiées · à rapprocher',offline:'Notes indisponibles · dernier état conservé'};
+      return `<div class="r-source ${f.late||f.nas!=='current'?'warning':'ok'}" role="status">
+        <strong>${f.late?'Avancement à revérifier':'Avancement synchronisé'} · ${e(when(f.reviewedAt))}</strong>
+        <span>Journaux des studios · heure de Paris</span>
+        <span>NAS · ${e(label[f.nas])} · ${e(when(f.checkedAt))}</span>
+        <span>File · ${e(healthText[h.state]||healthText.unknown)}</span></div>`;
+    }
     function paint(){
       frame();
       const pending=model?.journal.filter(isOpen).length||0;
@@ -118,8 +149,9 @@ export function createReader(){
         <button data-tab="qg">${summary(data.studios.length,'studio')}</button>
         <button data-tab="projects">${summary(data.projects.length,'fiche')}</button>
         <button data-tab="tasks">${tests} à tester</button>
+        ${updated()?`<button data-decisions>${data.projects.filter(p=>p.status==='En attente de décision').length} à décider</button>`:''}
         <button data-tab="overview">${pending} à suivre</button></div></div></section>
-        ${demo()?'<div class="q-demo" role="status"><strong>Démonstration · Données fictives</strong> Les actions restent dans la démo. Aucun projet réel n’est modifié.</div>':`<div class="r-source ${h.state==='current'?'ok':'warning'}" role="status">
+        ${demo()?'<div class="q-demo" role="status"><strong>Démonstration · Données fictives</strong> Les actions restent dans la démo. Aucun projet réel n’est modifié.</div>':source(h)||`<div class="r-source ${h.state==='current'?'ok':'warning'}" role="status">
           <strong>${e(h.snapshot&&h.state==='current'?'Relevé validé · sans synchronisation directe':healthText[h.state]||healthText.unknown)}</strong>
           <span>Index v${e(data.version)} · ${e(dateLabel(data.date))}</span>
           <span>Contrôle du ${e(when(h.checkedAt))}</span>
@@ -142,7 +174,7 @@ export function createReader(){
         <span><b>${e(p.title)}</b><small>${e(owner(p))} · ${e(p.version)}</small></span>
         <span>${badge(stage(p))}<small>${e(p.physical)}</small></span>${glyph('next')}</summary>
         <div class="r-details"><p><b>Constat</b> ${e(p.checkpoint)}</p><p><b>Suite</b> ${e(p.next)}</p>
-        <p><b>File locale</b> ${e(flag(p)||'Hors file')}</p>
+        <p><b>Priorité demandée</b> ${e(flag(p)||'Hors file')}</p>
         ${demo()?'':`<p class="q-info">${e(dateLabel(p.date))} · ${e(p.source)}</p>
         ${board(p.review)}<div class="q-links">${(p.links||[]).map(([k,url])=>links(url,k)).join('')}${threadLink(studioFor(p.studio)?.thread)}</div>`}</div></details>`;
     }
@@ -152,8 +184,8 @@ export function createReader(){
       const requested=lane(s.id)?.items.find(i=>i.wanted==='En cours');
       const tests=items.filter(p=>stage(p)==='Prêt à tester').length;
       const done=items.filter(p=>stage(p)==='Terminé').length;
-      const text=active?.title||(requested?'Demandé · '+requested.title:tests?tests+' à tester'+(done?' · '+done+' livré':''):done?summary(done,'livraison','livraisons'):items.length?'Aucun travail actif':'Aucun projet assigné');
-      return `<button class="q-studio" data-select="${e(s.id)}" aria-controls="r-focus" aria-pressed="${selected===s.id}">${mark(s)}${glyph('next')}<strong>${e(name(s))}</strong><span class="q-short">${e(text)}${active&&tests?' · '+tests+' à tester':''}${query&&tests?' au total':''}</span></button>`;
+      const text=s.headline||active?.title||(requested?'Demandé · '+requested.title:tests?tests+' à tester'+(done?' · '+done+' livré':''):done?summary(done,'livraison','livraisons'):items.length?'Aucun travail actif':'Aucun projet assigné');
+      return `<button class="q-studio" data-select="${e(s.id)}" aria-controls="r-focus" aria-pressed="${selected===s.id}">${mark(s)}${glyph('next')}<strong>${e(name(s))}</strong><span class="q-short">${e(text)}${!s.headline&&active&&tests?' · '+tests+' à tester':''}${query&&tests?' au total':''}</span></button>`;
     }
     function journal(){
       if(!model)return '<p class="notice">Journal indisponible.</p>';
@@ -190,15 +222,17 @@ export function createReader(){
         const latest=data.projects.filter(p=>p.studio===selected);
         const done=latest.find(p=>p.status==='Terminé');
         const actual=laneData?.items.find(i=>i.actual==='En cours');
-        const decision=actual?.next||action?.next||s?.decision||done?.next;
+        const decision=s?.headline?s.decision:actual?.next||action?.next||s?.decision||done?.next;
 
-        const milestone=actual?.checkpoint||action?.checkpoint||s?.milestone||done?.checkpoint;
+        const milestone=s?.headline?s.milestone:actual?.checkpoint||action?.checkpoint||s?.milestone||done?.checkpoint;
+        const featured=latest.find(p=>p.id===s?.focus);
+        const queue=laneData?queueMarkup(laneData,model.journal,name(s),needle,fold,busy||!writable(),[]):'';
         const detail=!s?'':`<div class="q-columns" id="r-focus" tabindex="-1"><div>
-          ${laneData?queueMarkup(laneData,model.journal,name(s),needle,fold,busy||!writable(),[]):''}
-          ${head}${cards}</div>
-          <section id="q-decision" class="${s.review?'rq-first':''}"><div class="q-section"><h2>${s.review?.closed?'Décision validée':'À décider'}</h2></div><div class="q-decision-card">
+          ${updated()?`${head}${cards}${queue?`<details class="r-orders" ${busy||notice?'open':''}><summary>Ordres et priorités · ${work} en file</summary><p class="q-info">État du journal de commandes au dernier accusé. Pour l’avancement des versions, consultez les fiches ci-dessus. ${e(healthText[data.health?.state]||healthText.unknown)}</p>${queue}</details>`:''}`:queue+head+cards}</div>
+          <section id="q-decision" class="${s.review||updated()?'rq-first':''}"><div class="q-section"><h2>${s.review?.closed?'Décision validée':updated()&&featured?.status!=='En attente de décision'?'Prochaine étape':'À décider'}</h2></div><div class="q-decision-card">
           <div class="q-tag">${mark(s)} ${e(name(s))}</div>
           <h3>${e(s.review?.title||decision)}</h3><p class="q-doc">${e(s.review?s.milestone:milestone)}</p>
+          ${featured?`<div class="r-action"><b>${e(featured.title)}</b><p>${e(featured.next)}</p><div class="q-links">${featured.links.map(([l,u])=>links(u,l)).join('')}</div></div>`:''}
           ${board(s.review)}
           ${demo()?'':`<div class="q-links">${threadLink(s.thread)}${links(s.charter,'Charte')}</div>`}</div>
           <p class="q-info">${s.review?.closed?'Historique du studio':!model?'État de la file indisponible.':work?'Relais manuel. Transmettez votre demande à Moon Moon depuis la conversation habituelle.':'Aucun ordre attribué. Les livrables et pistes restent hors file.'}</p></section></div>`;
@@ -215,7 +249,7 @@ export function createReader(){
       try{
         const result=await Promise.all([api('/api/studios'),api('/api/queue').catch(()=>null)]);
         if(!current()||stamp!==generation)return;
-        const initial=!data;[data,model]=result;if(initial)restore(history.state);paint();
+        lastCheck=Date.now();const initial=!data;[data,model]=result;if(initial)restore(history.state);paint();
       }catch{
         if(!current()||stamp!==generation)return;
         data=model=null;
@@ -266,6 +300,7 @@ export function createReader(){
       if(b.hasAttribute('data-refresh')){if(!busy)void refresh();return;}
       if(!data)return;
       if(b.hasAttribute('data-preview')){enlarge(b);return;}
+      if(b.hasAttribute('data-decisions')){tab='projects';studio=query='';filter='En attente de décision';remember();paint();focus();return;}
       if(b.dataset.tab){event.preventDefault();if(tab!==b.dataset.tab){tab=b.dataset.tab;remember();}studio=query=filter='';paint();focus();}
       else if(b.hasAttribute('data-clear')){studio=query=filter=selected='';paint();get('r-search').focus();}
       else if(b.dataset.select){

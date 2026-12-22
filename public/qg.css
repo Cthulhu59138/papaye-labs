@@ -227,3 +227,15 @@ dialog.rq-view{margin:auto;width:min(672px,96vw);padding:12px;overflow:auto;colo
 @media(max-width:900px){.q-columns>.rq-first{order:-1}.q-home .rq-first .q-decision-card{padding:16px}.rq-first .q-doc{font-size:14px}}
 .q-reader .q-links a.rq-thread{color:#174e40;background:transparent;padding:9px 12px;border-color:#a8b3a8;border-radius:10px}
 .q-reader .q-links a.rq-thread:hover{color:#174e40;background:#edf5ef}
+
+/* Avancement privé et journal des priorités */
+.q-reader .q-metrics{flex-wrap:wrap}
+.q-reader .r-orders{margin:20px auto;background:#fff;border:1px solid var(--q-line);border-radius:16px;padding:0 14px}
+.q-reader .r-orders>summary{cursor:pointer;padding:16px 0;font-weight:700}
+.q-reader .r-action{border-top:1px solid var(--q-line);padding:14px 0 0;margin-top:12px;font-size:15px;line-height:1.55}
+.q-reader .r-action p{margin:5px 0}
+.q-reader .r-action .q-links a:first-child{background:#154f45;color:#fff}
+.q-reader .r-action .q-links a,.q-reader .r-details .q-links a{min-height:44px;display:inline-flex;align-items:center}
+.q-reader .r-project summary,.q-reader .r-project summary>span,.q-reader .r-orders,.q-reader .q-columns>*{min-width:0;overflow-wrap:anywhere}
+.q-reader .q-chip[data-stage="En attente de décision"]{background:#fff0d9;color:#803d05;white-space:normal}
+@media(max-width:700px){.q-reader .r-source span:last-child{display:block}.q-reader .q-hero .q-metrics{display:flex;flex-wrap:wrap;gap:6px}.q-reader .r-orders{padding:0 8px}.q-reader .r-orders .q-states{flex-wrap:wrap}}
