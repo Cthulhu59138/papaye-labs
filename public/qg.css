@@ -241,3 +241,18 @@ dialog.rq-view{margin:auto;width:min(672px,96vw);padding:12px;overflow:auto;colo
 @media(max-width:700px){.q-reader .r-source span:last-child{display:block}.q-reader .q-hero .q-metrics{display:flex;flex-wrap:wrap;gap:6px}.q-reader .r-orders{padding:0 8px}.q-reader .r-orders .q-states{flex-wrap:wrap}}
 
 .q-reader #q-flash button[data-refresh]{pointer-events:auto;min-height:44px;background:white;color:#154f45}
+
+/* Activité constatée et équipe de chaque fiche */
+.q-reader .r-crew,.q-reader .r-activity{padding:14px;border-radius:14px;background:#edf5f0;color:#193f37;margin:12px 0 16px;line-height:1.5;overflow-wrap:anywhere}
+.q-reader .r-crew dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:8px 0;font-size:14px}
+.q-reader .r-crew dt{font-weight:700}
+.q-reader .r-crew dd{margin:0}
+.q-reader .r-activity h3{font-size:16px;margin:0 0 5px}
+.q-reader .r-activity p{font-size:14px;margin:4px 0}
+.q-reader .r-crew small,.q-reader .r-activity small{display:block;font-size:12px;margin-top:9px;color:#38594f}
+.q-reader .r-priority{display:block;font-size:13px;color:#85410a;background:#fff1d5;padding:6px 9px;border-radius:9px;margin:8px 0}
+.q-reader .r-load{display:block;font-weight:700;color:inherit;padding-bottom:2px}
+.q-reader .q-studio{height:auto}
+.q-reader .rq-full,.q-reader .rq-img{grid-template-rows:minmax(0,1fr)}
+.q-reader .rq-img img,.q-reader .rq-full img{height:100%;max-width:100%;min-height:0;object-fit:contain}
+@media(max-width:580px){.q-reader .r-crew dl{display:block}.q-reader .r-crew dd{margin:0 0 8px}.q-reader .r-crew{padding:12px}}

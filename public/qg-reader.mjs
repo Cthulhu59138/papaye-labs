@@ -168,12 +168,42 @@ export function createReader(){
       get('r-studio').onchange=ev=>{selected=studio=ev.target.value;draw();};
       draw();
     }
-    const display=p=>[p.title,p.version,p.status,p.checkpoint,p.next,p.source,p.physical,owner(p),stage(p),flag(p)].join(' ');
+    const expired=t=>data.progress?.late||Date.now()-Date.parse(t)>90*60000;
+    const jobs=s=>data.projects.filter(p=>p.studio===s.id&&p.assignment?.active);
+    const loadLabel=s=>{
+      const n=jobs(s).length;
+      return expired(s.capacity.at)?'Activité à revérifier':n?summary(n,'tâche active','tâches actives'):'Aucune tâche active signalée';
+    };
+    function staffing(p){
+      const a=p.assignment,s=studioFor(p.studio);
+      if(!a||!s?.capacity)return '';
+      const other=jobs(s).filter(r=>r.id!==p.id);
+      return `<section class="r-crew" aria-label="Équipe et activité">
+        ${a.priority?`<strong class="r-priority">${e(a.priority)}</strong>`:''}
+        <dl><dt>Responsable</dt><dd>${e(name(s))} · ${e(a.unit)}</dd>
+        <dt>Soutien</dt><dd>${e(a.support)}</dd>
+        <dt>${expired(a.at)?'Dernier état':a.active?'En cours':'Sur ce chantier'}</dt><dd>${e(a.task)}</dd>
+        <dt>Autre activité</dt><dd>${e(other.length?other.map(r=>r.title+' · '+r.assignment.unit).join(' / '):'Aucune autre tâche signalée')}</dd>
+        <dt>Disponibilité</dt><dd>${e(expired(s.capacity.at)?'À revérifier':s.capacity.note)}</dd></dl>
+        <small>Activité relevée le ${e(when(a.at))}${expired(a.at)?' · à revérifier':''}</small>
+      </section>`;
+    }
+    function workload(s){
+      if(!s?.capacity)return '';
+      const running=jobs(s);
+      const priorities=[...new Set(data.projects.map(p=>p.assignment?.priority).filter(Boolean))];
+      return `<section class="r-activity"><h3>${e(loadLabel(s))}</h3>
+        ${running.map(p=>`<p><b>${e(p.assignment.unit)}</b> · ${e(p.assignment.task)}</p>`).join('')}
+        <p>${e(s.capacity.note)}</p>
+        ${priorities.map(t=>`<strong class="r-priority">${e(t)}</strong>`).join('')}
+        <small>Relevé du ${e(when(s.capacity.at))} · indépendant de la file</small></section>`;
+    }
+    const display=p=>[p.title,p.assignment?.unit,p.assignment?.task,p.assignment?.priority,p.assignment?.support,p.version,p.status,p.checkpoint,p.next,p.source,p.physical,owner(p),stage(p),flag(p)].join(' ');
     function project(p){
-      return `<details class="r-project" data-project="${e(p.id)}"><summary>
+      return `<details class="r-project" ${p.review&&!p.review.closed&&filter==='En attente de décision'?'open':''} data-project="${e(p.id)}"><summary>
         <span><b>${e(p.title)}</b><small>${e(owner(p))} · ${e(p.version)}</small></span>
         <span>${badge(stage(p))}<small>${e(p.physical)}</small></span>${glyph('next')}</summary>
-        <div class="r-details"><p><b>Constat</b> ${e(p.checkpoint)}</p><p><b>Suite</b> ${e(p.next)}</p>
+        <div class="r-details">${staffing(p)}<p><b>Constat</b> ${e(p.checkpoint)}</p><p><b>Suite</b> ${e(p.next)}</p>
         <p><b>Priorité demandée</b> ${e(flag(p)||'Hors file')}</p>
         ${demo()?'':`<p class="q-info">${e(dateLabel(p.date))} · ${e(p.source)}</p>
         ${board(p.review)}<div class="q-links">${(p.links||[]).map(([k,url])=>links(url,k)).join('')}${threadLink(studioFor(p.studio)?.thread)}</div>`}</div></details>`;
@@ -185,7 +215,7 @@ export function createReader(){
       const tests=items.filter(p=>stage(p)==='Prêt à tester').length;
       const done=items.filter(p=>stage(p)==='Terminé').length;
       const text=s.headline||active?.title||(requested?'Demandé · '+requested.title:tests?tests+' à tester'+(done?' · '+done+' livré':''):done?summary(done,'livraison','livraisons'):items.length?'Aucun travail actif':'Aucun projet assigné');
-      return `<button class="q-studio" data-select="${e(s.id)}" aria-controls="r-focus" aria-pressed="${selected===s.id}">${mark(s)}${glyph('next')}<strong>${e(name(s))}</strong><span class="q-short">${e(text)}${!s.headline&&active&&tests?' · '+tests+' à tester':''}${query&&tests?' au total':''}</span></button>`;
+      return `<button class="q-studio" data-select="${e(s.id)}" aria-controls="r-focus" aria-pressed="${selected===s.id}">${mark(s)}${glyph('next')}<strong>${e(name(s))}</strong><span class="q-short">${s.capacity?`<span class="r-load">${e(loadLabel(s))}</span>`:''}${e(text)}${!s.headline&&active&&tests?' · '+tests+' à tester':''}${query&&tests?' au total':''}</span></button>`;
     }
     function journal(){
       if(!model)return '<p class="notice">Journal indisponible.</p>';
@@ -231,7 +261,7 @@ export function createReader(){
           ${updated()?`${head}${cards}${queue?`<details class="r-orders" ${busy||notice?'open':''}><summary>Ordres et priorités · ${work} en file</summary><p class="q-info">État du journal de commandes au dernier accusé. Pour l’avancement des versions, consultez les fiches ci-dessus. ${e(healthText[data.health?.state]||healthText.unknown)}</p>${queue}</details>`:''}`:queue+head+cards}</div>
           <section id="q-decision" class="${s.review||updated()?'rq-first':''}"><div class="q-section"><h2>${s.review?.closed?'Décision validée':updated()&&featured?.status!=='En attente de décision'?'Prochaine étape':'À décider'}</h2></div><div class="q-decision-card">
           <div class="q-tag">${mark(s)} ${e(name(s))}</div>
-          <h3>${e(s.review?.title||decision)}</h3><p class="q-doc">${e(s.review?s.milestone:milestone)}</p>
+          ${workload(s)}<h3>${e(s.review?.title||decision)}</h3><p class="q-doc">${e(s.review?s.milestone:milestone)}</p>
           ${featured?`<div class="r-action"><b>${e(featured.title)}</b><p>${e(featured.next)}</p><div class="q-links">${featured.links.map(([l,u])=>links(u,l)).join('')}</div></div>`:''}
           ${board(s.review)}
           ${demo()?'':`<div class="q-links">${threadLink(s.thread)}${links(s.charter,'Charte')}</div>`}</div>
