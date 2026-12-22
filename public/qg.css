@@ -239,3 +239,5 @@ dialog.rq-view{margin:auto;width:min(672px,96vw);padding:12px;overflow:auto;colo
 .q-reader .r-project summary,.q-reader .r-project summary>span,.q-reader .r-orders,.q-reader .q-columns>*{min-width:0;overflow-wrap:anywhere}
 .q-reader .q-chip[data-stage="En attente de décision"]{background:#fff0d9;color:#803d05;white-space:normal}
 @media(max-width:700px){.q-reader .r-source span:last-child{display:block}.q-reader .q-hero .q-metrics{display:flex;flex-wrap:wrap;gap:6px}.q-reader .r-orders{padding:0 8px}.q-reader .r-orders .q-states{flex-wrap:wrap}}
+
+.q-reader #q-flash button[data-refresh]{pointer-events:auto;min-height:44px;background:white;color:#154f45}
