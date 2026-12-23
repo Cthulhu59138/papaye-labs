@@ -169,7 +169,9 @@ export function createReader(){
       draw();
     }
     const expired=t=>data.progress?.late||Date.now()-Date.parse(t)>90*60000;
-    const jobs=s=>data.projects.filter(p=>p.studio===s.id&&p.assignment?.active);
+    const involves=(p,id)=>p.studio===id||!!p.assignment?.partners?.includes(id);
+    const jobs=s=>data.projects.filter(p=>involves(p,s.id)&&p.assignment?.active&&
+      (!p.assignment.activeStudios||p.assignment.activeStudios.includes(s.id)));
     const loadLabel=s=>{
       const n=jobs(s).length;
       return expired(s.capacity.at)?'Activité à revérifier':n?summary(n,'tâche active','tâches actives'):'Aucune tâche active signalée';
@@ -209,7 +211,7 @@ export function createReader(){
         ${board(p.review)}<div class="q-links">${(p.links||[]).map(([k,url])=>links(url,k)).join('')}${threadLink(studioFor(p.studio)?.thread)}</div>`}</div></details>`;
     }
     function card(s){
-      const items=data.projects.filter(p=>p.studio===s.id);
+      const items=data.projects.filter(p=>involves(p,s.id));
       const active=lane(s.id)?.items.find(i=>i.actual==='En cours');
       const requested=lane(s.id)?.items.find(i=>i.wanted==='En cours');
       const tests=items.filter(p=>stage(p)==='Prêt à tester').length;
@@ -234,13 +236,13 @@ export function createReader(){
       const body=get('r-body');
       if(tab==='overview'){body.innerHTML=journal();return;}
       const needle=fold(query);
-      const all=data.projects.filter(p=>(!studio||p.studio===studio)&&(tab!=='tasks'||stage(p)==='Prêt à tester'));
+      const all=data.projects.filter(p=>(!studio||involves(p,studio))&&(tab!=='tasks'||stage(p)==='Prêt à tester'));
       const found=all.filter(p=>fold(display(p)).includes(needle)&&(!filter||stage(p)===filter));
-      const studios=data.studios.filter(s=>(!studio||s.id===studio)&&(fold([name(s),s.decision,s.milestone].join(' ')).includes(needle)||found.some(p=>p.studio===s.id)));
+      const studios=data.studios.filter(s=>(!studio||s.id===studio)&&(fold([name(s),s.decision,s.milestone].join(' ')).includes(needle)||found.some(p=>involves(p,s.id))));
       const selectedStudio=studios.find(s=>s.id===selected)||studios.find(s=>s.id==='web')||studios[0];
       selected=selectedStudio?.id||'';
       const s=selectedStudio;
-      const selection=found.filter(p=>p.studio===selected);
+      const selection=found.filter(p=>involves(p,selected));
       const portfolio=tab==='qg'?selection:found;
       const head=`<div class="q-section"><h2>${tab==='qg'?'Fiches du studio':tab==='tasks'?'Essais attendus':'Portefeuille'} · ${portfolio.length}</h2>
       ${tab==='projects'?`<select aria-label="Filtrer par état constaté" id="r-stage"><option value="">Tous les états</option>${[...new Set(data.projects.map(stage))].map(t=>`<option ${t===filter?'selected':''}>${e(t)}</option>`).join('')}</select>`:''}</div>`;
@@ -249,7 +251,7 @@ export function createReader(){
         const laneData=lane(selected);
         const work=laneData?.items.length;
         const action=laneData?.items.find(i=>i.wanted==='En cours');
-        const latest=data.projects.filter(p=>p.studio===selected);
+        const latest=data.projects.filter(p=>involves(p,selected));
         const done=latest.find(p=>p.status==='Terminé');
         const actual=laneData?.items.find(i=>i.actual==='En cours');
         const decision=s?.headline?s.decision:actual?.next||action?.next||s?.decision||done?.next;
