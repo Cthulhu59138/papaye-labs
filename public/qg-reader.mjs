@@ -267,7 +267,11 @@ export function createReader(){
           ${featured?`<div class="r-action"><b>${e(featured.title)}</b><p>${e(featured.next)}</p><div class="q-links">${featured.links.map(([l,u])=>links(u,l)).join('')}</div></div>`:''}
           ${board(s.review)}
           ${demo()?'':`<div class="q-links">${threadLink(s.thread)}${links(s.charter,'Charte')}</div>`}</div>
-          <p class="q-info">${s.review?.closed?'Historique du studio':!model?'État de la file indisponible.':work?'Relais manuel. Transmettez votre demande à Moon Moon depuis la conversation habituelle.':'Aucun ordre attribué. Les livrables et pistes restent hors file.'}</p></section></div>`;
+          <p class="q-info" role="status">${s.review?.closed?'Historique du studio':
+            !model?'<strong>File indisponible.</strong> Impossible de vérifier les ordres pour le moment.':
+            !laneData?'<strong>Lecture seule.</strong> Ce studio n’a pas de file de commandes.':
+            !work?'<strong>File vide.</strong> Aucun ordre attribué. Les livrables et pistes restent hors file.':
+            '<strong>File occupée · relais manuel.</strong> Transmettez votre demande à Moon Moon depuis la conversation habituelle.'}</p></section></div>`;
         body.innerHTML=`<div class="q-section"><h2>Studios</h2><span class="q-source">${summary(studios.length,'studio')} · ${summary(found.length,'fiche')}</span></div>
           <div class="q-cards">${studios.map(card).join('')||'<p>Aucun résultat.</p>'}</div>${detail}`;
       }else body.innerHTML=head+cards;
