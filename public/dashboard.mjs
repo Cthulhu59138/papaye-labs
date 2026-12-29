@@ -1,4 +1,4 @@
-const {createReader}=await (location.pathname==='/qg/'?import('./qg/cap.mjs?v=1qc').catch(()=>import('./qg/cap.mjs?v=1b')):import('./qg-reader.mjs?v=4'));
+const {createReader}=await (location.pathname==='/qg/'?import('./qg/cap.mjs?v=2b').catch(()=>import('./qg/cap.mjs?v=1qc')):import('./qg-reader.mjs?v=4'));
 const reader=createReader();
 const query=new URLSearchParams(location.search);
 const legacy=query.get('espace')==='classique'||query.has('vue')||query.has('projet');

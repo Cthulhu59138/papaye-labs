@@ -145,7 +145,7 @@ export function createReader(){
     <div class="columnsC"><div>
     ${first?`<section class="leadC"><div class="eyebrowC">D’abord ${lead?'· '+e(name(by(first.p.studio)))+' · essai tablette':'· suivi'}</div>
     <h2>${e(first.title)}</h2><p>${e(first.short)}</p>
-    <div class="actionC">${launch(first)}${open(first,'Détail et priorité')}</div></section>`:''}
+    <div class="actionC">${launch(first)}${open(first,'Détail et retour')}</div></section>`:''}
     ${choices.length?section('À décider',choices):unknown?'<p class="zeroC">Des choix restent à vérifier avec l’équipe.</p>':'<p class="zeroC">Aucun choix proposé dans les projets.</p>'}
     ${!list.length?'<p>Pas de sélection vérifiée. Consulte les fiches à jour dans Projets.</p>':''}
     </div><div>${section('Autres essais',tests)}
@@ -236,7 +236,7 @@ export function createReader(){
         </button>`).join('')}</div>
         <div class="rq-advice"><b>${r.closed?'Décision retenue':'Notre conseil'}</b><p>${e(r.recommendation)}</p></div>
 
-        <p class="rq-route">${e(r.instruction)}</p><small>${e(r.source)}</small></section>`;
+        <p class="rq-route">${r.closed?e(r.instruction):'Consulte les planches, puis donne ta réponse ici.'}</p><small>${e(r.source)}</small></section>`;
     }
     const media=new Map();
     function resetMedia(){
@@ -273,10 +273,43 @@ export function createReader(){
     function enlarge(b){
       const title=b.querySelector('.rq-title').textContent;
       const dialog=document.createElement('dialog');
-      dialog.className='rq-view';
+      dialog.className='rq-view rq-large';
       dialog.setAttribute('aria-labelledby','rq-caption');
-      dialog.innerHTML=`<div class="rq-bar"><strong id="rq-caption">${e(title)}</strong><button type="button" class="button subtle" autofocus>Fermer</button></div>
-        <div class="rq-full" role="status">Chargement…</div><p>${e(b.querySelector('.rq-state').textContent)}</p>`;
+      dialog.innerHTML=`<div class="rq-bar"><button type="button" aria-label="Fermer" autofocus>Fermer</button>
+        <button type="button" data-out aria-label="Réduire" disabled>−</button><button type="button" data-in aria-label="Agrandir" disabled>+</button></div>
+        <div class="rq-full" tabindex="0" role="region" aria-label="Planche défilable horizontalement et verticalement">Chargement…</div>
+        <p tabindex="0"><span id="rq-caption">${e(title)}</span> · ${e(b.querySelector('.rq-state').textContent)} · <span aria-live="polite">×1</span></p>`;
+      const pane=dialog.querySelector('.rq-full'),plus=dialog.querySelector('[data-in]'),minus=dialog.querySelector('[data-out]');
+      let level=1;
+      pane.addEventListener('load',ev=>{if(ev.target.naturalWidth)plus.disabled=false;},true);
+      function scale(next){
+        if(!pane.querySelector('img')?.naturalWidth||next<1||next>8)return;
+        const x=(pane.scrollLeft+pane.clientWidth/2)/pane.scrollWidth;
+        const y=(pane.scrollTop+pane.clientHeight/2)/pane.scrollHeight;
+        level=next;pane.style.setProperty('--size',100*level+'%');
+        pane.scrollTo(pane.scrollWidth*x-pane.clientWidth/2,pane.scrollHeight*y-pane.clientHeight/2);
+        minus.disabled=level===1;plus.disabled=level===8;
+        dialog.querySelector('[aria-live]').textContent='×'+level;
+        pane.focus({preventScroll:true});
+      }
+      plus.onclick=()=>scale(level*2);
+      minus.onclick=()=>scale(level/2);
+      let drag=null;
+      pane.onpointerdown=ev=>{
+        if(ev.pointerType!=='mouse'||ev.button!==0)return;
+        ev.preventDefault();pane.focus();pane.setPointerCapture(ev.pointerId);
+        drag=[ev.clientX,ev.clientY,pane.scrollLeft,pane.scrollTop];
+      };
+      pane.onpointermove=ev=>{
+        if(drag&&pane.hasPointerCapture(ev.pointerId))pane.scrollTo(drag[2]+drag[0]-ev.clientX,drag[3]+drag[1]-ev.clientY);
+      };
+      pane.onlostpointercapture=()=>{drag=null;};
+      dialog.onkeydown=ev=>{
+        if(ev.ctrlKey||ev.altKey||ev.metaKey)return;
+        const delta={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[ev.key];
+        if(delta&&ev.target===pane){ev.preventDefault();pane.scrollBy(...delta);}
+        if(['+','=','-'].includes(ev.key)){ev.preventDefault();scale(ev.key==='-'?level/2:level*2);}
+      };
       host.append(dialog);
       dialog.querySelector('button').onclick=()=>dialog.close();
       dialog.onclose=()=>{dialog.remove();if(b.isConnected)b.focus({preventScroll:true});};
@@ -368,40 +401,28 @@ export function createReader(){
   function detail(x){
    const review=x.review||x.rows.find(p=>p.review)?.review
    const permitted=x.b.task&&x.kind!=='archives'&&(!x.b.priority||items.filter(i=>Number.isFinite(i.rank)).slice(0,5).includes(x))
-   const choices=permitted&&x.kind==='decide'?review.options:[]
    sheet(x.title,`<p class="eyebrowC">${e(x.cat)} · ${e(x.status)}</p><h3>${e(x.short)}</h3>
     ${x.b.why?'<p>'+e(x.b.why)+'</p>':''}${x.b.note?'<p class="warnC">'+e(x.b.note)+'</p>':''}
-    ${permitted&&x.b.priority?'<p><b>Relais · '+e(x.p.assignment?.unit||name(by(x.p.studio)))+' avec '+e(name(by(x.p.studio)))+'</b><br>Colle le brouillon dans la conversation avec Moon Moon. Le QG ne modifie pas la file.</p><p role="status" id="receipt" data-index="'+x.i+'">'+e(priorityStatus(x.p))+'</p>':''}
+    ${permitted&&x.b.priority?'<p><b>Relais · '+e(x.p.assignment?.unit||name(by(x.p.studio)))+' avec '+e(name(by(x.p.studio)))+'</b><br>Un retour ne modifie pas la file.</p><p role="status" id="receipt" data-index="'+x.i+'">'+e(priorityStatus(x.p))+'</p>':''}
     ${launch(x)}${x.rows.filter(p=>p!==x.p&&p.brief?.task).map(p=>'<p>'+e(p.brief.task)+'</p>').join('')}
     ${board(review)}
-    ${choices.length?`<fieldset><legend>Préparer ma réponse</legend>${choices.map(([v],i)=>btn('option',i,e(v)+'<small>'+e(choices[i][1])+'</small>','optionC')).join('')}</fieldset>`:''}
-    ${permitted?`<div class="draftC"><label for="draft">Brouillon non envoyé · message à Moon Moon</label>
-     ${x.b.priority?btn('intent','test','Donner mon retour','link')+btn('intent','rank','Demander la priorité','link'):''}
-     <textarea id="draft" rows="4" maxlength="900" autocomplete="off" spellcheck="false"></textarea>
-     <button data-copy class="go">Copier la demande</button><p id="feedback" role="status">À coller dans la conversation. Aucun envoi depuis le QG. Copie le texte avant de quitter cette page.</p></div>`:''}
+    <section aria-label="Réponse à Moon Moon" class="replies" id="replyBox"><p role="status">Réponses indisponibles · aucun envoi.</p></section>
     <h2>Versions et preuves</h2>${x.rows.map(evidence).join('')}`)
-   const t=get('draft')
-   if(t)t.value='Moon Moon, concernant « '+x.title+' », '+(x.kind==='decide'?'je souhaite revoir les options avant de choisir.':x.kind==='try'?'voici mon retour d’essai à préciser.':'peux-tu vérifier la prochaine étape et me faire un point ?')
-   const rankMessage='Moon Moon, merci de garder « '+x.title+' » en tête des priorités de '+name(by(x.p.studio))+' en cas de conflit. Confirme-moi l’ordre retenu avec l’équipe, sans interrompre le travail en cours.'
-   const b=get('sheet')
-   const initial=t?.value
-   b.querySelectorAll('[data-intent]').forEach(el=>el.onclick=()=>{
-    if(t.value!==initial&&t.value!==rankMessage&& !window.confirm('Remplacer ce brouillon modifié ?'))return
-    t.value=el.dataset.intent==='rank'?rankMessage:initial
-    t.dispatchEvent(new Event('input'));t.focus()
-   })
-   b.querySelectorAll('[data-option]').forEach(el=>{el.setAttribute('aria-pressed','false');el.onclick=()=>{
-    const initial=t?.value
-   b.querySelectorAll('[data-intent]').forEach(el=>el.onclick=()=>{
-    if(t.value!==initial&&t.value!==rankMessage&& !window.confirm('Remplacer ce brouillon modifié ?'))return
-    t.value=el.dataset.intent==='rank'?rankMessage:initial
-    t.dispatchEvent(new Event('input'));t.focus()
-   })
-   b.querySelectorAll('[data-option]').forEach(y=>y.setAttribute('aria-pressed',String(y===el)))
-    const o=choices[+el.dataset.option];t.value='Moon Moon, pour « '+x.title+' », mon choix est « '+o[0]+' ». '+(el.dataset.option==='1'?'Je précise la modification souhaitée ci-dessous.':'Merci de confirmer la prise en compte.')
-    get('feedback').textContent='Brouillon modifiable. Rien n’a été envoyé.';t.focus()
-   }})
-   if(t)t.oninput=()=>{get('feedback').textContent='Brouillon modifié · rien envoyé.';b.querySelector('[data-copy]').disabled=!t.value.trim()}
+   const root=get('replyBox')
+   let attempt=0
+   function load(){
+    const retry=()=>{if(current()&&root.isConnected){
+     root.innerHTML='<p role="status">Réponses indisponibles · aucun envoi confirmé.</p><button type="button">Réessayer</button>'
+     root.querySelector('button').onclick=load
+    }}
+    let expired=false
+    const timer=setTimeout(()=>{expired=true;retry()},8000)
+    import('./reponses.mjs?v=2b'+(attempt++?'&retry='+attempt:'')).then(m=>{
+      clearTimeout(timer)
+      if(!expired&&current()&&root.isConnected)return m.replies(root,api,state.session,x.rows,current)
+    }).catch(()=>{clearTimeout(timer);retry()})
+   }
+   load()
   }
   function studios(){
    return `<h1>Studios</h1><p>${e(jobText())}. La dernière affectation connue ne garantit pas la disponibilité.</p>
@@ -513,11 +534,6 @@ export function createReader(){
     if(origin&&drop.includes('origin')){removed.push('Studio · '+name(by(origin)));origin=''}
     if(cat&&drop.includes('cat')){removed.push('Catégorie · '+cat);cat=''}
     results('Filtres retirés · '+removed.join(' / '));get('findC').focus()
-   }
-   else if('copy'in v){
-    const t=get('draft'),status=get('feedback'),value=t.value,n=++seq
-    try{await navigator.clipboard.writeText(value);if(current()&&status.isConnected&&seq===n&&value===t.value){status.textContent='Texte copié — rien n’a été envoyé. Colle-le dans la conversation avec Moon Moon.';status.scrollIntoView({block:"nearest"})}}
-    catch{if(current()&&t.isConnected){t.focus();t.select();status.textContent='Copie automatique indisponible. Copie le texte sélectionné puis colle-le dans la conversation.'}}
    }
   }
   const beat=()=>{if(!current()||!data)return
