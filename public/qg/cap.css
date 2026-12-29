@@ -1,0 +1,130 @@
+.cap{--ink:#142f2a;--muted:#48635d;--pine:#124b3e;--line:#dde5dd;display:block;color:var(--ink);font: 15px/1.4 system-ui,sans-serif;min-height:100dvh;background:#f7f8f3;overflow-wrap:anywhere;letter-spacing:-.01em}
+.cap :is(button,a,summary,select,input,textarea){font:inherit;color:inherit;min-height:44px;scroll-margin:80px 0}
+.cap button{border:0;background:transparent;text-align:left;padding:0}
+.cap :is(a,button,summary):hover{text-decoration:underline;text-underline-offset:3px}
+.cap :focus-visible{outline:3px solid #bd431f;outline-offset:-3px}
+.cap .leadC :focus-visible{outline-color:#ffb477}
+.cap svg{width:19px;height:19px;flex:none}
+.cap :is(h1,h2,h3,p){margin:0;line-height:1.35;color:inherit}
+.cap h1{font-size:1.85rem;letter-spacing:-.05em;margin:10px 0 16px}
+.cap h2{font-size:1.28rem;margin:18px 0 9px;letter-spacing:-.035em;display:flex;align-items:center;gap:9px}
+.cap h2>span{font-size:.93rem;border-radius:20px;padding:1px 8px;background:#e2eae4;color:#36564d}
+.cap h3{font-size:1.14rem;letter-spacing:-.02em}
+.cap .srC{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.cap .bound{max-width:1090px;margin:auto;padding-inline:clamp(12px,4vw,38px)}
+.cap #main{padding-block:0 calc(96px + env(safe-area-inset-bottom));outline:none}
+.cap .barC{border-bottom:1px solid var(--line);background:white}
+.cap .barC>div,.cap .logoC,.timeC,.cap .pulseC,.cap .link,.cap .moreC,.cap .go,.cap .arch,.cap .actionC,.cap .countC,.cap .catC,.cap .searchC{display:flex;align-items:center;gap:7px}
+.cap .barC>div{min-height:60px;gap:12px}
+.cap .logoC{font-size:1.22rem;letter-spacing:-.045em;font-weight:730;gap:4px}
+.cap .logoC b{color:#aa411e}
+.cap .logoC img{border-radius:12px;margin-right:4px}
+.cap .timeC,.cap .leaveC{font-size:.91rem;font-weight:600;color:var(--muted)}
+.cap .timeC{margin-left:auto;letter-spacing:-.02em}
+.cap .timeC svg{width:16px}
+.cap .leaveC{color:#6c4031;min-width:44px;text-align:right}
+.cap .navC{position:fixed;left:0;right:0;bottom:0;background:#fff;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);padding:5px 5px calc(5px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.cap .navC button{font-size:.9rem;font-weight:620;border-radius:14px;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:55px;color:#476159}
+.cap .navC [aria-current]{color:#953718;background:#fff0e3}
+.cap .pulseC{width:100%;font-size:.96rem;color:var(--muted);justify-content:flex-start;font-weight:560}
+.cap .pulseC svg{margin-left:auto;width:16px}
+.cap .led{width:8px;height:8px;flex:none;background:#839a8e;box-shadow:0 0 0 3px #e6ede7;border-radius:50%;margin-inline:4px}
+.cap .leadC{position:relative;isolation:isolate;overflow:hidden;padding:18px;background:linear-gradient(115deg,#103e34,#145645);border-radius:21px;color:white;box-shadow:0 5px 12px #05352d13}
+.cap .leadC:before,.cap .leadC:after{content:'';position:absolute;z-index:-1;border-radius:50%;border:1px solid #ffc56e55;width:165px;height:165px;right:-88px;top:-85px;box-shadow:0 0 0 14px #164f40,0 0 0 15px #9fc9ac44,0 0 0 29px #164f40,0 0 0 30px #9fc9ac33}
+.cap .leadC:after{width:13px;height:13px;right:33px;top:63px;background:#ffc184;box-shadow:none}
+.cap .eyebrowC{font-size:.84rem;font-weight:750;letter-spacing:.075em;text-transform:uppercase;color:#93401b}
+.cap .leadC .eyebrowC{color:#ffd09c}
+.cap .leadC h2{font-size:1.74rem;letter-spacing:-.04em;margin:3px 0 6px;max-width:86%}
+.cap .leadC p{max-width:40ch;color:#f2f8f4;padding-right:10px}
+.cap .actionC{margin-top:14px;gap:15px;flex-wrap:wrap}
+.cap .go,.cap .arch,.cap .optionC,.cap .link{justify-content:center;background:#155142;color:white;font-weight:680;padding:9px 13px;border-radius:12px;font-size:1rem;width:fit-content}
+.cap .leadC .go{background:#ffbe7c;color:#322215}
+.cap .moreC{font-size:1rem;font-weight:650;gap:2px}
+.cap .link,.cap .arch{color:var(--pine);background:none;padding-left:0}
+.cap .arch{text-decoration:underline;justify-content:flex-start}
+.cap .paper{background:white;border-radius:18px;border:1px solid var(--line);box-shadow:0 2px 4px #11302104}
+.cap .paper>:not(:first-child){border-top:1px solid var(--line)}
+.cap .selectC{display:flex;gap:11px;align-items:center;width:100%;padding:14px;min-width:0}
+.cap .symbolC{width:36px;height:36px;background:#e1f1eb;color:#185245;border-radius:12px;flex:none;display:grid;place-items:center}
+.cap .decisionC .symbolC{background:#fff0de;color:#a13c12}
+.cap .copyC{flex:auto;display:grid;gap:3px;line-height:1.35;min-width:0}
+.cap .copyC strong{font-size:1.09rem;letter-spacing:-.018em}
+.cap .copyC span,.cap .queueC span,.cap .hintC{color:var(--muted);font-size:1rem}
+.cap .copyC small{font-size:.92rem;font-weight:620;color:#8e3e18}
+.cap .selectC>svg{color:#507067}
+.cap .ctaC{padding:0 14px 12px 60px}
+.cap .queueC{display:grid;grid-template-columns:auto 1fr 20px;align-items:center;gap:12px;width:100%;padding:14px}
+.cap .hintC{padding-top:6px}
+.cap .filtersC{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cap .searchC{grid-column:1/-1;border-radius:13px;background:white;padding-left:10px;border:1px solid #91a49a;margin:0;min-width:0}
+.cap input#findC,.cap select,.cap textarea{display:block;background:#fff;border-radius:12px;padding:9px;border:1px solid #91a49a;font-size:16px;min-width:0;width:100%}
+.cap input#findC{border:0}
+.cap .catC{gap:5px;margin-top:10px;flex-wrap:wrap}
+.cap .catC button{padding:5px 10px;font-size:1rem;font-weight:630;border-radius:12px}
+.cap .catC [aria-pressed=true],.cap .optionC[aria-pressed=true]{color:white;background:var(--pine)}
+.cap .countC{justify-content:space-between;color:var(--muted);font-size:1rem}
+.cap .logC,.cap .q-receipt{padding:16px}
+.cap .logC h2{margin-top:0}
+.cap .logC p,.cap .q-receipt p{margin:8px 0}
+.cap summary{cursor:pointer;padding:12px 0;font-weight:650}
+.cap .warnC,.cap #flashC:not(:empty){padding:10px 12px;background:#fff0de;color:#7e3715;border-radius:12px;margin:10px 0;font-size:1rem}
+.cap #sheet{width:min(560px,100%);max-width:100%;border:0;max-height:92dvh;border-radius:22px 22px 0 0;margin:auto auto 0;padding:0;color:var(--ink);background:#fff;overscroll-behavior:contain}
+body:has(.cap dialog[open]){overflow:hidden}
+.cap dialog::backdrop{background:#10291fc2}
+.cap #sheet>header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#fff;padding:8px 16px;z-index:2;border-bottom:1px solid var(--line)}
+.cap #sheet>header h2{margin:0}
+.cap #sheet>header button{font-size:26px;width:44px;flex:none;text-align:center;border-radius:14px;background:#eff3ef}
+.cap .sheetBody{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
+.cap .sheetBody p{margin:7px 0 12px}
+.cap .proofC{border-top:1px solid var(--line);padding-top:12px}
+.cap dt{font-size:1rem;font-weight:700;color:#3f6057}
+.cap dd{margin:2px 0 10px}
+.cap fieldset{border:none;padding:12px 0;margin:0;min-width:0}
+.cap legend,.cap .draftC label{font:700 1.03rem system-ui}
+.cap .optionC{display:block;color:#134b3e;border:1px solid #92ab9f;background:white;margin:4px 0;width:100%}
+.cap .draftC{padding:13px;background:#edf4ef;border-radius:16px}
+.cap .draftC button{margin-top:10px}
+.cap #feedback{font-size:1rem;color:#38554e}
+.cap .rq-tile{padding:7px;text-align:center;border:1px solid var(--line)}
+.cap .rq-view button{padding:7px;color:#143b30;background:white}
+.cap #sheet .rq-grid{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+.cap .workspace-body>button,.cap>button{margin:10px auto 90px;display:block}
+@media(max-width:370px){
+.cap .barC>div{gap:6px}.cap .timeC,.cap .leaveC{font-size:.86rem}.cap .logoC{font-size:1.05rem}.cap .logoC img{width:31px;height:31px}
+.cap .leadC{padding:15px}.cap .leadC h2{font-size:1.57rem}.cap .actionC{gap:10px}
+.cap .selectC{gap:8px;padding:11px}.cap .catC button{font-size:.93rem;padding:6px}.cap .queueC{grid-template-columns:1fr 20px;gap:4px}.cap .queueC span{grid-column:1}.cap .queueC svg{grid-column:2;grid-row:1 / 3}
+}
+@media(min-width:760px){
+.cap #sheet{border-radius:22px;margin:auto}
+.cap .columnsC,.cap .gridC{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.cap .columnsC>div+div section:first-child h2{margin-top:0}
+.cap .gridC{border:none;background:none;gap:12px;box-shadow:none}
+.cap .gridC>*{background:white;border:1px solid var(--line);border-radius:16px}
+.cap .navC{position:static;display:flex;justify-content:center;gap:12px;background:none;border:0;margin:14px 0 0}
+.cap .navC button{flex-direction:row;padding:6px 20px;min-height:44px;gap:8px;font-size:1.08rem}
+.cap .filtersC{grid-template-columns:2fr 1fr 1fr}.cap .searchC{grid-column:auto}
+.cap .leadC{padding:26px}.cap .leadC h2{font-size:2rem}
+.cap .leadC p{font-size:1.16rem}.cap .actionC{margin-top:22px}
+.cap .copyC span,.cap .queueC span{font-size:1.07rem}
+.cap .barC>div{min-height:68px}.cap .pulseC{margin:5px 0 12px}
+}
+.cap .optionC small{font-size:1rem;font-weight:440;display:block;margin-top:3px}
+.cap .zeroC{padding:18px 4px;font-weight:630}
+.cap .leadC p{max-width:min(96%,39ch)}
+.cap .leadC:after{top:24px;right:12px}
+.cap .leadC h2{max-width:100%}
+.cap .navC button[data-tab=studio] svg{display:none}
+.cap .navC button[data-tab=studio]::before{content:'';width:19px;height:19px;background:currentColor;clip-path:polygon(0 0,43% 0,43% 43%,0 43%,0 0,57% 0,100% 0,100% 43%,57% 43%,57% 0,57% 57%,100% 57%,100% 100%,57% 100%,57% 57%,43% 57%,43% 100%,0 100%,0 57%,43% 57%,43% 0)}
+.cap button[data-tab=studio].pulseC svg{display:block}
+.cap button[data-tab=studio].pulseC::before{display:none}
+.cap .logC>:not(:first-child){border-top:none}
+.cap .logC details{border-top:1px solid var(--line)}
+.cap #surface>p+.gridC{margin-top:14px}
+.cap .zeroC{padding:19px 3px 0}
+.cap .leadC h2,.cap .leadC p{text-wrap:pretty}
+.cap .navC button[data-tab=studio]::before{display:none}
+.cap .navC button[data-tab=studio] svg{display:inline}
+@media(min-width:760px) and (max-height:520px){
+.cap .barC>div{min-height:46px}.cap .logoC img{height:32px;width:32px}.cap .navC{margin:0}
+.cap .pulseC{margin:0}.cap .leadC{padding:16px}.cap .actionC{margin-top:10px}
+}
