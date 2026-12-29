@@ -128,3 +128,27 @@ body:has(.cap dialog[open]){overflow:hidden}
 .cap .barC>div{min-height:46px}.cap .logoC img{height:32px;width:32px}.cap .navC{margin:0}
 .cap .pulseC{margin:0}.cap .leadC{padding:16px}.cap .actionC{margin-top:10px}
 }
+
+.cap [hidden]{display:none!important}
+.cap .flagsC{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;margin:3px 0 10px}
+.cap .waitingC{display:flex;align-items:center;justify-content:space-between;background:#e6eee8;color:#264d40;border-radius:13px;gap:6px;padding:8px 12px}
+.cap .blockC{display:grid;grid-template-columns:auto minmax(0,1fr) 18px;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:13px;color:#842e13;background:#ffeadb;border-left:4px solid #ad421b;min-width:0}
+.cap .blockC span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .clearC{align-self:center;font-size:.95rem;color:var(--muted)}
+.cap .countC{flex-wrap:wrap;gap:4px 10px}
+.cap #resolveC:not(:empty){background:#fff4e6;padding:12px;color:#713514;border-radius:14px}
+.cap #resolveC button{display:block;text-decoration:underline}
+@media(max-width:540px){
+.cap .blockC{grid-template-columns:minmax(0,1fr) 18px;gap:2px 8px}
+.cap .blockC span{grid-column:1}
+.cap .blockC svg{grid-area:1/2/3/3}
+.cap .filtersC{grid-template-columns:minmax(0,1fr)}
+.cap .waitingC{padding:8px;gap:0}
+.cap .waitingC svg{display:none}
+.cap .clearC{padding:0}
+.cap .flagsC{font-size:.94rem}
+.cap .blockC{padding:8px}
+.cap .blockC span{grid-column:1/-1}
+.cap .blockC svg{grid-row:1}
+
+}

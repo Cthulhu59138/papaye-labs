@@ -17,6 +17,7 @@ function external(url,label,archive=false){
  if(archive?!(h.hostname==='chatgpt.com'||h.hostname.endsWith('.chatgpt.site')):(!/^[a-z0-9-]+\.papaye-labs\.fr$/.test(h.hostname)||h.hash||h.search))return ''
  return `<a class="${archive?'arch':'go'}" href="${e(u)}" target="_blank" rel="noreferrer noopener" referrerpolicy="no-referrer">${e(label)} ${point}</a>`
 }
+const blockedRow=p=>p.status!=='Terminé'&&(p.status==='Bloqué'||p.brief?.state==='Bloqué')
 function group(data){
  const all=new Map()
  for(const p of data.projects){
@@ -25,14 +26,15 @@ function group(data){
   all.get(k).push(p)
  }
  return [...all.values()].map((rows,i)=>{
-  const p=rows[0], b=p.brief||{}, closed=rows.every(x=>x.status==='Terminé'), review=rows.find(x=>x.review&&!x.review.closed)?.review
-  const act=!closed&&b.task&&b.rank&&(b.state!=='À décider'||review)
-  const status=closed?'Terminé':b.state||p.status
+  const blocker=rows.find(blockedRow)
+  const p=blocker||rows[0], b=p.brief||{}, closed=rows.every(x=>x.status==='Terminé'), review=rows.find(x=>x.review&&!x.review.closed)?.review
+  const act=!closed&&!blocker&&b.task&&b.rank&&(b.state!=='À décider'||review)
+  const status=blocker?'Bloqué':closed?'Terminé':b.state||p.status
   const href=rows.find(x=>x.brief?.href)?.brief.href
   const title=b.title||p.title
-  const kind=closed?'archives':status==='À décider'&&review?'decide':status==='En attente'||status==='Bloqué'||status==='En pause'?'wait':(act||['Installé','Essai requis','Disponible'].includes(status))?'try':'team'
-  const short=b.task||(closed?'Dossier clôturé.':p.status==='À cadrer'?'Préparer le périmètre avant de commencer.':'Consulter la dernière étape avec l’équipe.')
-  return {i,rows,p,b,title,href,review,status,kind,short,rank:act?b.rank:Infinity,cat:b.category||'Autres',ready:['Disponible','Installé'].includes(status)||rows.some(x=>x.brief?.state==='Disponible')}
+  const kind=blocker?'blocked':closed?'archives':status==='À décider'&&review?'decide':status==='En attente'||status==='En pause'?'wait':(act||['Installé','Essai requis','Disponible'].includes(status))?'try':'team'
+  const short=b.task||(blocker&&p.next)||(closed?'Dossier clôturé.':p.status==='À cadrer'?'Préparer le périmètre avant de commencer.':'Consulter la dernière étape avec l’équipe.')
+  return {i,rows,p,b,title,href,review,status,kind,short,rank:act?b.rank:Infinity,cat:b.category||'Autres'}
  }).sort((a,b)=>Number(!!b.b.priority)-Number(!!a.b.priority)||a.rank-b.rank||a.i-b.i)
 }
 export function createReader(){
@@ -68,7 +70,7 @@ export function createReader(){
    const choice=x.kind==='decide',tag=choice?'Choix':x.status,ic=choice?'design':x.href?'web':x.kind==='wait'?'overview':'tasks'
    return `<article class="lineC ${choice?'decisionC':''}">
     <button class="selectC" data-item="${x.i}"><span class="symbolC">${icon(ic)}</span><span class="copyC"><strong>${e(x.title)}</strong>
-    ${!action?`<small>${e(x.cat)} · ${e(tag)}${x.rows.length>1?' · '+x.rows.length+' fiches':''}</small>`:''}
+    ${!action?`<small>${e(x.cat)} · ${e(tag)}${['blocked','wait'].includes(x.kind)?' · '+e(name(by(x.p.studio))):''}${x.rows.length>1?' · '+x.rows.length+' fiches':''}</small>`:''}
     <span>${e(x.short)}</span></span>${arrow}</button>
     ${x.href?`<div class="ctaC">${launch(x)}</div>`:''}</article>`
   }
@@ -78,12 +80,17 @@ export function createReader(){
    const count=list.length
    const lead=list.find(x=>x.b.priority)
    const choices=list.filter(x=>x!==lead&&x.kind==='decide'), tests=list.filter(x=>x!==lead&&x.kind!=='decide')
+   const blocked=items.filter(x=>x.kind==='blocked')
    const wait=items.filter(x=>x.kind==='wait'),team=items.filter(x=>x.kind==='team')
    const section=(s,arr)=>arr.length?`<section><h2>${s}<span>${arr.length}</span></h2><div class="paper">${arr.map(x=>row(x,true)).join('')}</div></section>`:''
    const first=lead
    return `<h1 class="srC">Pilotage</h1>
     ${!fresh()?'<p class="warnC" role="status">Dernier relevé à revérifier. Les actions ci-dessous sont à confirmer.</p>':''}
     ${btn('tab','studio','<span class="led"></span><span id="jobText">'+e(jobText())+'</span>'+arrow,'pulseC')}
+    <div class="flagsC">
+     ${blocked.length?btn('stage','blocked',`<b>Bloqués · ${blocked.length}</b><span>${e(blocked[0].title)} · ${e(name(by(blocked[0].p.studio)))}</span>${arrow}`,'blockC'):'<p class="clearC">Aucun blocage signalé</p>'}
+     ${wait.length?btn('stage','wait',`<b>En attente · ${wait.length}</b>${arrow}`,'waitingC'):'<p class="clearC">En attente · 0</p>'}
+    </div>
     <div class="columnsC"><div>
     ${first?`<section class="leadC"><div class="eyebrowC">D’abord ${lead?'· '+e(name(by(first.p.studio)))+' · essai tablette':'· suivi'}</div>
     <h2>${e(first.title)}</h2><p>${e(first.short)}</p>
@@ -91,27 +98,80 @@ export function createReader(){
     ${choices.length?section('À décider',choices):unknown?'<p class="zeroC">Des choix restent à vérifier avec l’équipe.</p>':'<p class="zeroC">Rien à décider pour toi pour l\'instant.</p>'}
     ${!list.length?'<p>Pas de sélection vérifiée. Consulte les fiches à jour dans Projets.</p>':''}
     </div><div>${section('Autres essais',tests)}
-    <section><h2>Côté équipe</h2><div class="paper">${[['wait','En attente',wait],['team','À préparer',team]].map(([k,label,arr])=>btn('stage',k,`<b>${label} · ${arr.length}</b><span>${e(arr.slice(0,2).map(x=>x.title).join(', '))}${arr.length>2?'…':''}</span>${arrow}`,'queueC')).join('')}</div></section>
+    ${team.length?`<section><h2>Côté équipe</h2><div class="paper">${btn('stage','team',`<b>À préparer · ${team.length}</b><span>${e(team.slice(0,2).map(x=>x.title).join(', '))}${team.length>2?'…':''}</span>${arrow}`,'queueC')}</div></section>`:''}
     ${nav('projects','Voir les '+items.length+' projets '+arrow)}
     <p class="hintC">${count} action${count===1?' proposée':'s proposées'} pour toi. Les autres essais restent dans Projets. Aucun envoi automatique.</p></div></div>`
   }
-  function included(x){
-    return (!cat||x.cat===cat)&&(!origin||x.rows.some(p=>involved(p,origin)))&&(!stage||(stage==='ready'?x.ready:stage===x.kind))&&
-     tidy([x.title,x.status,x.cat,x.short,...x.rows.flatMap(p=>[p.title,p.version,p.status,p.id,p.assignment?.unit,name(by(p.studio))])].join(' ')).includes(tidy(query))
+  const states=[['ready','Disponibles'],['decide','Décisions prêtes'],['try','Essais possibles'],['blocked','Bloqués'],['wait','En attente'],['team','À préparer'],['archives','Terminés']]
+  const stages=new Map(states)
+  const total=n=>n+' projet'+(n===1?'':'s')
+  // Rechercher une fiche qui porte simultanément les critères, puis compter le projet une fois.
+  function matches(x,q,f){
+   if(f.cat&&x.cat!==f.cat)return false
+   if(f.stage&&f.stage!=='ready'&&x.kind!==f.stage)return false
+   return x.rows.some(p=>{
+    if(f.origin&&!involved(p,f.origin))return false
+    if(f.stage==='ready'&&!['Disponible','Installé'].includes(p.brief?.state||p.status))return false
+    if(f.stage==='blocked'&&!blockedRow(p))return false
+    if(!q)return true
+    return [x.cat,p.brief?.title,p.brief?.state,p.brief?.task,p.title,p.version,p.status,p.id,p.assignment?.unit,name(by(p.studio)),
+     ...(p.assignment?.partners||[]).map(id=>name(by(id))),p===x.p?x.short:''].some(v=>tidy(v).includes(q))
+   })
   }
-  const options=(arr,v)=>arr.map(([k,t])=>`<option value="${e(k)}" ${k===v?'selected':''}>${e(t)}</option>`).join('')
   function projects(){
    return `<h1>Projets</h1><div class="filtersC">
    <label class="searchC">${icon('search')}<input type="search" id="findC" placeholder="Nom, studio, version…" aria-label="Rechercher des projets" autocomplete="off" value="${e(query)}"></label>
-   <select id="stageC" aria-label="État des projets">${options([['','Tous les états'],['ready','Disponibles'],['decide','Décisions prêtes'],['try','Essais possibles'],['wait','En attente'],['team','À préparer'],['archives','Terminés']],stage)}</select>
-   <select id="teamC" aria-label="Studio associé">${options([['','Tous les studios'],...data.studios.map(s=>[s.id,name(s)])],origin)}</select></div>
-   <div class="catC" role="group" aria-label="Catégorie">${['',...new Set(items.map(x=>x.cat))].map(v=>`<button data-cat="${e(v)}" aria-pressed="${cat===v}">${e(v||'Tout')}</button>`).join('')}</div>
-   <div class="countC"><span role="status" id="counter"></span>${btn('reset','','Effacer','link')}</div><div id="results"></div>`
+   <select id="stageC" aria-label="État des projets"></select>
+   <select id="teamC" aria-label="Studio associé"></select></div>
+   <div id="categoriesC" class="catC" role="group" aria-label="Catégorie"></div>
+   <div class="countC"><span role="status" aria-atomic="true" id="counter"></span>
+    <button class="link" data-clear-filters>Retirer les filtres</button>${btn('reset','','Effacer','link')}</div>
+   <div id="resolveC"></div><div id="results"></div>`
   }
-  function results(){
-   const arr=items.filter(included),n=arr.reduce((a,x)=>a+x.rows.length,0)
-   get('counter').textContent=arr.length+' projet'+(arr.length===1?'':'s')+' · '+n+' fiche'+(n===1?'':'s')
-   get('results').innerHTML=arr.length?`<div class="paper gridC">${arr.map(x=>row(x)).join('')}</div>`:'<p>Aucun résultat. Essaie un autre nom ou efface les filtres.</p>'
+  function results(notice=''){
+   const q=tidy(query),f={stage,origin,cat}
+   const list=filters=>items.filter(x=>matches(x,q,filters))
+   const arr=list(f),n=arr.reduce((a,x)=>a+x.rows.length,0)
+   const active=Object.keys(f).filter(k=>f[k])
+   const label=k=>({stage:'État · '+(stages.get(stage)||stage),origin:'Studio · '+name(by(origin)),cat:'Catégorie · '+cat})[k]
+   const empty=!arr.length
+   get('surface').querySelector('[data-clear-filters]').hidden=!active.length
+   const count=total(arr.length)+' · '+n+' fiche'+(n===1?'':'s')
+   get('resolveC').replaceChildren()
+   const facet=(key,id,all,values)=>{
+    const control=get(id)
+    control.hidden=empty
+    if(empty){control.replaceChildren();return}
+    const options=[[ '',all ],...values].map(([k,v])=>[k,v,list({...f,[key]:k}).length]).filter(([, ,size])=>size>0)
+    if(key==='cat'){
+     const focus=document.activeElement?.dataset?.cat
+     control.innerHTML=options.map(([k,v,size])=>`<button data-cat="${e(k)}" aria-pressed="${k===cat}">${e(v)} · ${size}</button>`).join('')
+     if(focus!=null)Array.from(control.children).find(b=>b.dataset.cat===focus)?.focus({preventScroll:true})
+    }else control.innerHTML=options.map(([k,v,size])=>`<option value="${e(k)}" ${k===f[key]?'selected':''}>${e(v)} · ${size}</option>`).join('')
+   }
+   facet('stage','stageC','Tous les états',states)
+   facet('origin','teamC','Tous les studios',data.studios.map(s=>[s.id,name(s)]))
+   facet('cat','categoriesC','Tout',[...new Set(items.map(x=>x.cat))].map(v=>[v,v]))
+   let hint=''
+   if(empty){
+    const hit=list({})
+    hint=!items.length?'Aucun projet dans ce relevé.':!q?'Filtres incompatibles avec le nouveau relevé.':!hit.length?'Aucun résultat pour ce texte.':'Recherche incompatible avec les filtres.'
+    // Ne jamais élargir sans geste. À égalité conserver état puis studio puis catégorie.
+    const keep=[7,6,5,3,4,2,1,0].map(mask=>Object.fromEntries(active.filter(k=>mask&({stage:4,origin:2,cat:1})[k]).map(k=>[k,f[k]])))
+     .find(subset=>list(subset).length)
+    const drop=keep?active.filter(k=>!keep[k]):[]
+    if(drop.length===active.length)get('surface').querySelector('[data-clear-filters]').hidden=true
+    get('resolveC').innerHTML=`<p aria-hidden="true">${e(hint)}</p>
+     ${active.length?'<p>Filtres conservés · '+e(active.map(label).join(' / '))+'</p>':''}
+     ${drop.length?btn('relax',drop.join(','),'Voir '+total(list(keep).length)+' sans '+e(drop.map(label).join(' / ')),'link'):''}
+     ${query?btn('unsearch','','Effacer le texte','link'):''}`
+   }
+   get('counter').textContent=[notice,count].filter(Boolean).join(' · ')
+   if(hint){
+    const info=document.createElement('span');info.className='srC';info.textContent=' · '+hint
+    get('counter').append(info)
+   }
+   get('results').innerHTML=empty?'':`<div class="paper gridC">${arr.map(x=>row(x)).join('')}</div>`
   }
 
     function board(r){
@@ -261,7 +321,7 @@ export function createReader(){
    sheet(x.title,`<p class="eyebrowC">${e(x.cat)} · ${e(x.status)}</p><h3>${e(x.short)}</h3>
     ${x.b.why?'<p>'+e(x.b.why)+'</p>':''}${x.b.note?'<p class="warnC">'+e(x.b.note)+'</p>':''}
     ${permitted&&x.b.priority?'<p><b>Relais · '+e(x.p.assignment?.unit||name(by(x.p.studio)))+' avec '+e(name(by(x.p.studio)))+'</b><br>Colle le brouillon dans la conversation avec Moon Moon. Le QG ne modifie pas la file.</p><p role="status" id="receipt" data-index="'+x.i+'">'+e(priorityStatus(x.p))+'</p>':''}
-    ${launch(x)}${x.rows.slice(1).filter(p=>p.brief?.task).map(p=>'<p>'+e(p.brief.task)+'</p>').join('')}
+    ${launch(x)}${x.rows.filter(p=>p!==x.p&&p.brief?.task).map(p=>'<p>'+e(p.brief.task)+'</p>').join('')}
     ${board(review)}
     ${choices.length?`<fieldset><legend>Préparer ma réponse</legend>${choices.map(([v],i)=>btn('option',i,e(v)+'<small>'+e(choices[i][1])+'</small>','optionC')).join('')}</fieldset>`:''}
     ${permitted?`<div class="draftC"><label for="draft">Brouillon non envoyé · message à Moon Moon</label>
@@ -317,7 +377,7 @@ export function createReader(){
     <p>La revue horaire est distincte de l’affichage. Au-delà de 90 minutes, l’activité doit être reconfirmée.</p></details></section>
     <h2>Demandes ouvertes ${model?'· '+m.filter(isOpen).length:''}</h2>${!model?'<p>Suivi indisponible.</p>':receipts(m.filter(isOpen))||'<p>Aucune demande ouverte.</p>'}
     <h2>Historique</h2>${receipts(m.filter(j=>!isOpen(j)))||(model?'<p>Aucun reçu antérieur.</p>':'')}
-    ${btn('stage','archives','Projets terminés '+arrow,'link')}
+    ${items.some(x=>x.kind==='archives')?btn('stage','archives','Projets terminés '+arrow,'link'):'<p>Aucun projet terminé.</p>'}
     ${state.legacyAvailable?'<a class="arch" href="/?espace=classique">Ancien tableau</a>':''}`
   }
   function draw(){
@@ -363,8 +423,13 @@ export function createReader(){
     if(auto&&!initial&&!changed&&JSON.stringify(next.progress)===JSON.stringify(data.progress)){beat();return}
     data=next;items=group(data);deferred=false
     draw();if(!auto&&!initial)get('flashC').textContent='Relevé consulté à '+when(new Date().toISOString())+'.'
-   }catch{
+   }catch(error){
     if(!current()||tick!==serial)return
+    if([401,403].includes(error?.status)){
+     resetMedia();reset();items=[];data=model=closeFocus=null;observed.clear();top()
+     get('surface').innerHTML='<p role="alert">Accès au relevé refusé.</p><button data-refresh>Réessayer</button>'
+     return
+    }
     if(!data)get('surface').innerHTML='<p role="alert">Relevé privé indisponible.</p><button data-refresh>Réessayer</button>'
     else {model=null;data.progress.late=true;updateJournal();get('flashC').textContent='Actualisation indisponible. Dernier relevé conservé.';beat()}
    }finally{loading=false}
@@ -383,7 +448,16 @@ export function createReader(){
    else if('close'in v)get('sheet').close()
    else if('preview'in v)enlarge(b)
    else if('reset'in v){reset();draw();get('findC').focus()}
-   else if('cat'in v){cat=v.cat;host.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));results()}
+   else if('cat'in v){cat=v.cat;results()}
+   else if('unsearch'in v){query=get('findC').value='';results('Texte effacé');get('findC').focus()}
+   else if('clearFilters'in v||'relax'in v){
+    const drop=(v.relax||'stage,origin,cat').split(',')
+    const removed=[]
+    if(stage&&drop.includes('stage')){removed.push('État · '+stages.get(stage));stage=''}
+    if(origin&&drop.includes('origin')){removed.push('Studio · '+name(by(origin)));origin=''}
+    if(cat&&drop.includes('cat')){removed.push('Catégorie · '+cat);cat=''}
+    results('Filtres retirés · '+removed.join(' / '));get('findC').focus()
+   }
    else if('copy'in v){
     const t=get('draft'),status=get('feedback'),value=t.value,n=++seq
     try{await navigator.clipboard.writeText(value);if(current()&&status.isConnected&&seq===n&&value===t.value){status.textContent='Texte copié — rien n’a été envoyé. Colle-le dans la conversation avec Moon Moon.';status.scrollIntoView({block:"nearest"})}}
