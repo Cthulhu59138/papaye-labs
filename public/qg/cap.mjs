@@ -37,6 +37,55 @@ function group(data){
   return {i,rows,p,b,title,href,review,status,kind,short,rank:act?b.rank:Infinity,cat:b.category||'Autres'}
  }).sort((a,b)=>Number(!!b.b.priority)-Number(!!a.b.priority)||a.rank-b.rank||a.i-b.i)
 }
+// Extension facultative. Le démarrage et le relevé ne doivent jamais l'attendre.
+function quality(api,current,host){
+ let widget,loading=false,attempt=0,generation=0,deadline
+ function fallback(){
+  const root=host.querySelector('#qaView')
+  if(!root||!current())return
+  const full=root.dataset.full==='yes'
+  root.innerHTML=(full?'<button class="link" data-tab="qg">‹ Accueil</button>':'')+
+   '<div class="healthQ warnQ"><div role="status"><b>Qualité · État non actualisé</b><small>'+
+   (loading?'Chargement…':'Module indisponible')+'</small></div>'+
+   (loading?'':'<button class="retryQ" type="button" data-qa-retry>Réessayer</button>')+'</div>'
+ }
+ function drop(){
+  generation++;clearTimeout(deadline);loading=false
+  const old=widget;widget=null
+  try{old?.clear()}catch{}
+ }
+ function fail(id){
+  if(id!==generation)return
+  drop();fallback()
+ }
+ function invoke(key,...args){
+  const id=generation
+  if(!widget){if(key==='paint')fallback();return}
+  try{Promise.resolve(widget[key](...args)).catch(()=>fail(id))}catch{fail(id)}
+ }
+ function refresh(){
+  if(!current()||loading)return
+  if(widget)return invoke('refresh')
+  loading=true
+  const id=++generation
+  const valid=()=>current()&&id===generation
+  deadline=setTimeout(()=>fail(id),2000)
+  import('./qualite.mjs?v=q1c'+(attempt++?'&retry='+attempt:'')).then(mod=>{
+   if(!valid())return
+   if(mod.version!=='q1c')throw Error()
+   widget=mod.quality(api,valid,host,()=>fail(id))
+   for(const key of ['paint','refresh','clear','invalidate','toggle','select','reset'])
+    if(typeof widget[key]!=='function')throw Error()
+   clearTimeout(deadline);loading=false
+   invoke('refresh')
+  }).catch(()=>fail(id))
+ }
+ return {refresh,clear:drop,paint:()=>invoke('paint'),select:i=>invoke('select',i),
+  reset:()=>invoke('reset'),toggle:()=>invoke('toggle'),invalidate(){
+   if(widget)invoke('invalidate')
+   else {drop();fallback()}
+  }}
+}
 export function createReader(){
  let dispose
  function clear(){dispose?.();dispose=null}
@@ -44,6 +93,7 @@ export function createReader(){
   clear()
   let alive=true,data,model,items=[],route='qg',query='',cat='',stage='',origin='',last=0,serial=0,loading=false,closeFocus,seq=0
   const current=()=>alive&&state.authenticated&&state.reader
+  const qa=quality(api,current,host)
   const get=k=>host.querySelector('#'+k)
   const find=i=>items.find(x=>x.i===Number(i))
   const by=id=>data.studios.find(s=>s.id===id)
@@ -91,11 +141,12 @@ export function createReader(){
      ${blocked.length?btn('stage','blocked',`<b>Bloqués · ${blocked.length}</b><span>${e(blocked[0].title)} · ${e(name(by(blocked[0].p.studio)))}</span>${arrow}`,'blockC'):'<p class="clearC">Aucun blocage signalé</p>'}
      ${wait.length?btn('stage','wait',`<b>En attente · ${wait.length}</b>${arrow}`,'waitingC'):'<p class="clearC">En attente · 0</p>'}
     </div>
+    <div id="qaView" aria-live="polite"></div>
     <div class="columnsC"><div>
     ${first?`<section class="leadC"><div class="eyebrowC">D’abord ${lead?'· '+e(name(by(first.p.studio)))+' · essai tablette':'· suivi'}</div>
     <h2>${e(first.title)}</h2><p>${e(first.short)}</p>
     <div class="actionC">${launch(first)}${open(first,'Détail et priorité')}</div></section>`:''}
-    ${choices.length?section('À décider',choices):unknown?'<p class="zeroC">Des choix restent à vérifier avec l’équipe.</p>':'<p class="zeroC">Rien à décider pour toi pour l\'instant.</p>'}
+    ${choices.length?section('À décider',choices):unknown?'<p class="zeroC">Des choix restent à vérifier avec l’équipe.</p>':'<p class="zeroC">Aucun choix proposé dans les projets.</p>'}
     ${!list.length?'<p>Pas de sélection vérifiée. Consulte les fiches à jour dans Projets.</p>':''}
     </div><div>${section('Autres essais',tests)}
     ${team.length?`<section><h2>Côté équipe</h2><div class="paper">${btn('stage','team',`<b>À préparer · ${team.length}</b><span>${e(team.slice(0,2).map(x=>x.title).join(', '))}${team.length>2?'…':''}</span>${arrow}`,'queueC')}</div></section>`:''}
@@ -354,7 +405,7 @@ export function createReader(){
   }
   function studios(){
    return `<h1>Studios</h1><p>${e(jobText())}. La dernière affectation connue ne garantit pas la disponibilité.</p>
-    <div class="paper gridC">${data.studios.map(s=>btn('unit',s.id,`<span class="symbolC">${icon(s.id)}</span>
+    <div id="qaView" aria-live="polite"></div><div class="paper gridC">${data.studios.map(s=>btn('unit',s.id,`<span class="symbolC">${icon(s.id)}</span>
     <span class="copyC"><strong>${e(name(s))}</strong><span>${busy(s)?e((activeFor(s)[0].brief?.title||activeFor(s)[0].title)):activeFor(s).length>1?'Affectation à clarifier':!fresh()||!recent(s.capacity?.at)?'À revérifier':'Disponibilité non confirmée'}</span>
     <small>${items.filter(x=>x.rows.some(p=>involved(p,s.id))).length} projets associés · ${age(s.capacity?.at)}</small></span>${arrow}`,'selectC')).join('')}</div>`
   }
@@ -384,7 +435,8 @@ export function createReader(){
    resetMedia();top()
    const d=get('sheet')
    d.onclose=()=>{resetMedia();d.replaceChildren();if(closeFocus?.isConnected)closeFocus.focus({preventScroll:true});if(current()&&Date.now()-last>=90000)void refresh(true)}
-   get('surface').innerHTML=route==='projects'?projects():route==='studio'?studios():route==='overview'?journal():home()
+   get('surface').innerHTML=route==='quality'?'<div id="qaView" data-full="yes"></div>':route==='projects'?projects():route==='studio'?studios():route==='overview'?journal():home()
+   qa.paint()
    if(route==='projects'){
     get('findC').oninput=ev=>{query=ev.target.value;results()}
     get('stageC').onchange=ev=>{stage=ev.target.value;results()}
@@ -394,10 +446,10 @@ export function createReader(){
   }
   const reset=()=>{query=cat=stage=origin=''}
   function go(k,filter=''){
-   reset();stage=filter;route=k
+   reset();if(k==='quality')qa.reset();stage=filter;route=k
    history.pushState({tab:k},'');draw();get('main').focus();window.scrollTo(0,0)
   }
-  const restore=()=>{route=tabs.some(([k])=>k===history.state?.tab)?history.state.tab:'qg'}
+  const restore=()=>{route=history.state?.tab==='quality'||tabs.some(([k])=>k===history.state?.tab)?history.state.tab:'qg'}
   const back=()=>{if(!current()||!data)return;reset();restore();draw();window.scrollTo(0,0)}
   async function refresh(auto=false){
    if(!current()||loading)return
@@ -409,6 +461,7 @@ export function createReader(){
     last=Date.now()
     if(!Array.isArray(next?.projects)||!Array.isArray(next.studios)||!Number.isFinite(Date.parse(next.progress?.reviewedAt))||next.progress.unavailable)throw Error()
     if(data&&Date.parse(next.progress.reviewedAt)<Date.parse(data.progress.reviewedAt))throw Error()
+    void qa.refresh()
     const journalNext=acceptJournal(orders)
     const changed=JSON.stringify([journalNext,next.health])!==JSON.stringify([model,data?.health])
     model=journalNext
@@ -426,12 +479,12 @@ export function createReader(){
    }catch(error){
     if(!current()||tick!==serial)return
     if([401,403].includes(error?.status)){
-     resetMedia();reset();items=[];data=model=closeFocus=null;observed.clear();top()
+     qa.clear();resetMedia();reset();items=[];data=model=closeFocus=null;observed.clear();top()
      get('surface').innerHTML='<p role="alert">Accès au relevé refusé.</p><button data-refresh>Réessayer</button>'
      return
     }
     if(!data)get('surface').innerHTML='<p role="alert">Relevé privé indisponible.</p><button data-refresh>Réessayer</button>'
-    else {model=null;data.progress.late=true;updateJournal();get('flashC').textContent='Actualisation indisponible. Dernier relevé conservé.';beat()}
+    else {qa.invalidate();model=null;data.progress.late=true;updateJournal();get('flashC').textContent='Actualisation indisponible. Dernier relevé conservé.';beat()}
    }finally{loading=false}
   }
   host.onclick=async ev=>{
@@ -441,6 +494,9 @@ export function createReader(){
    if('signout'in v){void logout();return}
    if('refresh'in v){await refresh();return}
    if(!data)return
+   if('qaRetry'in v){void qa.refresh();return}
+   if('showfilters'in v){qa.toggle();return}
+   if('qfilter'in v){qa.select(v.qfilter);return}
    if('tab'in v)go(v.tab)
    else if('stage'in v)go('projects',v.stage)
    else if('item'in v)detail(find(v.item))
@@ -467,7 +523,7 @@ export function createReader(){
   const beat=()=>{if(!current()||!data)return
    if(!fresh()&&route==='qg'&&!get('surface').querySelector('.warnC')){const warning=document.createElement('p');warning.className='warnC';warning.textContent='Dernier relevé à revérifier. Les actions sont à confirmer.';get('surface').prepend(warning)}
    if(!fresh()&&route==='studio'&&!get('sheet')?.open&&!get('surface').hasAttribute('data-stale')){
-    get('surface').dataset.stale='1';get('surface').innerHTML=studios()
+    get('surface').dataset.stale='1';get('surface').innerHTML=studios();qa.paint()
    }
    updateReceipt()
    if(get('stamp'))get('stamp').textContent=stamp()
@@ -477,7 +533,7 @@ export function createReader(){
   const timer=setInterval(poll,300000),clock=setInterval(beat,30000)
   const resume=()=>{if(!document.hidden)void refresh(true)}
   window.addEventListener('popstate',back);document.addEventListener('visibilitychange',resume)
-  dispose=()=>{alive=false;serial++;clearInterval(timer);clearInterval(clock);host.onclick=null;window.removeEventListener('popstate',back);document.removeEventListener('visibilitychange',resume);resetMedia();host.replaceChildren();items=[];observed.clear();data=model=closeFocus=null}
+  dispose=()=>{qa.clear();alive=false;serial++;clearInterval(timer);clearInterval(clock);host.onclick=null;window.removeEventListener('popstate',back);document.removeEventListener('visibilitychange',resume);resetMedia();host.replaceChildren();items=[];observed.clear();data=model=closeFocus=null}
   restore();top();get('surface').textContent='Lecture du relevé…';await refresh()
  }
  return {mount,clear}
